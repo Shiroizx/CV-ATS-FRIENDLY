@@ -35,6 +35,7 @@ import {
 } from '../../lib/qrHelpers';
 import {
   isVCardPremiumStyle,
+  parseCommittedHexInput,
   resolveVCardThemePalette,
   withAlpha,
 } from '../../lib/vcardThemes';
@@ -89,7 +90,20 @@ export function ColorHexPicker({
   value: string;
   onChange: (hex: string) => void;
 }) {
-  const safeHex = /^#([0-9a-fA-F]{6})$/.test(value) ? value : '#6594FF';
+  const [draft, setDraft] = useState<string | null>(null);
+  const [prevValue, setPrevValue] = useState(value);
+  if (prevValue !== value) {
+    setPrevValue(value);
+    setDraft(null);
+  }
+
+  const displayedValue = draft ?? value.toUpperCase();
+  const safeHex = /^#([0-9a-fA-F]{6})$/.test(value)
+    ? value
+    : /^#([0-9a-fA-F]{3})$/.test(value)
+      ? `#${value[1]}${value[1]}${value[2]}${value[2]}${value[3]}${value[3]}`
+      : '#6594FF';
+
   return (
     <div className="flex-1 min-w-0">
       <label className="block text-xs sm:text-sm font-bold text-zinc-800 mb-2">
@@ -98,9 +112,17 @@ export function ColorHexPicker({
       <div className="flex items-center justify-between bg-white border border-zinc-200 rounded-xl px-3.5 py-2.5 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/15 transition-all">
         <input
           type="text"
-          value={value.toUpperCase()}
+          value={displayedValue}
           maxLength={7}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            const raw = e.target.value.toUpperCase();
+            setDraft(raw);
+            const committed = parseCommittedHexInput(raw);
+            if (committed) {
+              onChange(committed);
+            }
+          }}
+          onBlur={() => setDraft(null)}
           className="w-full text-sm font-mono text-zinc-800 bg-transparent focus:outline-none"
         />
         <label className="relative cursor-pointer flex-shrink-0 ml-2">
@@ -111,7 +133,10 @@ export function ColorHexPicker({
           <input
             type="color"
             value={safeHex}
-            onChange={(e) => onChange(e.target.value.toUpperCase())}
+            onChange={(e) => {
+              setDraft(null);
+              onChange(e.target.value.toUpperCase());
+            }}
             className="sr-only"
           />
         </label>

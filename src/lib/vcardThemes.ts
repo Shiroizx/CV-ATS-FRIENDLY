@@ -140,3 +140,26 @@ export function layoutBentoTiles<T extends BentoTileSpec>(
 
   return result;
 }
+
+/**
+ * Mengembalikan hex kapital (#RGB atau #RRGGBB) jika ketikan sudah lengkap & valid;
+ * mengembalikan null saat pengguna masih mengetik karakter parsial agar input tidak me-reset.
+ */
+export function parseCommittedHexInput(raw: string): string | null {
+  const clean = (raw || '').trim();
+  if (HEX_COLOR_RE.test(clean)) {
+    return clean.toUpperCase();
+  }
+  return null;
+}
+
+/**
+ * Memastikan Enter/Space hanya membalik kartu Executive saat fokus berada pada kartu itu sendiri,
+ * bukan pada tautan/tombol interaktif di sisi belakang kartu.
+ */
+export function shouldFlipExecutiveCardOnKeyDown(
+  key: string,
+  isSelfTarget: boolean
+): boolean {
+  return isSelfTarget && (key === 'Enter' || key === ' ');
+}

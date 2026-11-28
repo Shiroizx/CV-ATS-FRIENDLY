@@ -20,7 +20,11 @@ import {
   sanitizeExternalUrl,
 } from '../../lib/qrHelpers';
 import { getSocialPlatformMeta } from '../../lib/qrPresets';
-import { getNameInitials, withAlpha } from '../../lib/vcardThemes';
+import {
+  getNameInitials,
+  shouldFlipExecutiveCardOnKeyDown,
+  withAlpha,
+} from '../../lib/vcardThemes';
 import {
   VCARD_MONO_STACK,
   VCARD_SERIF_STACK,
@@ -83,15 +87,19 @@ export default function VCardExecutiveView({
 
   const toggleFlip = () => setIsFlipped((prev) => !prev);
   const handleCardKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      toggleFlip();
+    if (!shouldFlipExecutiveCardOnKeyDown(e.key, e.target === e.currentTarget)) {
+      return;
     }
+    e.preventDefault();
+    toggleFlip();
   };
+
+  const cardPaddingClass = compact ? 'p-3.5' : 'p-4 sm:p-5';
+  const backLinkTabIndex = isFlipped ? 0 : -1;
 
   const frontFace = (
     <div
-      className="w-full h-full rounded-[14px] relative overflow-hidden flex flex-col justify-between p-5"
+      className={`w-full h-full rounded-[14px] relative overflow-hidden flex flex-col justify-between ${cardPaddingClass}`}
       style={{
         backgroundColor: cardBg,
         color: cardText,
@@ -172,7 +180,7 @@ export default function VCardExecutiveView({
 
   const backFace = (
     <div
-      className="w-full h-full rounded-[14px] relative overflow-hidden flex flex-col justify-between p-5"
+      className={`w-full h-full rounded-[14px] relative overflow-hidden flex flex-col justify-between ${cardPaddingClass}`}
       style={{
         backgroundColor: cardBg,
         color: cardText,
@@ -200,10 +208,11 @@ export default function VCardExecutiveView({
       </div>
 
       <div
-        className="relative z-10 space-y-2 min-w-0"
+        className={`relative z-10 ${compact ? 'space-y-1' : 'space-y-1.5'} min-w-0`}
         style={{
           fontFamily: VCARD_MONO_STACK,
-          fontSize: compact ? '11px' : '12px',
+          fontSize: compact ? '10.5px' : '12px',
+          lineHeight: 1.25,
           color: cardText,
         }}
       >
@@ -214,8 +223,9 @@ export default function VCardExecutiveView({
             {primaryPhone && (
               <a
                 href={`tel:${primaryPhone.number.replace(/\s+/g, '')}`}
+                tabIndex={backLinkTabIndex}
                 onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-2.5 min-w-0 hover:opacity-80"
+                className="flex items-center gap-2 min-w-0 hover:opacity-80"
               >
                 <Phone className="w-3.5 h-3.5 flex-shrink-0" style={{ color: foil }} />
                 <span className="truncate">{primaryPhone.number}</span>
@@ -224,8 +234,9 @@ export default function VCardExecutiveView({
             {primaryEmail && (
               <a
                 href={`mailto:${primaryEmail.email.trim()}`}
+                tabIndex={backLinkTabIndex}
                 onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-2.5 min-w-0 hover:opacity-80"
+                className="flex items-center gap-2 min-w-0 hover:opacity-80"
               >
                 <Mail className="w-3.5 h-3.5 flex-shrink-0" style={{ color: foil }} />
                 <span className="truncate">{primaryEmail.email}</span>
@@ -236,28 +247,34 @@ export default function VCardExecutiveView({
                 href={websiteHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                tabIndex={backLinkTabIndex}
                 onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-2.5 min-w-0 hover:opacity-80"
+                className="flex items-center gap-2 min-w-0 hover:opacity-80"
               >
                 <Globe className="w-3.5 h-3.5 flex-shrink-0" style={{ color: foil }} />
                 <span className="truncate">{extractDisplayHost(content.website)}</span>
               </a>
             )}
             {hasAddress && (
-              <div className="flex items-start gap-2.5 min-w-0">
+              <div className="flex items-start gap-2 min-w-0">
                 <MapPin className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" style={{ color: foil }} />
                 {content.addressMode === 'url' ? (
                   <a
                     href={mapHref}
                     target="_blank"
                     rel="noopener noreferrer"
+                    tabIndex={backLinkTabIndex}
                     onClick={(e) => e.stopPropagation()}
                     className="underline truncate"
                   >
                     Buka Peta Lokasi
                   </a>
                 ) : (
-                  <span className="line-clamp-2 leading-snug break-words">
+                  <span
+                    className={`${
+                      compact ? 'line-clamp-1' : 'line-clamp-2'
+                    } leading-snug break-words`}
+                  >
                     {manualAddress}
                   </span>
                 )}
@@ -267,14 +284,16 @@ export default function VCardExecutiveView({
         )}
       </div>
 
-      <div className="relative z-10 flex items-center justify-end">
-        <span
-          className="text-[9px] uppercase tracking-[0.14em] opacity-70"
-          style={{ fontFamily: VCARD_MONO_STACK, color: foil }}
-        >
-          Ketuk untuk membalik
-        </span>
-      </div>
+      {!compact && (
+        <div className="relative z-10 flex items-center justify-end">
+          <span
+            className="text-[9px] uppercase tracking-[0.14em]"
+            style={{ fontFamily: VCARD_MONO_STACK, color: foil }}
+          >
+            Ketuk untuk membalik
+          </span>
+        </div>
+      )}
     </div>
   );
 
@@ -299,6 +318,7 @@ export default function VCardExecutiveView({
             <div className="relative w-full h-full">
               <motion.div
                 className="absolute inset-0"
+                aria-hidden={isFlipped}
                 initial={false}
                 animate={{ opacity: isFlipped ? 0 : 1 }}
                 transition={{ duration: 0.2 }}
@@ -308,6 +328,7 @@ export default function VCardExecutiveView({
               </motion.div>
               <motion.div
                 className="absolute inset-0"
+                aria-hidden={!isFlipped}
                 initial={false}
                 animate={{ opacity: isFlipped ? 1 : 0 }}
                 transition={{ duration: 0.2 }}
@@ -326,15 +347,21 @@ export default function VCardExecutiveView({
             >
               <div
                 className="absolute inset-0"
-                style={{ backfaceVisibility: 'hidden' }}
+                aria-hidden={isFlipped}
+                style={{
+                  backfaceVisibility: 'hidden',
+                  pointerEvents: isFlipped ? 'none' : 'auto',
+                }}
               >
                 {frontFace}
               </div>
               <div
                 className="absolute inset-0"
+                aria-hidden={!isFlipped}
                 style={{
                   backfaceVisibility: 'hidden',
                   transform: 'rotateY(180deg)',
+                  pointerEvents: isFlipped ? 'auto' : 'none',
                 }}
               >
                 {backFace}

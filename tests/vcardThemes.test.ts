@@ -8,6 +8,8 @@ import {
   withAlpha,
   getNameInitials,
   layoutBentoTiles,
+  parseCommittedHexInput,
+  shouldFlipExecutiveCardOnKeyDown,
 } from '../src/lib/vcardThemes.ts';
 import {
   resolveVCardPreviewChrome,
@@ -122,4 +124,20 @@ test('layoutBentoTiles menutup lubang grid 2 kolom tanpa memutasi input', () => 
   const input = mk([1]);
   layoutBentoTiles(input);
   assert.equal(input[0].span, 1);
+});
+
+test('parseCommittedHexInput hanya menerima hex valid 3/6 digit dan mengabaikan ketikan parsial', () => {
+  assert.equal(parseCommittedHexInput('#1e3a8a'), '#1E3A8A');
+  assert.equal(parseCommittedHexInput(' #abc '), '#ABC');
+  assert.equal(parseCommittedHexInput('#1e3a8'), null);
+  assert.equal(parseCommittedHexInput('#'), null);
+  assert.equal(parseCommittedHexInput(''), null);
+});
+
+test('shouldFlipExecutiveCardOnKeyDown hanya membalik saat fokus di kartu, bukan di tautan dalam kartu', () => {
+  assert.equal(shouldFlipExecutiveCardOnKeyDown('Enter', true), true);
+  assert.equal(shouldFlipExecutiveCardOnKeyDown(' ', true), true);
+  assert.equal(shouldFlipExecutiveCardOnKeyDown('Tab', true), false);
+  assert.equal(shouldFlipExecutiveCardOnKeyDown('Enter', false), false);
+  assert.equal(shouldFlipExecutiveCardOnKeyDown(' ', false), false);
 });
