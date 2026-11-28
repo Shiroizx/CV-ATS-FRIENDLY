@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   VCARD_COLOR_SCHEMES,
+  VCARD_PREMIUM_STYLES,
   DEFAULT_VCARD_BRUTALISM_PALETTE,
   INITIAL_VCARD_CONTENT,
   DEFAULT_VCARD_BANNER_WAVE,
@@ -31,6 +32,10 @@ import {
   resolveVCardBrutalismPalette,
   validateLogoFileMeta,
 } from '../../lib/qrHelpers';
+import {
+  getVCardThemePaletteKey,
+  isVCardPremiumStyle,
+} from '../../lib/vcardThemes';
 import { readFileAsDataUrl } from '../../lib/qrExport';
 import { showError } from '../../utils/swal';
 import QRImageEditorModal from './QRImageEditorModal';
@@ -112,6 +117,9 @@ export default function QRVCardContentForm({
       type: 'vcard',
       designStyle: content.designStyle ?? 'default',
       brutalismPalette: content.brutalismPalette ?? DEFAULT_VCARD_BRUTALISM_PALETTE,
+      editorialPalette: content.editorialPalette,
+      executivePalette: content.executivePalette,
+      bentoPalette: content.bentoPalette,
       qrName: 'Kartu Nama Adlildzil',
       primaryColor: '#6594FF',
       secondaryColor: '#FFFFFF',
@@ -224,6 +232,12 @@ export default function QRVCardContentForm({
           primaryColor={content.primaryColor}
           secondaryColor={content.secondaryColor}
           brutalismPalette={content.brutalismPalette}
+          premiumStyles={VCARD_PREMIUM_STYLES}
+          themePalettes={{
+            editorial: content.editorialPalette,
+            executive: content.executivePalette,
+            bento: content.bentoPalette,
+          }}
           onSelectStyle={(nextStyle, ensuredPalette) =>
             onChange({
               ...content,
@@ -246,8 +260,25 @@ export default function QRVCardContentForm({
               brutalismPalette: nextPalette,
             })
           }
+          onSelectPremiumStyle={(nextStyle, ensuredPalette) => {
+            const key = getVCardThemePaletteKey(nextStyle);
+            onChange({
+              ...content,
+              designStyle: nextStyle,
+              [key]: content[key] ?? ensuredPalette,
+            });
+          }}
+          onChangeThemePalette={(nextStyle, nextPalette) => {
+            const key = getVCardThemePaletteKey(nextStyle);
+            onChange({
+              ...content,
+              designStyle: nextStyle,
+              [key]: nextPalette,
+            });
+          }}
         />
 
+        {(content.designStyle ?? 'default') !== 'executive' && (
         <div className="pt-2 border-t border-zinc-100 space-y-4">
           <VCardImagePickerField
             label="Gambar banner (opsional)"
@@ -271,7 +302,7 @@ export default function QRVCardContentForm({
           />
 
           {/* Shape Wave pada Banner (didukung di gaya Default & Brutalism) */}
-          {(() => {
+          {!isVCardPremiumStyle(content.designStyle) && (() => {
             const isBrutal = (content.designStyle ?? 'default') === 'brutalism';
             const brutalPalette = resolveVCardBrutalismPalette(
               content.brutalismPalette
@@ -465,6 +496,7 @@ export default function QRVCardContentForm({
             );
           })()}
         </div>
+        )}
       </TopAccordionCard>
 
       {/* 2. Tentang Anda */}

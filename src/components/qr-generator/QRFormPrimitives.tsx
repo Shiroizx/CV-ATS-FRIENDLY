@@ -14,12 +14,15 @@ import {
 import {
   DEFAULT_VCARD_BRUTALISM_PALETTE,
   VCARD_BRUTALISM_SCHEMES,
+  VCARD_THEME_PRESETS,
 } from '../../types/qrGenerator';
 import type {
   VCardBrutalismPalette,
   VCardColorScheme,
   VCardDesignStyle,
+  VCardPremiumStyle,
   VCardSocialItem,
+  VCardThemePalette,
 } from '../../types/qrGenerator';
 import {
   VCARD_SOCIAL_PLATFORMS,
@@ -30,6 +33,12 @@ import {
   hasLowColorContrast,
   resolveVCardBrutalismPalette,
 } from '../../lib/qrHelpers';
+import {
+  isVCardPremiumStyle,
+  resolveVCardThemePalette,
+  withAlpha,
+} from '../../lib/vcardThemes';
+import VCardThemePaletteEditor from './VCardThemePaletteEditor';
 
 /**
  * Akordeon sub-bagian untuk mengelompokkan fieldset di dalam kartu form.
@@ -366,8 +375,103 @@ export function SocialNetworksField({
   );
 }
 
+function renderPremiumStyleThumbnail(
+  style: VCardPremiumStyle,
+  palette: VCardThemePalette
+) {
+  if (style === 'editorial') {
+    return (
+      <div
+        className="w-14 h-12 rounded-md overflow-hidden border flex-shrink-0 p-1.5 flex flex-col justify-between"
+        style={{
+          backgroundColor: palette.surface,
+          borderColor: withAlpha(palette.text, 0.2),
+        }}
+      >
+        <div className="space-y-1">
+          <span
+            className="block h-[1px] w-full"
+            style={{ backgroundColor: palette.primary }}
+          />
+          <span
+            className="block h-2 w-4/5 rounded-[1px]"
+            style={{ backgroundColor: palette.text }}
+          />
+        </div>
+        <div className="space-y-1">
+          <span
+            className="block h-1 w-3/5"
+            style={{ backgroundColor: withAlpha(palette.text, 0.45) }}
+          />
+          <span
+            className="block h-[1px] w-full"
+            style={{ backgroundColor: withAlpha(palette.text, 0.2) }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (style === 'executive') {
+    return (
+      <div
+        className="w-14 h-12 rounded-md overflow-hidden border flex-shrink-0 flex items-center justify-center p-1.5"
+        style={{
+          backgroundColor: palette.surface,
+          borderColor: withAlpha(palette.primary, 0.22),
+        }}
+      >
+        <div
+          className="w-full h-7 rounded-[4px] relative p-1 flex flex-col justify-between shadow-2xs"
+          style={{ backgroundColor: palette.primary }}
+        >
+          <span
+            className="absolute inset-[2px] rounded-[2px] border pointer-events-none"
+            style={{ borderColor: withAlpha(palette.secondary, 0.55) }}
+          />
+          <span
+            className="w-2 h-2 rounded-full border"
+            style={{ borderColor: palette.secondary }}
+          />
+          <span
+            className="block h-1 w-3/5 rounded-full"
+            style={{ backgroundColor: palette.secondary }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="w-14 h-12 rounded-md overflow-hidden border flex-shrink-0 p-1 grid grid-cols-2 gap-1"
+      style={{
+        backgroundColor: palette.surface,
+        borderColor: withAlpha(palette.text, 0.16),
+      }}
+    >
+      <span
+        className="col-span-2 h-3.5 rounded-[4px]"
+        style={{ backgroundColor: palette.primary }}
+      />
+      <span
+        className="h-2.5 rounded-[4px]"
+        style={{ backgroundColor: palette.secondary }}
+      />
+      <span
+        className="h-2.5 rounded-[4px]"
+        style={{ backgroundColor: withAlpha(palette.text, 0.12) }}
+      />
+      <span
+        className="col-span-2 h-1.5 rounded-[4px]"
+        style={{ backgroundColor: palette.text }}
+      />
+    </div>
+  );
+}
+
 /**
- * Pemilih gaya tampilan (Default vs Brutalism) beserta editor palet warna yang dipakai bersama di vCard & Halaman Bisnis.
+ * Pemilih gaya tampilan (Default, Brutalism, dan gaya tema opsional) beserta editor palet warna yang dipakai bersama di vCard & Halaman Bisnis.
  */
 export function QRDesignStyleSection({
   styleHeading,
@@ -378,9 +482,13 @@ export function QRDesignStyleSection({
   primaryColor,
   secondaryColor,
   brutalismPalette,
+  premiumStyles = [],
+  themePalettes,
   onSelectStyle,
   onChangeDefaultColors,
   onChangeBrutalismPalette,
+  onSelectPremiumStyle,
+  onChangeThemePalette,
 }: {
   styleHeading: string;
   defaultDescription: string;
@@ -390,12 +498,22 @@ export function QRDesignStyleSection({
   primaryColor: string;
   secondaryColor: string;
   brutalismPalette?: VCardBrutalismPalette;
+  premiumStyles?: readonly VCardPremiumStyle[];
+  themePalettes?: Partial<Record<VCardPremiumStyle, VCardThemePalette>>;
   onSelectStyle: (
     nextStyle: VCardDesignStyle,
     ensuredPalette: VCardBrutalismPalette
   ) => void;
   onChangeDefaultColors: (nextPrimary: string, nextSecondary: string) => void;
   onChangeBrutalismPalette: (nextPalette: VCardBrutalismPalette) => void;
+  onSelectPremiumStyle?: (
+    style: VCardPremiumStyle,
+    ensuredPalette: VCardThemePalette
+  ) => void;
+  onChangeThemePalette?: (
+    style: VCardPremiumStyle,
+    nextPalette: VCardThemePalette
+  ) => void;
 }) {
   const activePalette = resolveVCardBrutalismPalette(brutalismPalette);
   const isLowSurfaceContrast = hasLowColorContrast(
@@ -407,6 +525,11 @@ export function QRDesignStyleSection({
   const patchBrutalism = (patch: Partial<VCardBrutalismPalette>) => {
     onChangeBrutalismPalette({ ...activePalette, ...patch });
   };
+
+  const activePremiumStyle: VCardPremiumStyle | null =
+    isVCardPremiumStyle(designStyle) && premiumStyles.includes(designStyle)
+      ? designStyle
+      : null;
 
   return (
     <>
@@ -492,21 +615,58 @@ export function QRDesignStyleSection({
               </div>
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <p className="text-sm font-bold text-zinc-900">Brutalism</p>
-                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-mono font-bold uppercase">
-                  Baru
-                </span>
-              </div>
+              <p className="text-sm font-bold text-zinc-900">Brutalism</p>
               <p className="text-xs text-zinc-500 leading-snug">
                 Border tebal, bayangan tajam & palet kontras tinggi
               </p>
             </div>
           </button>
+
+          {premiumStyles.map((style) => {
+            const meta = VCARD_THEME_PRESETS[style];
+            const resolved = resolveVCardThemePalette(style, themePalettes?.[style]);
+            const isSelected = designStyle === style;
+            return (
+              <button
+                key={style}
+                type="button"
+                onClick={() => onSelectPremiumStyle?.(style, resolved)}
+                className={`rounded-xl border p-3 text-left transition-all flex items-center gap-3 cursor-pointer ${
+                  isSelected
+                    ? 'border-blue-600 ring-2 ring-blue-600/20 bg-blue-50/40'
+                    : 'border-zinc-200 hover:border-zinc-300 bg-white'
+                }`}
+              >
+                {renderPremiumStyleThumbnail(style, resolved)}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-sm font-bold text-zinc-900 truncate">
+                      {meta.label}
+                    </p>
+                    <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-mono font-bold uppercase flex-shrink-0">
+                      Baru
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-500 leading-snug">
+                    {meta.description}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {designStyle === 'default' ? (
+      {activePremiumStyle && onChangeThemePalette ? (
+        <VCardThemePaletteEditor
+          style={activePremiumStyle}
+          palette={resolveVCardThemePalette(
+            activePremiumStyle,
+            themePalettes?.[activePremiumStyle]
+          )}
+          onChange={(next) => onChangeThemePalette(activePremiumStyle, next)}
+        />
+      ) : designStyle === 'default' ? (
         <>
           <div className="flex flex-wrap gap-2.5 pt-1">
             {defaultSchemes.map((scheme) => {
