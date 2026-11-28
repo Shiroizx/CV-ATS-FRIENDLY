@@ -53,6 +53,10 @@ import {
   validateQRForm,
   validateSubdomainSlug,
 } from '../lib/qrHelpers';
+import {
+  normalizeVCardDesignStyle,
+  resolveVCardThemePalette,
+} from '../lib/vcardThemes';
 import { exportQRFile } from '../lib/qrExport';
 import {
   DEFAULT_ALLOWED_DOMAIN_OPTION,
@@ -162,10 +166,19 @@ function coerceContentData(
       ...INITIAL_VCARD_CONTENT,
       ...vc,
       type: 'vcard',
-      designStyle: vc.designStyle === 'brutalism' ? 'brutalism' : 'default',
+      designStyle: normalizeVCardDesignStyle(vc.designStyle),
       brutalismPalette: vc.brutalismPalette
         ? resolveVCardBrutalismPalette(vc.brutalismPalette)
         : INITIAL_VCARD_CONTENT.brutalismPalette,
+      editorialPalette: vc.editorialPalette
+        ? resolveVCardThemePalette('editorial', vc.editorialPalette)
+        : undefined,
+      executivePalette: vc.executivePalette
+        ? resolveVCardThemePalette('executive', vc.executivePalette)
+        : undefined,
+      bentoPalette: vc.bentoPalette
+        ? resolveVCardThemePalette('bento', vc.bentoPalette)
+        : undefined,
       phones:
         Array.isArray(vc.phones) && vc.phones.length > 0
           ? vc.phones

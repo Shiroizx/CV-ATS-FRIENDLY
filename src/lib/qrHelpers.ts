@@ -2,6 +2,11 @@ import {
   BUSINESS_DAYS,
   DEFAULT_VCARD_BRUTALISM_PALETTE,
 } from '../types/qrGenerator.ts';
+import {
+  getVCardThemePaletteKey,
+  isVCardPremiumStyle,
+  resolveVCardThemePalette,
+} from './vcardThemes.ts';
 import type {
   BusinessContent,
   BusinessDayKey,
@@ -426,7 +431,8 @@ export function resolveVCardPreviewChrome(content: VCardContent): {
   statusBarLightText: boolean;
 } {
   const hasBanner = Boolean(content.bannerDataUrl);
-  if ((content.designStyle ?? 'default') === 'brutalism') {
+  const style = content.designStyle ?? 'default';
+  if (style === 'brutalism') {
     const palette = resolveVCardBrutalismPalette(content.brutalismPalette);
     return {
       statusBarBg: palette.primary,
@@ -434,6 +440,19 @@ export function resolveVCardPreviewChrome(content: VCardContent): {
       overlayStatusBar: hasBanner,
       statusBarLightText:
         hasBanner || calculateRelativeLuminance(palette.primary) <= 0.45,
+    };
+  }
+
+  if (isVCardPremiumStyle(style)) {
+    const palette = resolveVCardThemePalette(
+      style,
+      content[getVCardThemePaletteKey(style)]
+    );
+    return {
+      statusBarBg: palette.surface,
+      bottomBg: palette.surface,
+      overlayStatusBar: false,
+      statusBarLightText: calculateRelativeLuminance(palette.surface) <= 0.45,
     };
   }
 

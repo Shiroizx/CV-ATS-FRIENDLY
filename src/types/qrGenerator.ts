@@ -143,7 +143,20 @@ export const DEFAULT_VCARD_BANNER_WAVE: VCardBannerWaveConfig = {
   flipX: false,
 };
 
-export type VCardDesignStyle = 'default' | 'brutalism';
+export type VCardDesignStyle =
+  | 'default'
+  | 'brutalism'
+  | 'editorial'
+  | 'executive'
+  | 'bento';
+
+export type VCardPremiumStyle = 'editorial' | 'executive' | 'bento';
+
+export const VCARD_PREMIUM_STYLES: readonly VCardPremiumStyle[] = [
+  'editorial',
+  'executive',
+  'bento',
+] as const;
 
 export interface VCardBrutalismPalette {
   primary: string;
@@ -151,6 +164,8 @@ export interface VCardBrutalismPalette {
   surface: string;
   text: string;
 }
+
+export type VCardThemePalette = VCardBrutalismPalette;
 
 export interface VCardBrutalismScheme {
   id: string;
@@ -163,6 +178,9 @@ export interface VCardContent {
   qrName: string;
   designStyle?: VCardDesignStyle;
   brutalismPalette?: VCardBrutalismPalette;
+  editorialPalette?: VCardThemePalette;
+  executivePalette?: VCardThemePalette;
+  bentoPalette?: VCardThemePalette;
   primaryColor: string;
   secondaryColor: string;
   bannerDataUrl: string | null;
@@ -387,6 +405,163 @@ export const VCARD_BRUTALISM_SCHEMES: readonly VCardBrutalismScheme[] = [
     },
   },
 ] as const;
+
+export interface VCardThemePresetGroup {
+  label: string;
+  description: string;
+  defaultPalette: VCardThemePalette;
+  schemes: readonly VCardBrutalismScheme[];
+}
+
+const DEFAULT_EDITORIAL_PALETTE: VCardThemePalette = {
+  primary: '#B4532A',
+  secondary: '#6B6458',
+  surface: '#F4F1EA',
+  text: '#141414',
+};
+
+const DEFAULT_EXECUTIVE_PALETTE: VCardThemePalette = {
+  primary: '#0A192F',
+  secondary: '#D4AF37',
+  surface: '#E9E6DF',
+  text: '#F5F1E6',
+};
+
+const DEFAULT_BENTO_PALETTE: VCardThemePalette = {
+  primary: '#1C1917',
+  secondary: '#D9F99D',
+  surface: '#F5F5F4',
+  text: '#1C1917',
+};
+
+export const VCARD_THEME_PRESETS: Record<VCardPremiumStyle, VCardThemePresetGroup> = {
+  editorial: {
+    label: 'Editorial',
+    description: 'Tipografi serif ala majalah, garis tipis & ruang lega',
+    defaultPalette: DEFAULT_EDITORIAL_PALETTE,
+    schemes: [
+      {
+        id: 'paper-ink',
+        label: 'Kertas & Tinta',
+        palette: DEFAULT_EDITORIAL_PALETTE,
+      },
+      {
+        id: 'newsprint-navy',
+        label: 'Koran & Navy',
+        palette: {
+          primary: '#1E3A8A',
+          secondary: '#57534E',
+          surface: '#FAFAF7',
+          text: '#0C0A09',
+        },
+      },
+      {
+        id: 'sage-forest',
+        label: 'Sage & Hutan',
+        palette: {
+          primary: '#2F5D50',
+          secondary: '#5F6B63',
+          surface: '#EEF1EA',
+          text: '#1A1F1C',
+        },
+      },
+      {
+        id: 'noir-editorial',
+        label: 'Noir Editorial',
+        palette: {
+          primary: '#E4B363',
+          secondary: '#A8A29E',
+          surface: '#121212',
+          text: '#F5F2EB',
+        },
+      },
+    ],
+  },
+  executive: {
+    label: 'Executive Card',
+    description: 'Kartu nama premium yang bisa dibalik, aksen foil',
+    defaultPalette: DEFAULT_EXECUTIVE_PALETTE,
+    schemes: [
+      {
+        id: 'nara-navy-gold',
+        label: 'Navy & Emas (Nara)',
+        palette: DEFAULT_EXECUTIVE_PALETTE,
+      },
+      {
+        id: 'ivory-black',
+        label: 'Gading & Hitam',
+        palette: {
+          primary: '#F3EDE0',
+          secondary: '#1C1917',
+          surface: '#D6D3CD',
+          text: '#1C1917',
+        },
+      },
+      {
+        id: 'forest-copper',
+        label: 'Hijau Tua & Tembaga',
+        palette: {
+          primary: '#16302B',
+          secondary: '#C27C4E',
+          surface: '#E4E7E2',
+          text: '#F1EDE4',
+        },
+      },
+      {
+        id: 'burgundy-champagne',
+        label: 'Marun & Sampanye',
+        palette: {
+          primary: '#4A1420',
+          secondary: '#E7C98F',
+          surface: '#EDE6E3',
+          text: '#F8F1EA',
+        },
+      },
+    ],
+  },
+  bento: {
+    label: 'Bento Grid',
+    description: 'Ubin modular modern, aksi cepat dalam satu layar',
+    defaultPalette: DEFAULT_BENTO_PALETTE,
+    schemes: [
+      {
+        id: 'stone-lime',
+        label: 'Batu & Lime',
+        palette: DEFAULT_BENTO_PALETTE,
+      },
+      {
+        id: 'cloud-cobalt',
+        label: 'Awan & Kobalt',
+        palette: {
+          primary: '#1D4ED8',
+          secondary: '#FDE68A',
+          surface: '#F1F5F9',
+          text: '#0F172A',
+        },
+      },
+      {
+        id: 'sand-terracotta',
+        label: 'Pasir & Terakota',
+        palette: {
+          primary: '#9A3412',
+          secondary: '#FED7AA',
+          surface: '#FAF6F0',
+          text: '#292524',
+        },
+      },
+      {
+        id: 'graphite-mint',
+        label: 'Grafit & Mint',
+        palette: {
+          primary: '#27272A',
+          secondary: '#6EE7B7',
+          surface: '#09090B',
+          text: '#FAFAFA',
+        },
+      },
+    ],
+  },
+};
 
 export type QRDotType =
   | 'square'
