@@ -39,6 +39,7 @@ import { resolveVCardThemePalette } from '../../lib/vcardThemes';
 import { VCardBannerWaveSvg } from './VCardBannerWaveSvg';
 import VCardBrutalismView from './VCardBrutalismView';
 import VCardEditorialView from './VCardEditorialView';
+import VCardExecutiveView from './VCardExecutiveView';
 
 export { VCardBannerWaveSvg };
 
@@ -286,7 +287,11 @@ export default function VCardMobileView({
     footerNote,
   };
 
-  if (activeDesignStyle === 'brutalism' || activeDesignStyle === 'editorial') {
+  if (
+    activeDesignStyle === 'brutalism' ||
+    activeDesignStyle === 'editorial' ||
+    activeDesignStyle === 'executive'
+  ) {
     return (
       <div className="relative flex-1 min-h-0 flex flex-col overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {playSplashOnMount && (
@@ -303,10 +308,15 @@ export default function VCardMobileView({
             {...sharedThemedProps}
             palette={resolveVCardBrutalismPalette(content.brutalismPalette)}
           />
-        ) : (
+        ) : activeDesignStyle === 'editorial' ? (
           <VCardEditorialView
             {...sharedThemedProps}
             palette={resolveVCardThemePalette('editorial', content.editorialPalette)}
+          />
+        ) : (
+          <VCardExecutiveView
+            {...sharedThemedProps}
+            palette={resolveVCardThemePalette('executive', content.executivePalette)}
           />
         )}
       </div>
