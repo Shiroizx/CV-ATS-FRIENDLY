@@ -35,8 +35,10 @@ import {
   sanitizeExternalUrl,
 } from '../../lib/qrHelpers';
 import { getSocialPlatformMeta } from '../../lib/qrPresets';
+import { resolveVCardThemePalette } from '../../lib/vcardThemes';
 import { VCardBannerWaveSvg } from './VCardBannerWaveSvg';
 import VCardBrutalismView from './VCardBrutalismView';
+import VCardEditorialView from './VCardEditorialView';
 
 export { VCardBannerWaveSvg };
 
@@ -261,8 +263,30 @@ export default function VCardMobileView({
     ? Math.round(28 + bannerWave.height * 0.42)
     : Math.round(38 + bannerWave.height * 0.62);
 
-  if ((content.designStyle ?? 'default') === 'brutalism') {
-    const brutalPalette = resolveVCardBrutalismPalette(content.brutalismPalette);
+  const activeDesignStyle = content.designStyle ?? 'default';
+  const sharedThemedProps = {
+    content,
+    compact,
+    hasTopMockupBar,
+    filledPhones,
+    filledEmails,
+    manualAddress,
+    mapHref,
+    websiteHref,
+    filledSocials,
+    normalizedSkills,
+    availabilityStatus,
+    workingHours,
+    showShareButton,
+    openSection,
+    copiedShare,
+    onToggleSection: toggleSection,
+    onSaveContact: () => downloadVCardFile(content),
+    onShareCard: () => void handleShareCard(),
+    footerNote,
+  };
+
+  if (activeDesignStyle === 'brutalism' || activeDesignStyle === 'editorial') {
     return (
       <div className="relative flex-1 min-h-0 flex flex-col overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {playSplashOnMount && (
@@ -274,28 +298,17 @@ export default function VCardMobileView({
             fullScreen
           />
         )}
-        <VCardBrutalismView
-          content={content}
-          palette={brutalPalette}
-          compact={compact}
-          hasTopMockupBar={hasTopMockupBar}
-          filledPhones={filledPhones}
-          filledEmails={filledEmails}
-          manualAddress={manualAddress}
-          mapHref={mapHref}
-          websiteHref={websiteHref}
-          filledSocials={filledSocials}
-          normalizedSkills={normalizedSkills}
-          availabilityStatus={availabilityStatus}
-          workingHours={workingHours}
-          showShareButton={showShareButton}
-          openSection={openSection}
-          copiedShare={copiedShare}
-          onToggleSection={toggleSection}
-          onSaveContact={() => downloadVCardFile(content)}
-          onShareCard={() => void handleShareCard()}
-          footerNote={footerNote}
-        />
+        {activeDesignStyle === 'brutalism' ? (
+          <VCardBrutalismView
+            {...sharedThemedProps}
+            palette={resolveVCardBrutalismPalette(content.brutalismPalette)}
+          />
+        ) : (
+          <VCardEditorialView
+            {...sharedThemedProps}
+            palette={resolveVCardThemePalette('editorial', content.editorialPalette)}
+          />
+        )}
       </div>
     );
   }
