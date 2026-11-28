@@ -40,6 +40,7 @@ import { VCardBannerWaveSvg } from './VCardBannerWaveSvg';
 import VCardBrutalismView from './VCardBrutalismView';
 import VCardEditorialView from './VCardEditorialView';
 import VCardExecutiveView from './VCardExecutiveView';
+import VCardBentoView from './VCardBentoView';
 
 export { VCardBannerWaveSvg };
 
@@ -290,7 +291,8 @@ export default function VCardMobileView({
   if (
     activeDesignStyle === 'brutalism' ||
     activeDesignStyle === 'editorial' ||
-    activeDesignStyle === 'executive'
+    activeDesignStyle === 'executive' ||
+    activeDesignStyle === 'bento'
   ) {
     return (
       <div className="relative flex-1 min-h-0 flex flex-col overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -313,10 +315,15 @@ export default function VCardMobileView({
             {...sharedThemedProps}
             palette={resolveVCardThemePalette('editorial', content.editorialPalette)}
           />
-        ) : (
+        ) : activeDesignStyle === 'executive' ? (
           <VCardExecutiveView
             {...sharedThemedProps}
             palette={resolveVCardThemePalette('executive', content.executivePalette)}
+          />
+        ) : (
+          <VCardBentoView
+            {...sharedThemedProps}
+            palette={resolveVCardThemePalette('bento', content.bentoPalette)}
           />
         )}
       </div>

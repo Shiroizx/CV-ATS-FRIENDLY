@@ -99,3 +99,44 @@ export function getNameInitials(fullName: string): string {
     .map((w) => w.charAt(0).toUpperCase())
     .join('');
 }
+
+export interface BentoTileSpec {
+  id: string;
+  span: 1 | 2;
+}
+
+/**
+ * Menyusun ubin grid 2 kolom agar ubin span-1 yang tidak berpasangan
+ * (sebelum ubin span-2 atau di akhir daftar) otomatis diperlebar ke span-2.
+ */
+export function layoutBentoTiles<T extends BentoTileSpec>(
+  tiles: readonly T[]
+): T[] {
+  const result: T[] = [];
+  let col = 0;
+
+  for (const tile of tiles) {
+    if (tile.span === 2) {
+      if (col === 1 && result.length > 0) {
+        result[result.length - 1] = {
+          ...result[result.length - 1],
+          span: 2,
+        };
+        col = 0;
+      }
+      result.push({ ...tile, span: 2 });
+    } else {
+      result.push({ ...tile, span: 1 });
+      col = col === 0 ? 1 : 0;
+    }
+  }
+
+  if (col === 1 && result.length > 0) {
+    result[result.length - 1] = {
+      ...result[result.length - 1],
+      span: 2,
+    };
+  }
+
+  return result;
+}

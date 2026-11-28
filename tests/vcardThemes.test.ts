@@ -7,6 +7,7 @@ import {
   getVCardThemeContrastPair,
   withAlpha,
   getNameInitials,
+  layoutBentoTiles,
 } from '../src/lib/vcardThemes.ts';
 import {
   resolveVCardPreviewChrome,
@@ -107,4 +108,18 @@ test('resolveVCardPreviewChrome memakai surface untuk gaya tema', () => {
     bannerDataUrl: 'data:image/png;base64,AA',
   });
   assert.equal(bento.overlayStatusBar, false);
+});
+
+test('layoutBentoTiles menutup lubang grid 2 kolom tanpa memutasi input', () => {
+  const spans = (arr: { span: 1 | 2 }[]) => arr.map((t) => t.span);
+  const mk = (s: (1 | 2)[]) => s.map((span, i) => ({ id: `t${i}`, span }));
+
+  assert.deepEqual(spans(layoutBentoTiles(mk([2, 1, 1, 1]))), [2, 1, 1, 2]);
+  assert.deepEqual(spans(layoutBentoTiles(mk([2, 1, 2, 1, 1]))), [2, 2, 2, 1, 1]);
+  assert.deepEqual(spans(layoutBentoTiles(mk([1, 1]))), [1, 1]);
+  assert.deepEqual(layoutBentoTiles([]), []);
+
+  const input = mk([1]);
+  layoutBentoTiles(input);
+  assert.equal(input[0].span, 1);
 });
