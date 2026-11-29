@@ -10,6 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@gsap/react": "^2.1.2",
     "@pdfme/common": "^5.5.8",
     "@pdfme/generator": "^5.5.8",
     "@pdfme/ui": "^5.5.8",

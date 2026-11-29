@@ -1,169 +1,616 @@
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import { CheckCircle, HeartHandshake, ArrowRight, Sparkles, Star, ChevronRight, Users, X, QrCode } from "lucide-react";
-import Lottie from "lottie-react";
-import TextType from "../components/ui/TextType";
-import thunderAnimation from "../assets/animations/thunder.json";
-import shieldAnimation from "../assets/animations/shield.json";
-import downloadAnimation from "../assets/animations/download.json";
-import starAnimation from "../assets/animations/star.json";
-import websiteAnimation from "../assets/animations/website.json";
-import loginAnimation from "../assets/animations/login.json";
-import { useAuth } from "../contexts/AuthContext";
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP } from '@gsap/react';
+import Lottie from 'lottie-react';
+import { ArrowRight, X } from 'lucide-react';
+import loginAnimation from '../assets/animations/login.json';
+import { useAuth } from '../contexts/AuthContext';
+import HeroSection from '../components/home/HeroSection';
+import CapabilityTicker from '../components/home/CapabilityTicker';
+import FeaturesBentoSection from '../components/home/FeaturesBentoSection';
+import WorkflowParallaxSection from '../components/home/WorkflowParallaxSection';
+import TemplatesShowcaseSection from '../components/home/TemplatesShowcaseSection';
+import FaqSection from '../components/home/FaqSection';
+import DonateSection from '../components/home/DonateSection';
+import ChangelogSection from '../components/home/ChangelogSection';
 
-const cvTemplates = [
-  {
-    id: "ats-simple",
-    name: "ATS Simple",
-    description: "Template CV sederhana yang dioptimalkan untuk sistem ATS. Cocok untuk melamar ke perusahaan besar.",
-    features: ["Clean layout", "ATS-friendly", "Easy to read"],
-    accent: "#2563eb",
-    accentLight: "#dbeafe",
-    popular: true,
-  },
-  {
-    id: "creative-management",
-    name: "Creative Management",
-    description: "Template CV kreatif dengan desain modern. Tampil beda untuk posisi manajemen & leadership.",
-    features: ["Modern design", "Professional look", "Creative layout"],
-    accent: "#9333ea",
-    accentLight: "#f3e8ff",
-    popular: false,
-  },
-  {
-    id: "portfolio",
-    name: "Portfolio",
-    description: "Buat portofolio profesional untuk menampilkan proyek-proyek terbaikmu secara visual.",
-    features: ["Project showcase", "Skill badges", "PDF download"],
-    accent: "#059669",
-    accentLight: "#d1fae5",
-    popular: false,
-  },
-];
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-/* ── Floating shapes component removed for sleek design ── */
-
-/* ── CV Mockup component for hero ── */
-function CVMockup() {
-  return (
-    <div className="relative w-full max-w-[340px] mx-auto">
-      {/* Shadow layer */}
-      <div className="absolute inset-2 bg-zinc-200/50 rounded-2xl blur-xl" />
-      {/* Card */}
-      <div className="relative bg-white rounded-2xl shadow-xl border border-zinc-100 overflow-hidden">
-        {/* Header bar */}
-        <div className="bg-zinc-900 px-6 py-5">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center">
-              <Users className="w-6 h-6 text-white/80" />
-            </div>
-            <div>
-              <div className="w-28 h-3.5 bg-white/90 rounded-full" />
-              <div className="w-20 h-2.5 bg-white/40 rounded-full mt-2" />
-            </div>
-          </div>
-        </div>
-        {/* Body */}
-        <div className="px-6 py-5 space-y-4">
-          {/* Summary */}
-          <div>
-            <div className="w-16 h-2.5 bg-zinc-800 rounded-full mb-2.5" />
-            <div className="space-y-1.5">
-              <div className="w-full h-2 bg-zinc-100 rounded-full" />
-              <div className="w-11/12 h-2 bg-zinc-100 rounded-full" />
-              <div className="w-4/5 h-2 bg-zinc-100 rounded-full" />
-            </div>
-          </div>
-          {/* Experience */}
-          <div>
-            <div className="w-20 h-2.5 bg-zinc-800 rounded-full mb-2.5" />
-            <div className="flex items-start gap-3">
-              <div className="w-2 h-2 rounded-full bg-zinc-300 mt-1.5 flex-shrink-0" />
-              <div className="flex-1 space-y-1.5">
-                <div className="w-3/4 h-2 bg-zinc-100 rounded-full" />
-                <div className="w-1/2 h-2 bg-zinc-50 rounded-full" />
-              </div>
-            </div>
-            <div className="flex items-start gap-3 mt-2">
-              <div className="w-2 h-2 rounded-full bg-zinc-300 mt-1.5 flex-shrink-0" />
-              <div className="flex-1 space-y-1.5">
-                <div className="w-5/6 h-2 bg-zinc-100 rounded-full" />
-                <div className="w-2/5 h-2 bg-zinc-50 rounded-full" />
-              </div>
-            </div>
-          </div>
-          {/* Skills */}
-          <div>
-            <div className="w-12 h-2.5 bg-zinc-800 rounded-full mb-2.5" />
-            <div className="flex flex-wrap gap-1.5">
-              {[56, 48, 40, 52, 36, 44].map((w, i) => (
-                <div key={i} className="h-5 rounded-full bg-zinc-50 border border-zinc-100" style={{ width: w }} />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-      {/* Floating badge */}
-      <div className="absolute -top-3 -right-3 bg-zinc-900 text-white text-[10px] font-bold px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1">
-        <CheckCircle className="w-3 h-3" />
-        ATS Pass
-      </div>
-    </div>
-  );
-}
-
-/* ── Stat counter ── */
-function StatCounter({ value, label, suffix = "" }: { value: string; label: string; suffix?: string }) {
-  return (
-    <div className="text-center">
-      <div className="text-3xl sm:text-4xl font-extrabold text-gray-900">
-        {value}<span className="text-blue-600">{suffix}</span>
-      </div>
-      <div className="text-sm text-gray-500 mt-1 font-medium">{label}</div>
-    </div>
-  );
-}
-
+/**
+ * Halaman utama FreeBuild CV dengan orkestrasi animasi GSAP dan scroll parallax di setiap section.
+ */
 export default function MainPage() {
-  useEffect(() => {
-    document.title = "FreeBuild CV - Buat CV ATS-Friendly Gratis | CV Builder Indonesia";
-  }, []);
-
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [selectedMethod, setSelectedMethod] = useState<"qris" | null>(null);
   const [showSplashNotif, setShowSplashNotif] = useState(true);
+  const pageRef = useRef<HTMLDivElement>(null);
   const templatesSectionRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    document.title = 'FreeBuild CV - Buat CV ATS-Friendly Gratis | CV Builder Indonesia';
+  }, []);
+
+  const handleRefreshScrollTriggers = () => {
+    ScrollTrigger.refresh();
+  };
+
+  useGSAP(
+    () => {
+      if (!pageRef.current) return;
+
+      const mm = gsap.matchMedia();
+
+      mm.add(
+        {
+          isDesktop: '(min-width: 1024px)',
+          allowMotion: '(prefers-reduced-motion: no-preference)',
+        },
+        (context) => {
+          const { isDesktop, allowMotion } = context.conditions ?? {};
+          if (!allowMotion) return;
+
+          // 1. Bilah progres baca mengikuti panjang gulir halaman
+          gsap.to('[data-scroll-progress]', {
+            scaleX: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: pageRef.current,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: 0.2,
+            },
+          });
+
+          // 2. Hero: Animasi masuk terkoordinasi + penghitung metrik
+          const heroTl = gsap.timeline({
+            defaults: { ease: 'power3.out', duration: 0.7 },
+          });
+
+          heroTl
+            .from('[data-hero-enter]', {
+              y: 26,
+              autoAlpha: 0,
+              stagger: 0.08,
+              clearProps: 'transform,opacity,visibility',
+            })
+            .from(
+              '[data-hero-underline]',
+              {
+                scaleX: 0,
+                duration: 0.55,
+                ease: 'power2.out',
+                clearProps: 'transform',
+              },
+              '-=0.4'
+            )
+            .from(
+              '[data-hero-stage]',
+              {
+                scale: 0.96,
+                autoAlpha: 0,
+                duration: 0.75,
+                clearProps: 'transform,opacity,visibility',
+              },
+              '<'
+            );
+
+          gsap.utils.toArray<HTMLElement>('[data-hero-counter]').forEach((el) => {
+            const target = Number(el.dataset.heroCounter ?? '0');
+            if (!Number.isFinite(target) || target === 0) return;
+            const state = { value: 0 };
+            gsap.to(state, {
+              value: target,
+              duration: 1.1,
+              delay: 0.25,
+              ease: 'power2.out',
+              onUpdate: () => {
+                el.textContent = String(Math.round(state.value));
+              },
+            });
+          });
+
+          // 3. Hero: Parallax scroll multi-lapisan
+          const heroTrigger = {
+            trigger: '[data-gsap-section="hero"]',
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 1,
+          };
+
+          gsap.fromTo(
+            '[data-hero-parallax="bg"]',
+            { y: 0 },
+            { y: isDesktop ? 76 : 36, ease: 'none', scrollTrigger: heroTrigger }
+          );
+          gsap.fromTo(
+            '[data-hero-parallax="back"]',
+            { y: 0, rotation: isDesktop ? -2 : 0 },
+            {
+              y: isDesktop ? -30 : -14,
+              rotation: isDesktop ? -5 : -2,
+              ease: 'none',
+              scrollTrigger: heroTrigger,
+            }
+          );
+          gsap.fromTo(
+            '[data-hero-parallax="card"]',
+            { y: 0 },
+            { y: isDesktop ? -52 : -22, ease: 'none', scrollTrigger: heroTrigger }
+          );
+          gsap.fromTo(
+            '[data-hero-parallax="qr"]',
+            { y: 0 },
+            { y: isDesktop ? -88 : -32, ease: 'none', scrollTrigger: heroTrigger }
+          );
+          gsap.fromTo(
+            '[data-hero-parallax="badge"]',
+            { y: 0 },
+            { y: isDesktop ? -36 : -16, ease: 'none', scrollTrigger: heroTrigger }
+          );
+
+          // Interaksi kursor halus khusus desktop memakai quickTo
+          let cleanupPointer: (() => void) | undefined;
+          const stageEl = pageRef.current?.querySelector<HTMLElement>('[data-hero-stage]');
+          const cardLayer = stageEl?.querySelector<HTMLElement>('[data-hero-parallax="card"]');
+          const qrLayer = stageEl?.querySelector<HTMLElement>('[data-hero-parallax="qr"]');
+
+          if (isDesktop && stageEl && cardLayer && qrLayer) {
+            const cardX = gsap.quickTo(cardLayer, 'x', { duration: 0.45, ease: 'power3.out' });
+            const cardRotate = gsap.quickTo(cardLayer, 'rotation', {
+              duration: 0.55,
+              ease: 'power3.out',
+            });
+            const qrX = gsap.quickTo(qrLayer, 'x', { duration: 0.5, ease: 'power3.out' });
+
+            const onPointerMove = (e: PointerEvent) => {
+              const rect = stageEl.getBoundingClientRect();
+              const normX = (e.clientX - rect.left) / rect.width - 0.5;
+              cardX(normX * 14);
+              cardRotate(normX * 1.6);
+              qrX(normX * -20);
+            };
+
+            const onPointerLeave = () => {
+              cardX(0);
+              cardRotate(0);
+              qrX(0);
+            };
+
+            stageEl.addEventListener('pointermove', onPointerMove);
+            stageEl.addEventListener('pointerleave', onPointerLeave);
+            cleanupPointer = () => {
+              stageEl.removeEventListener('pointermove', onPointerMove);
+              stageEl.removeEventListener('pointerleave', onPointerLeave);
+            };
+          }
+
+          // 4. Ticker Kapabilitas: Marquee tak terbatas + offset scroll parallax
+          gsap.to('[data-ticker-track]', {
+            xPercent: -50,
+            duration: 28,
+            ease: 'none',
+            repeat: -1,
+          });
+
+          gsap.fromTo(
+            '[data-ticker-parallax]',
+            { x: 24 },
+            {
+              x: isDesktop ? -72 : -36,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '[data-gsap-section="ticker"]',
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 1,
+              },
+            }
+          );
+
+          // 5. Features Bento: Parallax latar + perbedaan kedalaman kolom kiri/kanan
+          gsap.fromTo(
+            '[data-bento-parallax="bg"]',
+            { y: 36 },
+            {
+              y: -52,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '[data-gsap-section="features"]',
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 1,
+              },
+            }
+          );
+
+          gsap.from('[data-bento-header]', {
+            y: 26,
+            autoAlpha: 0,
+            duration: 0.65,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: '[data-gsap-section="features"]',
+              start: 'top 84%',
+              once: true,
+            },
+          });
+
+          gsap.from('[data-bento-card]', {
+            scale: 0.96,
+            autoAlpha: 0,
+            duration: 0.7,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity,visibility',
+            scrollTrigger: {
+              trigger: '[data-gsap-section="features"]',
+              start: 'top 78%',
+              once: true,
+            },
+          });
+
+          if (isDesktop) {
+            gsap.fromTo(
+              '[data-bento-parallax="left"]',
+              { y: 18 },
+              {
+                y: -22,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: '[data-gsap-section="features"]',
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: 1.1,
+                },
+              }
+            );
+            gsap.fromTo(
+              '[data-bento-parallax="right"]',
+              { y: -16 },
+              {
+                y: 24,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: '[data-gsap-section="features"]',
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: 1.1,
+                },
+              }
+            );
+          }
+
+          // 6. Workflow Showcase: Garis progres ditarik scroll + parallax kedalaman
+          if (isDesktop) {
+            gsap.fromTo(
+              '[data-workflow-parallax="left"]',
+              { y: 18 },
+              {
+                y: -22,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: '[data-gsap-section="workflow"]',
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: 1,
+                },
+              }
+            );
+          }
+
+          gsap.fromTo(
+            '[data-workflow-line]',
+            { scaleY: 0 },
+            {
+              scaleY: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '[data-gsap-section="workflow"]',
+                start: 'top 70%',
+                end: 'bottom 68%',
+                scrub: 0.65,
+              },
+            }
+          );
+
+          gsap.utils.toArray<HTMLElement>('[data-workflow-parallax-card]').forEach((wrap) => {
+            const innerCard = wrap.querySelector('[data-workflow-card]');
+            if (innerCard) {
+              gsap.from(innerCard, {
+                autoAlpha: 0,
+                scale: 0.97,
+                duration: 0.65,
+                ease: 'power3.out',
+                clearProps: 'transform,opacity,visibility',
+                scrollTrigger: {
+                  trigger: wrap,
+                  start: 'top 86%',
+                  once: true,
+                },
+              });
+            }
+
+            gsap.fromTo(
+              wrap,
+              { y: isDesktop ? 24 : 12 },
+              {
+                y: isDesktop ? -18 : -8,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: wrap,
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: 1,
+                },
+              }
+            );
+          });
+
+          // 7. Templates Showcase: Entrance stagger + parallax kolom berbeda kedalaman
+          gsap.from('[data-templates-header]', {
+            y: 26,
+            autoAlpha: 0,
+            duration: 0.65,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: '[data-gsap-section="templates"]',
+              start: 'top 84%',
+              once: true,
+            },
+          });
+
+          gsap.from('[data-template-card]', {
+            scale: 0.95,
+            autoAlpha: 0,
+            duration: 0.7,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'opacity,visibility,transform',
+            scrollTrigger: {
+              trigger: '[data-gsap-section="templates"]',
+              start: 'top 78%',
+              once: true,
+            },
+          });
+
+          const templateOffsets = isDesktop ? [-18, 22, -14, 26] : [-8, 8, -8, 8];
+          gsap.utils.toArray<HTMLElement>('[data-template-col]').forEach((col, idx) => {
+            const offset = templateOffsets[idx % templateOffsets.length];
+            gsap.fromTo(
+              col,
+              { y: -offset },
+              {
+                y: offset,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: '[data-gsap-section="templates"]',
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: 1.1,
+                },
+              }
+            );
+          });
+
+          // 8. FAQ Section: Parallax kiri + stagger akordeon kanan
+          gsap.fromTo(
+            '[data-faq-parallax="left"]',
+            { y: isDesktop ? 22 : 12 },
+            {
+              y: isDesktop ? -24 : -10,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '[data-gsap-section="faq"]',
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 1.1,
+              },
+            }
+          );
+
+          gsap.from('[data-faq-item]', {
+            y: 24,
+            autoAlpha: 0,
+            duration: 0.6,
+            stagger: 0.07,
+            ease: 'power3.out',
+            clearProps: 'opacity,visibility,transform',
+            scrollTrigger: {
+              trigger: '[data-gsap-section="faq"]',
+              start: 'top 80%',
+              once: true,
+            },
+          });
+
+          // 9. Donate Section: Parallax latar titik + kartu dukungan
+          gsap.fromTo(
+            '[data-donate-parallax="bg"]',
+            { y: 40 },
+            {
+              y: -58,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '[data-gsap-section="donate"]',
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 1,
+              },
+            }
+          );
+
+          gsap.from('[data-donate-card]', {
+            scale: 0.96,
+            autoAlpha: 0,
+            duration: 0.7,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity,visibility',
+            scrollTrigger: {
+              trigger: '[data-gsap-section="donate"]',
+              start: 'top 82%',
+              once: true,
+            },
+          });
+
+          gsap.fromTo(
+            '[data-donate-parallax="card"]',
+            { y: 24 },
+            {
+              y: -22,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '[data-gsap-section="donate"]',
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 1.1,
+              },
+            }
+          );
+
+          // 10. Changelog Section: Linimasa scroll scrub + stagger
+          gsap.from('[data-changelog-header]', {
+            y: 22,
+            autoAlpha: 0,
+            duration: 0.6,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: '[data-gsap-section="changelog"]',
+              start: 'top 84%',
+              once: true,
+            },
+          });
+
+          gsap.fromTo(
+            '[data-changelog-line]',
+            { scaleY: 0 },
+            {
+              scaleY: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '[data-gsap-section="changelog"]',
+                start: 'top 74%',
+                end: 'bottom bottom',
+                scrub: 0.65,
+              },
+            }
+          );
+
+          gsap.fromTo(
+            '[data-changelog-parallax]',
+            { y: 22 },
+            {
+              y: -18,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '[data-gsap-section="changelog"]',
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 1.1,
+              },
+            }
+          );
+
+          gsap.from('[data-changelog-item]', {
+            x: -20,
+            autoAlpha: 0,
+            duration: 0.6,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'opacity,visibility,transform',
+            scrollTrigger: {
+              trigger: '[data-gsap-section="changelog"]',
+              start: 'top 78%',
+              once: true,
+            },
+          });
+
+          // Refresh setelah font selesai dimuat
+          if (document.fonts?.ready) {
+            void document.fonts.ready.then(() => {
+              ScrollTrigger.refresh();
+            });
+          }
+
+          return () => {
+            cleanupPointer?.();
+          };
+        }
+      );
+
+      return () => {
+        mm.revert();
+      };
+    },
+    { scope: pageRef }
+  );
+
+  // Animasi halus kartu ajakan akun tamu
+  useGSAP(
+    () => {
+      if (user || !showSplashNotif) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('[data-promo-toast]', {
+          y: 24,
+          autoAlpha: 0,
+          duration: 0.55,
+          delay: 0.45,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,visibility',
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: pageRef, dependencies: [user, showSplashNotif] }
+  );
+
   return (
-    <div className="min-h-screen bg-[#f8fafc]">
+    <div ref={pageRef} className="min-h-screen bg-[#f8fafc] text-zinc-900 overflow-x-clip">
+      {/* Bilah Progres Scroll Halus di Bawah Navbar */}
+      <div
+        data-scroll-progress
+        aria-hidden="true"
+        className="fixed top-16 left-0 right-0 h-[2px] bg-blue-600 origin-left scale-x-0 z-40 pointer-events-none will-change-transform"
+      />
+
+      {/* Kartu Ajakan Masuk Akun Tamu */}
       {!user && showSplashNotif && (
-        <div className="fixed bottom-6 right-6 z-50 max-w-sm w-[calc(100%-3rem)] bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden animate-fadeIn p-5">
-          <button 
+        <div
+          data-promo-toast
+          className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 z-50 sm:max-w-[330px] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_18px_46px_-14px_rgba(15,23,42,0.22)] border border-zinc-200/80 p-3.5 sm:p-4"
+        >
+          <button
+            type="button"
             onClick={() => setShowSplashNotif(false)}
-            className="absolute top-3 right-3 text-gray-400 hover:text-gray-600 transition-colors"
+            aria-label="Tutup pemberitahuan"
+            className="absolute top-3 right-3 text-zinc-400 hover:text-zinc-700 transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
-          <div className="flex items-start gap-4">
-            <div className="bg-blue-50 p-2 rounded-2xl shrink-0 mt-1">
-              <Lottie animationData={loginAnimation} loop={true} className="w-12 h-12" />
+          <div className="flex items-start gap-3">
+            <div className="bg-blue-50 border border-blue-100 p-1.5 rounded-xl shrink-0">
+              <Lottie animationData={loginAnimation} loop={true} className="w-9 h-9" />
             </div>
-            <div>
-              <h3 className="font-bold text-gray-900 mb-1">Benefit Ekstra untuk Anda! ✨</h3>
-              <p className="text-sm text-gray-600 leading-relaxed mb-4">
-                Ingin mendapatkan kredit download CV tambahan? Silakan login untuk mendapatkan benefit yang lebih baik dan menyimpan history CV tanpa takut kehilangan data yang telah Anda buat.
+            <div className="min-w-0 pr-4">
+              <h3 className="font-home-display font-bold text-xs sm:text-sm text-zinc-900 mb-0.5">
+                Simpan Riwayat &amp; Kredit Ekstra
+              </h3>
+              <p className="text-xs text-zinc-600 leading-snug mb-2.5">
+                Masuk gratis untuk menyimpan progres CV &amp; QR di cloud serta mendapat kredit ekstra.
               </p>
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={() => navigate('/login')}
-                  className="flex-1 py-2 bg-blue-600 text-white text-sm font-bold rounded-xl shadow-sm hover:bg-blue-700 transition-colors text-center"
+                  className="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors text-center cursor-pointer whitespace-nowrap"
                 >
                   Login
                 </button>
                 <button
+                  type="button"
                   onClick={() => navigate('/register')}
-                  className="flex-1 py-2 bg-white text-blue-600 border border-blue-200 text-sm font-bold rounded-xl shadow-sm hover:bg-blue-50 transition-colors text-center"
+                  className="flex-1 py-1.5 bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200 text-xs font-semibold rounded-lg transition-colors text-center cursor-pointer whitespace-nowrap"
                 >
                   Daftar
                 </button>
@@ -173,553 +620,54 @@ export default function MainPage() {
         </div>
       )}
 
-      {/* ═══════════════════ HERO SECTION ═══════════════════ */}
-      <header id="hero" className="relative overflow-hidden bg-white border-b border-zinc-100">
-        <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-15 pointer-events-none"
-          style={{ backgroundImage: 'url(/assets/herobackground.png)' }}
-        />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-24 sm:pt-32 sm:pb-36">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            {/* Left: Copy */}
-            <div className="order-2 lg:order-1">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-50 border border-zinc-200 mb-8">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-zinc-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-zinc-600" />
-                </span>
-                <span className="text-sm font-semibold text-zinc-700">100% Gratis • Tanpa Registrasi</span>
-              </div>
+      <HeroSection
+        onStartBuilder={() => navigate('/builder')}
+        onExploreTemplates={() =>
+          templatesSectionRef.current?.scrollIntoView({ behavior: 'smooth' })
+        }
+        onOpenQRGenerator={() => navigate('/qr-generator')}
+      />
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold text-zinc-900 leading-[1.1] tracking-tight mb-6">
-                Buat CV yang
-                <br />
-                <span className="relative inline-block mt-2">
-                  <span className="relative z-10">
-                    <TextType
-                      text={["Lolos ATS", "Profesional", "Memikat HR"]}
-                      typingSpeed={80}
-                      pauseDuration={2000}
-                      showCursor={true}
-                      cursorCharacter="_"
-                      className="text-zinc-900"
-                      as="span"
-                    />
-                  </span>
-                  <span className="absolute bottom-1 left-0 w-full h-3 bg-zinc-200 rounded-sm -z-0" />
-                </span>
-              </h1>
+      <CapabilityTicker />
 
-              <p className="text-lg text-zinc-600 max-w-lg leading-relaxed mb-8">
-                Template CV ATS-friendly yang dirancang agar lolos seleksi sistem perusahaan.
-                Sempurna untuk <span className="font-semibold text-zinc-900">mahasiswa</span>,{" "}
-                <span className="font-semibold text-zinc-900">fresh graduate</span>, maupun{" "}
-                <span className="font-semibold text-zinc-900">profesional muda</span>.
-              </p>
+      <FeaturesBentoSection
+        onStartBuilder={() => navigate('/builder')}
+        onOpenAccount={() => navigate(user ? '/my-resumes' : '/register')}
+      />
 
-              <div className="flex flex-col sm:flex-row items-start gap-3">
-                <button
-                  onClick={() => navigate("/builder")}
-                  id="cta-hero-primary"
-                  className="group px-7 py-4 bg-zinc-900 hover:bg-zinc-800 active:scale-95 text-white rounded-xl font-semibold text-base shadow-sm transition-all flex items-center justify-center gap-2 w-full sm:w-auto"
-                >
-                  Mulai Buat CV
-                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </button>
-                <button
-                  onClick={() => templatesSectionRef.current?.scrollIntoView({ behavior: "smooth" })}
-                  id="cta-hero-secondary"
-                  className="px-7 py-4 bg-white hover:bg-zinc-50 active:scale-95 text-zinc-700 rounded-xl font-semibold text-base shadow-sm border border-zinc-200 transition-all w-full sm:w-auto text-center"
-                >
-                  Lihat Template
-                </button>
-              </div>
+      <WorkflowParallaxSection />
 
-              {/* Micro social proof */}
-              <div className="flex items-center gap-6 mt-10 pt-8 border-t border-gray-200/80">
-                <StatCounter value="3" label="Template" suffix="+" />
-                <div className="w-px h-10 bg-gray-200" />
-                <StatCounter value="100" label="Pengguna" suffix="%" />
-                <div className="w-px h-10 bg-gray-200 hidden sm:block" />
-                <div className="hidden sm:block">
-                  <StatCounter value="0" label="Biaya" suffix=" Rp" />
-                </div>
-              </div>
-            </div>
+      <TemplatesShowcaseSection
+        sectionRef={templatesSectionRef}
+        onNavigate={(path) => navigate(path)}
+      />
 
-            {/* Right: Mockup */}
-            <div className="order-1 lg:order-2 flex justify-center lg:justify-end">
-              <CVMockup />
-            </div>
-          </div>
-        </div>
-      </header>
+      <FaqSection onLayoutChange={handleRefreshScrollTriggers} />
 
-      {/* ═══════════════════ FEATURES / VALUE PROP ═══════════════════ */}
-      <section className="relative py-24 sm:py-32 bg-[#fafafa]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-semibold mb-5">
-              <Sparkles className="w-3.5 h-3.5" />
-              KENAPA FREEBUILD CV?
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-zinc-900 tracking-tight">
-              Semua yang kamu butuhkan
-              <br />
-              <span className="text-zinc-500">dalam satu platform</span>
-            </h2>
-          </div>
+      <DonateSection onLayoutChange={handleRefreshScrollTriggers} />
 
-          {/* Bento-style grid */}
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-4 max-w-5xl mx-auto">
-            {/* Large feature — spans 4 cols */}
-            <div className="md:col-span-4 bg-white rounded-3xl border border-zinc-200 p-8 sm:p-10 relative overflow-hidden group hover:shadow-md transition-all duration-300">
-              <div className="relative">
-                <div className="w-14 h-14 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform overflow-hidden">
-                  <Lottie animationData={thunderAnimation} loop={true} className="w-10 h-10" />
-                </div>
-                <h3 className="text-2xl font-bold text-zinc-900 mb-3">Cepat & Mudah Digunakan</h3>
-                <p className="text-zinc-600 leading-relaxed max-w-md">
-                  Tidak perlu keahlian desain. Isi data kamu, pilih template, dan CV profesional langsung siap download dalam hitungan menit.
-                </p>
-              </div>
-            </div>
+      <ChangelogSection onLayoutChange={handleRefreshScrollTriggers} />
 
-            {/* Small feature — spans 2 cols */}
-            <div className="md:col-span-2 bg-white rounded-3xl border border-zinc-200 p-8 sm:p-10 relative overflow-hidden group hover:shadow-md transition-all duration-300">
-              <div className="w-14 h-14 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform overflow-hidden">
-                <Lottie animationData={shieldAnimation} loop={true} className="w-10 h-10" />
-              </div>
-              <h3 className="text-xl font-bold text-zinc-900 mb-3">ATS-Friendly</h3>
-              <p className="text-zinc-600 text-sm leading-relaxed">
-                Dioptimalkan untuk lolos Applicant Tracking System di perusahaan besar.
-              </p>
-            </div>
-
-            {/* Small feature — spans 2 cols */}
-            <div className="md:col-span-2 bg-white rounded-3xl border border-zinc-200 p-8 sm:p-10 relative overflow-hidden group hover:shadow-md transition-all duration-300">
-              <div className="w-14 h-14 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform overflow-hidden">
-                <Lottie animationData={downloadAnimation} loop={true} className="w-10 h-10" />
-              </div>
-              <h3 className="text-xl font-bold text-zinc-900 mb-3">Download Gratis</h3>
-              <p className="text-zinc-600 text-sm leading-relaxed">
-                Download CV dalam format PDF tanpa biaya sepeserpun, langsung dari browser.
-              </p>
-            </div>
-
-            {/* Large feature — spans 4 cols */}
-            <div className="md:col-span-4 bg-zinc-900 rounded-3xl p-8 sm:p-10 relative overflow-hidden group hover:shadow-md transition-all duration-300">
-              <div className="relative">
-                <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform overflow-hidden">
-                  <Lottie animationData={websiteAnimation} loop={true} className="w-10 h-10" />
-                </div>
-                <h3 className="text-2xl font-bold text-white mb-3">Akses Dimana Saja</h3>
-                <p className="text-zinc-400 leading-relaxed max-w-md">
-                  Login untuk menyimpan CV secara online. Edit kembali dari perangkat manapun — desktop, tablet, atau HP.
-                  Data kamu aman tersimpan di cloud.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════ TEMPLATES SECTION ═══════════════════ */}
-      <section ref={templatesSectionRef} id="templates" className="py-24 sm:py-32 bg-white border-t border-zinc-100 relative overflow-hidden">
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-16">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-50 border border-zinc-200 text-zinc-800 text-xs font-semibold mb-5">
-                <Lottie animationData={starAnimation} loop={true} className="w-4 h-4" />
-                TEMPLATE PILIHAN
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-zinc-900 tracking-tight">
-                Pilih template yang
-                <br />
-                cocok untukmu
-              </h2>
-            </div>
-            <p className="text-zinc-500 max-w-sm text-sm leading-relaxed mb-2">
-              Setiap template dirancang oleh desainer profesional dan dioptimalkan untuk ATS serta recruiter manusia.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {cvTemplates.map((template) => (
-              <div
-                key={template.id}
-                onClick={() => {
-                  const routes: Record<string, string> = {
-                    "creative-management": "/builder/creative-management",
-                    portfolio: "/builder/portfolio",
-                  };
-                  navigate(routes[template.id] || "/builder");
-                }}
-                className="group cursor-pointer relative bg-white rounded-2xl border border-zinc-200 overflow-hidden hover:shadow-xl hover:border-zinc-300 transition-all duration-300 hover:-translate-y-1 flex flex-col"
-                id={`template-card-${template.id}`}
-              >
-                {template.popular && (
-                  <div className="absolute top-4 right-4 z-10 inline-flex items-center gap-1 px-2.5 py-1 bg-zinc-900 text-white text-[10px] font-bold rounded-full uppercase tracking-widest shadow-sm">
-                    <Star className="w-3 h-3 text-white" />
-                    Popular
-                  </div>
-                )}
-
-                {/* Color top */}
-                <div className="h-44 relative overflow-hidden bg-zinc-50 border-b border-zinc-100 flex-shrink-0">
-                  <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle, #000 1px, transparent 1px)', backgroundSize: '16px 16px' }} />
-                  {/* Mini CV mockup */}
-                  <div className="absolute inset-x-6 top-6 bottom-0 bg-white rounded-t-xl shadow-[0_0_40px_rgba(0,0,0,0.05)] border border-zinc-100 p-4 group-hover:top-4 transition-all duration-300">
-                    <div className="w-16 h-2 rounded-full mb-3 bg-zinc-900" />
-                    <div className="w-24 h-1.5 bg-zinc-200 rounded-full mb-5" />
-                    <div className="space-y-2">
-                      <div className="w-full h-1.5 bg-zinc-100 rounded-full" />
-                      <div className="w-4/5 h-1.5 bg-zinc-100 rounded-full" />
-                      <div className="w-11/12 h-1.5 bg-zinc-100 rounded-full" />
-                      <div className="w-3/5 h-1.5 bg-zinc-100 rounded-full" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Info */}
-                <div className="p-6 flex-1 flex flex-col">
-                  <h3 className="text-xl font-bold text-zinc-900 mb-2">{template.name}</h3>
-                  <p className="text-zinc-500 text-sm leading-relaxed mb-5 flex-1">{template.description}</p>
-
-                  <ul className="space-y-2 mb-6">
-                    {template.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-center gap-2.5 text-zinc-600 text-sm">
-                        <CheckCircle className="w-4 h-4 flex-shrink-0 text-zinc-400" />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="w-full py-3.5 rounded-xl font-semibold text-sm text-center transition-all flex items-center justify-center gap-1.5 group-hover:gap-2.5 bg-zinc-900 text-white group-hover:bg-zinc-800 shadow-sm active:scale-95">
-                    Gunakan Template
-                    <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                  </div>
-                </div>
-              </div>
-            ))}
-
-            {/* QR Code Generator Card */}
-            <div
-              onClick={() => navigate("/qr-generator")}
-              className="group cursor-pointer relative bg-white rounded-2xl border border-zinc-200 overflow-hidden hover:shadow-xl hover:border-zinc-300 transition-all duration-300 hover:-translate-y-1 flex flex-col"
-              id="template-card-qr-generator"
-            >
-              <div className="absolute top-4 right-4 z-10 inline-flex items-center gap-1 px-2.5 py-1 bg-blue-600 text-white text-[10px] font-bold rounded-full uppercase tracking-widest shadow-sm">
-                <QrCode className="w-3 h-3 text-white" />
-                Baru
-              </div>
-
-              {/* Mini QR preview */}
-              <div className="h-44 relative overflow-hidden bg-zinc-50 border-b border-zinc-100 flex-shrink-0">
-                <div
-                  className="absolute inset-0 opacity-[0.03]"
-                  style={{
-                    backgroundImage: 'radial-gradient(circle, #000 1px, transparent 1px)',
-                    backgroundSize: '16px 16px',
-                  }}
-                />
-                <div className="absolute inset-x-6 top-6 bottom-0 bg-white rounded-t-xl shadow-[0_0_40px_rgba(0,0,0,0.05)] border border-zinc-100 p-4 group-hover:top-4 transition-all duration-300 flex flex-col items-center justify-center gap-2.5">
-                  <svg
-                    viewBox="0 0 36 36"
-                    className="w-16 h-16 text-zinc-900"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    {/* Finder eyes */}
-                    <rect x="2" y="2" width="10" height="10" rx="2" stroke="currentColor" strokeWidth="2.2" />
-                    <rect x="5" y="5" width="4" height="4" rx="0.8" fill="#2563eb" />
-                    <rect x="24" y="2" width="10" height="10" rx="2" stroke="currentColor" strokeWidth="2.2" />
-                    <rect x="27" y="5" width="4" height="4" rx="0.8" fill="currentColor" />
-                    <rect x="2" y="24" width="10" height="10" rx="2" stroke="currentColor" strokeWidth="2.2" />
-                    <rect x="5" y="27" width="4" height="4" rx="0.8" fill="currentColor" />
-                    {/* Modules */}
-                    <rect x="16" y="3" width="3" height="3" rx="0.6" fill="currentColor" />
-                    <rect x="16" y="9" width="3" height="3" rx="0.6" fill="#2563eb" />
-                    <rect x="3" y="16" width="3" height="3" rx="0.6" fill="currentColor" />
-                    <rect x="9" y="16" width="3" height="3" rx="0.6" fill="currentColor" />
-                    <rect x="15" y="15" width="6" height="6" rx="1.2" fill="#2563eb" />
-                    <rect x="24" y="16" width="3" height="3" rx="0.6" fill="currentColor" />
-                    <rect x="30" y="16" width="3" height="3" rx="0.6" fill="currentColor" />
-                    <rect x="16" y="24" width="3" height="3" rx="0.6" fill="currentColor" />
-                    <rect x="22" y="22" width="4" height="4" rx="0.8" fill="currentColor" />
-                    <rect x="29" y="24" width="4" height="4" rx="0.8" fill="#2563eb" />
-                    <rect x="16" y="30" width="4" height="3" rx="0.6" fill="currentColor" />
-                    <rect x="24" y="29" width="4" height="4" rx="0.8" fill="currentColor" />
-                  </svg>
-                  <span className="px-2.5 py-0.5 rounded-full bg-zinc-900 text-white text-[9px] font-bold tracking-widest uppercase">
-                    Scan QR
-                  </span>
-                </div>
-              </div>
-
-              {/* Info */}
-              <div className="p-6 flex-1 flex flex-col">
-                <h3 className="text-xl font-bold text-zinc-900 mb-2">QR Code Generator</h3>
-                <p className="text-zinc-500 text-sm leading-relaxed mb-5 flex-1">
-                  Ubah tautan, vCard, atau halaman bisnis menjadi Kode QR profesional siap pakai.
-                </p>
-
-                <ul className="space-y-2 mb-6">
-                  {[
-                    "URL, vCard & Halaman Bisnis",
-                    "Bingkai, logo & gaya kartu",
-                    "Proteksi sandi & unduh QR",
-                  ].map((feature, idx) => (
-                    <li key={idx} className="flex items-center gap-2.5 text-zinc-600 text-sm">
-                      <CheckCircle className="w-4 h-4 flex-shrink-0 text-zinc-400" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-
-                <div
-                  id="cta-qr-generator"
-                  className="w-full py-3.5 rounded-xl font-semibold text-sm text-center transition-all flex items-center justify-center gap-1.5 group-hover:gap-2.5 bg-zinc-900 text-white group-hover:bg-zinc-800 shadow-sm active:scale-95"
-                >
-                  Buat QR Code
-                  <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════ FAQ SECTION ═══════════════════ */}
-      <section id="faq" className="py-24 sm:py-32 bg-[#fafafa]">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-semibold mb-5">
-              FAQ
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-zinc-900 tracking-tight">
-              Pertanyaan yang sering
-              <br />
-              <span className="text-zinc-500">ditanyakan</span>
-            </h2>
-          </div>
-
-          <div className="space-y-4">
-            {[
-              {
-                q: "Apakah FreeBuild CV benar-benar gratis?",
-                a: "Ya! Anda bisa langsung membuat dan mengunduh CV tanpa login. Guest (tanpa login) mendapatkan kuota 3 kali download gratis. Jika butuh lebih, cukup daftar dan login secara gratis untuk mendapatkan 6 kredit download tambahan!",
-              },
-              {
-                q: "Apakah data saya aman?",
-                a: "Sangat aman. Jika Anda tidak login, data hanya tersimpan di browser Anda sendiri. Jika Anda login, data CV Anda akan disimpan dengan aman di database kami agar Anda bisa mengaksesnya kembali kapan saja dan dari perangkat mana saja.",
-              },
-              {
-                q: "Apakah template CV ini ATS-friendly?",
-                a: "Ya, kami memiliki template ATS Builder yang dirancang khusus agar mudah dibaca oleh sistem ATS (Applicant Tracking System). Selain itu, kami juga menyediakan template Creative dan Portfolio untuk kebutuhan spesifik lainnya.",
-              },
-              {
-                q: "Bisakah saya mengedit CV yang sudah didownload?",
-                a: 'Tentu! Jika Anda login, semua CV yang Anda buat akan tersimpan di menu \'Riwayat CV\'. Anda bisa membuka, mengedit kembali, dan mengunduh ulang CV tersebut kapan pun Anda mau.',
-              },
-              {
-                q: "Apakah bisa digunakan di HP?",
-                a: "Bisa, website ini responsif dan bisa digunakan di HP. Kami juga baru saja mengoptimalkan tampilan preview khusus untuk pengguna mobile agar lebih nyaman digunakan.",
-              },
-            ].map((faq, idx) => (
-              <details
-                key={idx}
-                className="group bg-white rounded-2xl border border-zinc-200 overflow-hidden transition-all duration-200 hover:shadow-sm open:shadow-md open:border-zinc-300"
-              >
-                <summary className="flex items-center justify-between px-6 py-5 cursor-pointer select-none">
-                  <h3 className="text-base font-semibold text-zinc-700 group-open:text-zinc-900 transition-colors text-left pr-4">
-                    {faq.q}
-                  </h3>
-                  <div className="relative flex-shrink-0 w-8 h-8 rounded-full bg-zinc-50 border border-zinc-100 group-open:bg-zinc-900 group-open:border-zinc-900 flex items-center justify-center transition-colors">
-                    <ChevronRight className="w-4 h-4 text-zinc-400 group-open:text-white group-open:rotate-90 transition-all" />
-                  </div>
-                </summary>
-                <div className="px-6 pb-6 pt-0 text-zinc-600 leading-relaxed text-sm animate-fadeIn">
-                  {faq.a}
-                </div>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════ DONATE SECTION ═══════════════════ */}
-      <section id="donate" className="py-24 bg-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.03]" style={{
-          backgroundImage: "radial-gradient(circle, #000 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
-        }} />
-
-        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="bg-white rounded-3xl border border-zinc-200 p-10 sm:p-12 shadow-sm">
-            <div className="w-16 h-16 rounded-2xl bg-zinc-900 flex items-center justify-center mx-auto mb-6 shadow-md">
-              <HeartHandshake className="w-8 h-8 text-white" />
-            </div>
-
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 mb-3">Dukung FreeBuild CV</h2>
-            <p className="text-zinc-600 max-w-lg mx-auto mb-8 leading-relaxed">
-              FreeBuild CV sepenuhnya gratis dan tanpa iklan. Jika kamu merasa terbantu, kamu bisa memberikan dukungan sukarela.
-            </p>
-
-            <div className="flex flex-wrap justify-center gap-3 mb-8">
-              <button
-                type="button"
-                onClick={() => setSelectedMethod(selectedMethod === "qris" ? null : "qris")}
-                className={`px-6 py-3 rounded-xl font-semibold text-sm transition-all ${
-                  selectedMethod === "qris"
-                    ? "bg-zinc-900 text-white shadow-md active:scale-95"
-                    : "bg-zinc-50 border border-zinc-200 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100"
-                }`}
-              >
-                QRIS (All Payment)
-              </button>
-            </div>
-
-            {selectedMethod && (
-              <div className="flex flex-col items-center gap-4 animate-fadeIn">
-                <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm inline-block">
-                  <img src="/assets/qrissallpayment.jpeg" alt="QRIS All Payment - Donate" className="w-72 h-72 sm:w-80 sm:h-80 object-contain rounded-lg" />
-                </div>
-                <span className="text-sm font-semibold text-zinc-800 bg-zinc-100 px-5 py-2 rounded-full border border-zinc-200">
-                  Scan QRIS untuk Donasi
-                </span>
-              </div>
-            )}
-
-            {!selectedMethod && (
-              <p className="text-xs text-zinc-400">Pilih tombol di atas untuk menampilkan kode QR</p>
-            )}
-
-            <p className="mt-8 text-xs text-zinc-400 font-medium">
-              *Donasi bersifat opsional. Aplikasi ini akan tetap gratis untuk semua pengguna.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════ CHANGELOG SECTION ═══════════════════ */}
-      <section id="changelog" className="py-20 border-t border-zinc-100 bg-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight mb-2">Update Terbaru</h2>
-            <p className="text-zinc-500 text-sm">Lihat apa saja yang baru di FreeBuild CV</p>
-          </div>
-
-          <div className="space-y-3">
-            {[
-              {
-                version: "1.6.0",
-                date: "23 Juni 2026",
-                latest: true,
-                items: [
-                  "Redesign total antarmuka (Auth & Landing Page) dengan gaya Premium Sleek Monochrome",
-                  "Penambahan background gambar kustom pada Hero section",
-                ],
-              },
-              {
-                version: "1.5.0",
-                date: "2 Mei 2026",
-                latest: false,
-                items: [
-                  "Sistem Pendukung Keputusan (SPK DSS) dengan metode SAW, TOPSIS, dan AHP",
-                  "Visualisasi data interaktif: Bar Chart, Pie Chart, Radar Chart, dan Ranking Table",
-                  "Flowchart Mermaid untuk visualisasi proses pengambilan keputusan",
-                  "Analytics Dashboard untuk tracking penggunaan SPK DSS",
-                  "Export hasil analisis SPK ke PDF dengan format profesional",
-                ],
-              },
-              {
-                version: "1.4.0",
-                date: "24 Februari 2026",
-                latest: false,
-                items: [
-                  "Integrasi Database: Simpan CV secara online bagi pengguna yang login",
-                  "Sistem Kredit Download: Kuota gratis untuk Guest dan User terdaftar",
-                  "Halaman Riwayat CV & Riwayat Download untuk memantau aktivitas",
-                  "Admin Dashboard terpusat untuk memantau pengguna dan statistik web",
-                  "Fitur Upload Foto Profil yang tersimpan aman di Cloud Storage",
-                ],
-              },
-              {
-                version: "1.3.0",
-                date: "23 Januari 2026",
-                items: [
-                  "Rilis fitur Portfolio Builder baru untuk memamerkan proyek terbaikmu",
-                  "Kustomisasi warna tema dinamis dengan pilihan warna feminin",
-                  "Halaman Preview yang responsif dan dioptimalkan khusus untuk layar Mobile",
-                  "Peringatan khusus untuk unduhan PDF di iOS/iPhone",
-                ],
-              },
-              {
-                version: "1.2.0",
-                date: "25 Desember 2025",
-                items: [
-                  "Redesign halaman utama dengan tampilan modern",
-                  "Perbaikan form input dengan bahasa Indonesia",
-                  "Optimasi spacing pada template Creative Management",
-                ],
-              },
-              {
-                version: "1.1.0",
-                date: "20 November 2025",
-                items: [
-                  "Penambahan template Creative Management CV",
-                  "Splash alert untuk panduan menyimpan CV",
-                  "Peningkatan responsivitas tampilan mobile",
-                ],
-              },
-            ].map((release) => (
-              <details
-                key={release.version}
-                className="group bg-white rounded-xl border border-zinc-200 overflow-hidden"
-                open={release.latest}
-              >
-                <summary className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-zinc-50 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-bold text-zinc-900">v{release.version}</span>
-                    {release.latest && (
-                      <span className="px-2 py-0.5 bg-zinc-100 text-zinc-700 border border-zinc-200 text-[10px] font-bold rounded-full uppercase tracking-wide">
-                        Latest
-                      </span>
-                    )}
-                    <span className="text-xs text-zinc-400">{release.date}</span>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-zinc-400 group-open:rotate-90 transition-transform" />
-                </summary>
-                <div className="px-5 py-4 bg-zinc-50/50 border-t border-zinc-100">
-                  <ul className="space-y-1.5 text-sm text-zinc-600">
-                    {release.items.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <span className="text-zinc-300 mt-1.5 text-[8px]">●</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════ FOOTER ═══════════════════ */}
       <footer className="py-10 border-t border-zinc-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-zinc-500 text-sm">© {new Date().getFullYear()} FreeBuild CV. Made with ❤️ by Adlildzil</p>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 text-xs sm:text-sm text-zinc-500">
+              <span>© {new Date().getFullYear()} FreeBuild CV</span>
+              <Link to="/privacy" className="hover:text-zinc-900 transition-colors">
+                Kebijakan Privasi
+              </Link>
+              <Link to="/terms" className="hover:text-zinc-900 transition-colors">
+                Ketentuan Layanan
+              </Link>
+            </div>
             <a
               href="https://adlzil.vercel.app/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-600 rounded-full text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-full text-xs font-semibold transition-colors whitespace-nowrap"
             >
-              Contact Developer
-              <ArrowRight className="w-3 h-3" />
+              <span>Hubungi Pengembang</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </a>
           </div>
         </div>
