@@ -163,3 +163,162 @@ export function shouldFlipExecutiveCardOnKeyDown(
 ): boolean {
   return isSelfTarget && (key === 'Enter' || key === ' ');
 }
+
+export type QRImageCropShape = 'circle' | 'rounded' | 'square' | 'free';
+
+export interface QRImageCropSpec {
+  styleLabel: string;
+  targetLabel: string;
+  ratioLabel: string;
+  shapeLabel: string;
+  recommendedSizeText: string;
+  aspectRatio?: number;
+  cropShape: QRImageCropShape;
+  maxChars: number;
+}
+
+const STYLE_LABELS: Record<VCardDesignStyle, string> = {
+  default: 'Default',
+  brutalism: 'Brutalism',
+  editorial: 'Editorial',
+  executive: 'Executive Card',
+  bento: 'Bento Grid',
+};
+
+/**
+ * Mengembalikan spesifikasi rasio crop, bentuk bingkai, dan ukuran output gambar
+ * sesuai jenis QR (`vcard` / `business`), target (`avatar` / `banner` / `cover` / `splash`),
+ * dan gaya tampilan aktif.
+ */
+export function resolveQRImageCropSpec(
+  qrType: 'vcard' | 'business',
+  target: 'avatar' | 'banner' | 'cover' | 'splash',
+  designStyle?: VCardDesignStyle
+): QRImageCropSpec {
+  const style = normalizeVCardDesignStyle(designStyle);
+  const styleLabel = STYLE_LABELS[style];
+
+  if (target === 'splash') {
+    return {
+      styleLabel,
+      targetLabel: 'Layar Selamat Datang',
+      ratioLabel: 'Bebas',
+      shapeLabel: 'Proporsional',
+      recommendedSizeText: 'Maks. 360 px (proporsional)',
+      aspectRatio: undefined,
+      cropShape: 'free',
+      maxChars: 14000,
+    };
+  }
+
+  if (qrType === 'vcard' && target === 'avatar') {
+    if (style === 'editorial') {
+      return {
+        styleLabel,
+        targetLabel: 'Foto Profil',
+        ratioLabel: '3:4',
+        shapeLabel: 'Potret Tajam',
+        recommendedSizeText: '480 × 640 px',
+        aspectRatio: 3 / 4,
+        cropShape: 'square',
+        maxChars: 16000,
+      };
+    }
+    if (style === 'brutalism') {
+      return {
+        styleLabel,
+        targetLabel: 'Foto Profil',
+        ratioLabel: '1:1',
+        shapeLabel: 'Kotak Tegas',
+        recommendedSizeText: '360 × 360 px',
+        aspectRatio: 1,
+        cropShape: 'square',
+        maxChars: 14000,
+      };
+    }
+    if (style === 'bento') {
+      return {
+        styleLabel,
+        targetLabel: 'Foto Profil',
+        ratioLabel: '1:1',
+        shapeLabel: 'Kotak Membulat',
+        recommendedSizeText: '360 × 360 px',
+        aspectRatio: 1,
+        cropShape: 'rounded',
+        maxChars: 14000,
+      };
+    }
+    return {
+      styleLabel,
+      targetLabel: 'Foto Profil',
+      ratioLabel: '1:1',
+      shapeLabel: 'Lingkaran',
+      recommendedSizeText: '360 × 360 px',
+      aspectRatio: 1,
+      cropShape: 'circle',
+      maxChars: 14000,
+    };
+  }
+
+  if (qrType === 'vcard' && target === 'banner') {
+    if (style === 'editorial' || style === 'bento') {
+      return {
+        styleLabel,
+        targetLabel: style === 'bento' ? 'Latar Ubin Hero' : 'Banner Atas',
+        ratioLabel: '16:9',
+        shapeLabel: style === 'editorial' ? 'Lanskap Tajam' : 'Lanskap Membulat',
+        recommendedSizeText: '800 × 450 px',
+        aspectRatio: 16 / 9,
+        cropShape: style === 'editorial' ? 'square' : 'rounded',
+        maxChars: 28000,
+      };
+    }
+    return {
+      styleLabel,
+      targetLabel: 'Banner Atas',
+      ratioLabel: '4:3',
+      shapeLabel: style === 'brutalism' ? 'Banner Kotak' : 'Banner Hero',
+      recommendedSizeText: '800 × 600 px',
+      aspectRatio: 4 / 3,
+      cropShape: 'square',
+      maxChars: 28000,
+    };
+  }
+
+  // qrType === 'business' && target === 'cover'
+  if (style === 'executive') {
+    return {
+      styleLabel,
+      targetLabel: 'Logo / Ikon Bisnis',
+      ratioLabel: '1:1',
+      shapeLabel: 'Kotak Membulat',
+      recommendedSizeText: '360 × 360 px',
+      aspectRatio: 1,
+      cropShape: 'rounded',
+      maxChars: 16000,
+    };
+  }
+  if (style === 'brutalism' || style === 'editorial' || style === 'bento') {
+    return {
+      styleLabel,
+      targetLabel: style === 'bento' ? 'Latar Ubin Hero' : 'Gambar Header Bisnis',
+      ratioLabel: '16:9',
+      shapeLabel: style === 'bento' ? 'Lanskap Membulat' : 'Lanskap Tajam',
+      recommendedSizeText: '800 × 450 px',
+      aspectRatio: 16 / 9,
+      cropShape: style === 'bento' ? 'rounded' : 'square',
+      maxChars: 28000,
+    };
+  }
+
+  return {
+    styleLabel,
+    targetLabel: 'Gambar Header Bisnis',
+    ratioLabel: '16:10',
+    shapeLabel: 'Header Membulat',
+    recommendedSizeText: '800 × 500 px',
+    aspectRatio: 16 / 10,
+    cropShape: 'rounded',
+    maxChars: 28000,
+  };
+}

@@ -10,6 +10,7 @@ import {
   layoutBentoTiles,
   parseCommittedHexInput,
   shouldFlipExecutiveCardOnKeyDown,
+  resolveQRImageCropSpec,
 } from '../src/lib/vcardThemes.ts';
 import {
   resolveVCardPreviewChrome,
@@ -140,4 +141,56 @@ test('shouldFlipExecutiveCardOnKeyDown hanya membalik saat fokus di kartu, bukan
   assert.equal(shouldFlipExecutiveCardOnKeyDown('Tab', true), false);
   assert.equal(shouldFlipExecutiveCardOnKeyDown('Enter', false), false);
   assert.equal(shouldFlipExecutiveCardOnKeyDown(' ', false), false);
+});
+
+test('resolveQRImageCropSpec mengembalikan rasio, bentuk & ukuran rekomendasi yang akurat per gaya vCard & Bisnis', () => {
+  // vCard avatar
+  const vcDefAvatar = resolveQRImageCropSpec('vcard', 'avatar', 'default');
+  assert.equal(vcDefAvatar.aspectRatio, 1);
+  assert.equal(vcDefAvatar.cropShape, 'circle');
+  assert.equal(vcDefAvatar.ratioLabel, '1:1');
+
+  const vcEdAvatar = resolveQRImageCropSpec('vcard', 'avatar', 'editorial');
+  assert.equal(vcEdAvatar.aspectRatio, 3 / 4);
+  assert.equal(vcEdAvatar.cropShape, 'square');
+  assert.equal(vcEdAvatar.ratioLabel, '3:4');
+
+  const vcBrutalAvatar = resolveQRImageCropSpec('vcard', 'avatar', 'brutalism');
+  assert.equal(vcBrutalAvatar.aspectRatio, 1);
+  assert.equal(vcBrutalAvatar.cropShape, 'square');
+
+  const vcBentoAvatar = resolveQRImageCropSpec('vcard', 'avatar', 'bento');
+  assert.equal(vcBentoAvatar.aspectRatio, 1);
+  assert.equal(vcBentoAvatar.cropShape, 'rounded');
+
+  // vCard banner
+  const vcDefBanner = resolveQRImageCropSpec('vcard', 'banner', 'default');
+  assert.equal(vcDefBanner.aspectRatio, 4 / 3);
+  assert.equal(vcDefBanner.ratioLabel, '4:3');
+
+  const vcEdBanner = resolveQRImageCropSpec('vcard', 'banner', 'editorial');
+  assert.equal(vcEdBanner.aspectRatio, 16 / 9);
+  assert.equal(vcEdBanner.ratioLabel, '16:9');
+
+  // Business cover
+  const bizDefCover = resolveQRImageCropSpec('business', 'cover', 'default');
+  assert.equal(bizDefCover.aspectRatio, 16 / 10);
+  assert.equal(bizDefCover.ratioLabel, '16:10');
+  assert.equal(bizDefCover.cropShape, 'rounded');
+
+  const bizEdCover = resolveQRImageCropSpec('business', 'cover', 'editorial');
+  assert.equal(bizEdCover.aspectRatio, 16 / 9);
+  assert.equal(bizEdCover.ratioLabel, '16:9');
+  assert.equal(bizEdCover.cropShape, 'square');
+
+  const bizExecCover = resolveQRImageCropSpec('business', 'cover', 'executive');
+  assert.equal(bizExecCover.aspectRatio, 1);
+  assert.equal(bizExecCover.ratioLabel, '1:1');
+  assert.equal(bizExecCover.cropShape, 'rounded');
+
+  // Splash tetap proporsional bebas
+  const splashSpec = resolveQRImageCropSpec('vcard', 'splash', 'editorial');
+  assert.equal(splashSpec.aspectRatio, undefined);
+  assert.equal(splashSpec.cropShape, 'free');
+  assert.equal(splashSpec.ratioLabel, 'Bebas');
 });

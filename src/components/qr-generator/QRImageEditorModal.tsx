@@ -11,12 +11,19 @@ import {
 } from 'lucide-react';
 import { processVCardImageDataUrl } from '../../lib/qrExport';
 import { computeVCardImageCropLayout } from '../../lib/qrHelpers';
+import type { QRImageCropShape } from '../../lib/vcardThemes';
 import { showError } from '../../utils/swal';
 
 interface QRImageEditorModalProps {
   imageUrl: string;
   squareCrop?: boolean;
   aspectRatio?: number;
+  cropShape?: QRImageCropShape;
+  targetLabel?: string;
+  styleLabel?: string;
+  ratioLabel?: string;
+  shapeLabel?: string;
+  recommendedSizeText?: string;
   maxChars?: number;
   onClose: () => void;
   onSave: (processedDataUrl: string) => void;
@@ -24,12 +31,18 @@ interface QRImageEditorModalProps {
 
 /**
  * Modal edit gambar (Geser/Pan, Perbesar, Flip Horizontal/Vertikal, Putar Kiri/Kanan)
- * untuk foto profil avatar, banner kustom, maupun layar selamat datang vCard.
+ * dengan indikator rasio, ukuran rekomendasi, & bentuk bingkai sesuai gaya kartu aktif.
  */
 export default function QRImageEditorModal({
   imageUrl,
   squareCrop = true,
   aspectRatio,
+  cropShape,
+  targetLabel,
+  styleLabel,
+  ratioLabel,
+  shapeLabel,
+  recommendedSizeText,
   maxChars = 14000,
   onClose,
   onSave,
@@ -68,7 +81,20 @@ export default function QRImageEditorModal({
   const swapped = normalizedRot === 90 || normalizedRot === 270;
   const orientedW = swapped ? naturalSize.h : naturalSize.w;
   const orientedH = swapped ? naturalSize.w : naturalSize.h;
-  const isCircleCrop = Boolean(squareCrop && !(aspectRatio && aspectRatio > 0));
+  const resolvedShape: QRImageCropShape =
+    cropShape ??
+    (squareCrop && !(aspectRatio && aspectRatio > 0)
+      ? 'circle'
+      : aspectRatio && aspectRatio > 0
+        ? 'square'
+        : 'free');
+  const isCircleCrop = resolvedShape === 'circle';
+  const frameRadiusClass =
+    resolvedShape === 'circle'
+      ? 'rounded-full'
+      : resolvedShape === 'rounded'
+        ? 'rounded-2xl'
+        : 'rounded-none';
 
   let frameW = 196;
   let frameH = 196;
@@ -76,13 +102,28 @@ export default function QRImageEditorModal({
     frameW = 196;
     frameH = 196;
   } else if (aspectRatio && aspectRatio > 0) {
-    frameW = 240;
-    frameH = Math.max(80, Math.round(frameW / aspectRatio));
+    const maxW = 240;
+    const maxH = 212;
+    if (maxW / aspectRatio <= maxH) {
+      frameW = maxW;
+      frameH = Math.max(80, Math.round(maxW / aspectRatio));
+    } else {
+      frameH = maxH;
+      frameW = Math.max(80, Math.round(maxH * aspectRatio));
+    }
   } else {
     const fit = Math.min(196 / Math.max(1, orientedW), 196 / Math.max(1, orientedH));
     frameW = Math.max(60, Math.round(orientedW * fit));
     frameH = Math.max(60, Math.round(orientedH * fit));
   }
+
+  const displayRatio =
+    ratioLabel ||
+    (isCircleCrop || aspectRatio === 1
+      ? '1:1'
+      : aspectRatio
+        ? `${Number(aspectRatio.toFixed(2))}:1`
+        : 'Bebas');
 
   const layout = computeVCardImageCropLayout({
     srcW: naturalSize.w,
@@ -147,13 +188,14 @@ export default function QRImageEditorModal({
   const handleSave = async () => {
     setSaving(true);
     try {
+      const isOneToOne = isCircleCrop || aspectRatio === 1;
       const result = await processVCardImageDataUrl(imageUrl, {
         zoom,
         flipH,
         flipV,
         rotateDeg,
-        squareCrop: isCircleCrop,
-        aspectRatio,
+        squareCrop: isOneToOne,
+        aspectRatio: isOneToOne ? undefined : aspectRatio,
         offsetX: layout.clampedOffsetX,
         offsetY: layout.clampedOffsetY,
         maxChars,
@@ -183,7 +225,37 @@ export default function QRImageEditorModal({
           </button>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden p-5 sm:p-6 space-y-5">
+        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden p-5 sm:p-6 space-y-4">
+          {/* Header Info Rasio & Ukuran Target */}
+          <div className="flex flex-col gap-1.5 border-b border-zinc-100 pb-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h3 className="text-sm font-bold text-zinc-900">
+                {targetLabel || 'Sesuaikan Gambar'}
+              </h3>
+              {styleLabel && (
+                <span className="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-bold text-blue-700">
+                  Gaya {styleLabel}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center flex-wrap gap-1.5 text-[11px]">
+              <span className="px-2 py-0.5 rounded-md bg-zinc-900 text-white font-mono font-semibold">
+                Rasio {displayRatio}
+              </span>
+              {shapeLabel && (
+                <span className="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 font-medium">
+                  {shapeLabel}
+                </span>
+              )}
+              <span className="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 font-mono">
+                {recommendedSizeText || `${frameW} × ${frameH} px`}
+              </span>
+              <span className="text-zinc-400 font-mono ml-auto">
+                Asli {naturalSize.w}×{naturalSize.h}
+              </span>
+            </div>
+          </div>
+
           {/* Kanvas Pratinjau Crop Interaktif (Area Luar Transparan, Bisa Digeser & Scroll Zoom) */}
           <div
             ref={cropStageRef}
@@ -191,7 +263,7 @@ export default function QRImageEditorModal({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
-            className={`relative w-full min-h-[276px] mx-auto bg-zinc-200 rounded-xl overflow-hidden flex items-center justify-center px-3 pt-4 pb-11 touch-none select-none ${
+            className={`relative w-full min-h-[268px] mx-auto bg-zinc-200 rounded-xl overflow-hidden flex items-center justify-center px-3 pt-4 pb-11 touch-none select-none ${
               canPan
                 ? isDragging
                   ? 'cursor-grabbing'
@@ -208,9 +280,7 @@ export default function QRImageEditorModal({
             >
               <div
                 aria-hidden="true"
-                className={`absolute inset-0 z-0 ${
-                  isCircleCrop ? 'rounded-full bg-white' : 'bg-white'
-                }`}
+                className={`absolute inset-0 z-0 bg-white ${frameRadiusClass}`}
               />
               <img
                 src={imageUrl}
@@ -240,12 +310,10 @@ export default function QRImageEditorModal({
               />
               <div
                 aria-hidden="true"
-                className={`absolute inset-0 z-20 pointer-events-none ${
-                  isCircleCrop
-                    ? 'rounded-full border-2 border-dashed border-white/95'
-                    : aspectRatio
-                      ? 'border-2 border-dashed border-white/95'
-                      : 'border border-dashed border-white/90'
+                className={`absolute inset-0 z-20 pointer-events-none ${frameRadiusClass} ${
+                  resolvedShape !== 'free'
+                    ? 'border-2 border-dashed border-white/95'
+                    : 'border border-dashed border-white/90'
                 }`}
                 style={{
                   boxShadow:

@@ -35,6 +35,7 @@ import {
 import {
   getVCardThemePaletteKey,
   isVCardPremiumStyle,
+  resolveQRImageCropSpec,
 } from '../../lib/vcardThemes';
 import { readFileAsDataUrl } from '../../lib/qrExport';
 import { showError } from '../../utils/swal';
@@ -278,17 +279,25 @@ export default function QRVCardContentForm({
           }}
         />
 
-        {(content.designStyle ?? 'default') !== 'executive' && (
+        {(content.designStyle ?? 'default') !== 'executive' && (() => {
+          const bannerSpec = resolveQRImageCropSpec('vcard', 'banner', content.designStyle);
+          const bannerPreviewClass =
+            bannerSpec.ratioLabel === '16:9'
+              ? bannerSpec.cropShape === 'square'
+                ? 'w-20 aspect-video rounded-none object-cover border border-zinc-200 flex-shrink-0'
+                : 'w-20 aspect-video rounded-xl object-cover border border-zinc-200 flex-shrink-0'
+              : 'w-20 h-14 rounded-xl object-cover border border-zinc-200 flex-shrink-0';
+          return (
         <div className="pt-2 border-t border-zinc-100 space-y-4">
           <VCardImagePickerField
             label="Gambar banner (opsional)"
-            hint="Kosongkan untuk memakai warna primer default sebagai latar belakang atas."
-            emptyTitle="Unggah gambar banner (jpg, png, svg)"
+            hint={`Rasio ${bannerSpec.ratioLabel} (${bannerSpec.recommendedSizeText}) untuk gaya ${bannerSpec.styleLabel}. Kosongkan untuk warna primer.`}
+            emptyTitle={`Unggah gambar banner • Rasio ${bannerSpec.ratioLabel}`}
             imageUrl={content.bannerDataUrl}
             fileName={content.bannerFileName}
             fallbackFileName="banner-vcard.webp"
             previewAlt="Banner vCard"
-            previewClassName="w-20 h-14 rounded-xl object-cover border border-zinc-200 flex-shrink-0"
+            previewClassName={bannerPreviewClass}
             editTitle="Pilih gambar banner baru"
             inputRef={bannerInputRef}
             onFileChange={(e) => void handleUploadImage(e, 'banner')}
@@ -496,7 +505,8 @@ export default function QRVCardContentForm({
             );
           })()}
         </div>
-        )}
+          );
+        })()}
       </TopAccordionCard>
 
       {/* 2. Tentang Anda */}
@@ -535,14 +545,26 @@ export default function QRVCardContentForm({
             )}
           </div>
 
+          {(() => {
+            const avatarSpec = resolveQRImageCropSpec('vcard', 'avatar', content.designStyle);
+            const avatarPreviewClass =
+              avatarSpec.cropShape === 'circle'
+                ? 'w-14 h-14 rounded-full object-cover border border-zinc-200 flex-shrink-0'
+                : avatarSpec.ratioLabel === '3:4'
+                  ? 'w-11 aspect-[3/4] rounded-none object-cover border border-zinc-200 flex-shrink-0'
+                  : avatarSpec.cropShape === 'square'
+                    ? 'w-14 h-14 rounded-none object-cover border border-zinc-200 flex-shrink-0'
+                    : 'w-14 h-14 rounded-xl object-cover border border-zinc-200 flex-shrink-0';
+            return (
           <VCardImagePickerField
-            label="Gambar"
-            emptyTitle="Unggah foto profil (jpg, png, svg)"
+            label="Foto Profil"
+            hint={`Rasio ${avatarSpec.ratioLabel} • ${avatarSpec.shapeLabel} (${avatarSpec.recommendedSizeText}) untuk gaya ${avatarSpec.styleLabel}.`}
+            emptyTitle={`Unggah foto profil • Rasio ${avatarSpec.ratioLabel}`}
             imageUrl={content.avatarDataUrl}
             fileName={content.avatarFileName}
             fallbackFileName="foto-profil.webp"
             previewAlt="Foto profil"
-            previewClassName="w-14 h-14 rounded-xl object-cover border border-zinc-200 flex-shrink-0"
+            previewClassName={avatarPreviewClass}
             editTitle="Pilih gambar baru"
             inputRef={avatarInputRef}
             onFileChange={(e) => void handleUploadImage(e, 'avatar')}
@@ -554,6 +576,8 @@ export default function QRVCardContentForm({
               })
             }
           />
+            );
+          })()}
         </SubAccordion>
 
         {/* 2b. Perincian kontak */}
@@ -988,18 +1012,23 @@ export default function QRVCardContentForm({
       </TopAccordionCard>
 
       {/* Modal Crop & Sesuaikan Gambar Baru */}
-      {pendingCrop && (
+      {pendingCrop && (() => {
+        const spec = resolveQRImageCropSpec(
+          'vcard',
+          pendingCrop.target,
+          content.designStyle
+        );
+        return (
         <QRImageEditorModal
           imageUrl={pendingCrop.rawUrl}
-          squareCrop={pendingCrop.target === 'avatar'}
-          aspectRatio={pendingCrop.target === 'banner' ? 4 / 3 : undefined}
-          maxChars={
-            pendingCrop.target === 'banner'
-              ? 34000
-              : pendingCrop.target === 'avatar'
-                ? 13000
-                : 12000
-          }
+          aspectRatio={spec.aspectRatio}
+          cropShape={spec.cropShape}
+          targetLabel={spec.targetLabel}
+          styleLabel={spec.styleLabel}
+          ratioLabel={spec.ratioLabel}
+          shapeLabel={spec.shapeLabel}
+          recommendedSizeText={spec.recommendedSizeText}
+          maxChars={spec.maxChars}
           onClose={() => setPendingCrop(null)}
           onSave={(processed) => {
             if (pendingCrop.target === 'avatar') {
@@ -1024,7 +1053,8 @@ export default function QRVCardContentForm({
             setPendingCrop(null);
           }}
         />
-      )}
+        );
+      })()}
     </div>
   );
 }

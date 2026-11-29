@@ -38,7 +38,10 @@ import {
   formatBusinessTimeLabel,
   validateLogoFileMeta,
 } from '../../lib/qrHelpers';
-import { getVCardThemePaletteKey } from '../../lib/vcardThemes';
+import {
+  getVCardThemePaletteKey,
+  resolveQRImageCropSpec,
+} from '../../lib/vcardThemes';
 import { readFileAsDataUrl } from '../../lib/qrExport';
 import { showError } from '../../utils/swal';
 import QRImageEditorModal from './QRImageEditorModal';
@@ -503,16 +506,25 @@ export default function QRBusinessContentForm({
           }}
         />
 
+        {(() => {
+          const coverSpec = resolveQRImageCropSpec('business', 'cover', content.designStyle);
+          const coverPreviewClass =
+            coverSpec.aspectRatio === 1
+              ? 'w-12 h-12 rounded-xl object-cover border border-zinc-200 flex-shrink-0'
+              : coverSpec.cropShape === 'square'
+                ? 'w-20 aspect-video rounded-none object-cover border border-zinc-200 flex-shrink-0'
+                : 'w-20 aspect-video rounded-xl object-cover border border-zinc-200 flex-shrink-0';
+          return (
         <div className="pt-1">
           <ImagePickerField
-            label="Gambar Header"
-            hint="Foto toko, produk, atau banner utama Halaman Bisnis Anda"
-            emptyTitle="Tambahkan Gambar (jpg, png, svg)"
+            label={coverSpec.targetLabel}
+            hint={`Rasio ${coverSpec.ratioLabel} • ${coverSpec.shapeLabel} (${coverSpec.recommendedSizeText}) sesuai gaya ${coverSpec.styleLabel}.`}
+            emptyTitle={`Tambahkan Gambar • Rasio ${coverSpec.ratioLabel}`}
             imageUrl={content.coverDataUrl}
             fileName={content.coverFileName}
             fallbackFileName="foto-bisnis.webp"
             previewAlt="Foto Header Bisnis"
-            previewClassName="w-16 h-11 rounded-xl object-cover border border-zinc-200 flex-shrink-0"
+            previewClassName={coverPreviewClass}
             editTitle="Ganti gambar header"
             inputRef={coverInputRef}
             onFileChange={(e) => void handleUploadImage(e, 'cover')}
@@ -525,6 +537,8 @@ export default function QRBusinessContentForm({
             }
           />
         </div>
+          );
+        })()}
       </TopAccordionCard>
 
       {/* 2. Informasi bisnis */}
@@ -1334,12 +1348,23 @@ export default function QRBusinessContentForm({
       </TopAccordionCard>
 
       {/* Modal Crop Gambar Sampul & Sambutan */}
-      {pendingCrop && (
+      {pendingCrop && (() => {
+        const spec = resolveQRImageCropSpec(
+          'business',
+          pendingCrop.target,
+          content.designStyle
+        );
+        return (
         <QRImageEditorModal
           imageUrl={pendingCrop.rawUrl}
-          squareCrop={false}
-          aspectRatio={pendingCrop.target === 'cover' ? 16 / 10 : undefined}
-          maxChars={pendingCrop.target === 'cover' ? 28000 : 14000}
+          aspectRatio={spec.aspectRatio}
+          cropShape={spec.cropShape}
+          targetLabel={spec.targetLabel}
+          styleLabel={spec.styleLabel}
+          ratioLabel={spec.ratioLabel}
+          shapeLabel={spec.shapeLabel}
+          recommendedSizeText={spec.recommendedSizeText}
+          maxChars={spec.maxChars}
           onClose={() => setPendingCrop(null)}
           onSave={(processed) => {
             if (pendingCrop.target === 'cover') {
@@ -1358,7 +1383,8 @@ export default function QRBusinessContentForm({
             setPendingCrop(null);
           }}
         />
-      )}
+        );
+      })()}
     </div>
   );
 }
