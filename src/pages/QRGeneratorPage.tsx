@@ -41,7 +41,7 @@ import {
   CUSTOM_DOMAIN_CREDIT_COST,
   PUBLIC_QR_DOMAIN,
   checkQRScannability,
-  generateDomainSuggestions,
+  generateDomainCandidates,
   generateShortCode,
   getQRDisplayTitle,
   isFreePartnerVCardRule,
@@ -63,6 +63,7 @@ import {
   checkQRSlugAvailable,
   consumeQRDownloadCredit,
   exchangePartnerSsoToken,
+  filterAvailableDomainSuggestions,
   getAllowedQRDomains,
   getQRCodeById,
   saveUserQR,
@@ -385,6 +386,10 @@ export default function QRGeneratorPage() {
     slug: string;
     domain: string;
     status: 'available' | 'taken';
+  } | null>(null);
+  const [verifiedSuggestions, setVerifiedSuggestions] = useState<{
+    key: string;
+    items: string[];
   } | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -748,9 +753,41 @@ export default function QRGeneratorPage() {
     };
   }, [id, user, loadedDataId, navigate]);
 
-  const domainSuggestions = useMemo(
-    () => generateDomainSuggestions(content, defaultShortCode),
+  const candidateSuggestions = useMemo(
+    () => generateDomainCandidates(content, defaultShortCode, 14),
     [content, defaultShortCode]
+  );
+
+  const suggestionCheckKey = `${selectedPublicDomain}:${savedId || ''}:${candidateSuggestions.join(',')}`;
+
+  // Saring 4 saran nama domain agar subdomain yang sudah terpakai QR lain otomatis tidak disarankan
+  useEffect(() => {
+    if (step !== 3 || !user) return;
+    let cancelled = false;
+    void filterAvailableDomainSuggestions(
+      candidateSuggestions,
+      savedId,
+      selectedPublicDomain,
+      4
+    ).then((items) => {
+      if (!cancelled) {
+        setVerifiedSuggestions({ key: suggestionCheckKey, items });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, user, candidateSuggestions, savedId, selectedPublicDomain, suggestionCheckKey]);
+
+  const checkingSuggestions = Boolean(
+    step === 3 && user && verifiedSuggestions?.key !== suggestionCheckKey
+  );
+  const domainSuggestions = useMemo(
+    () =>
+      verifiedSuggestions?.key === suggestionCheckKey
+        ? verifiedSuggestions.items
+        : candidateSuggestions.slice(0, 4),
+    [verifiedSuggestions, suggestionCheckKey, candidateSuggestions]
   );
 
   const cleanCustomSlug = sanitizeSubdomainInput(customSlugInput);
@@ -1583,6 +1620,7 @@ export default function QRGeneratorPage() {
                     availableDomains={availableDomains}
                     waiveCustomDomainCredit={waiveCustomDomainCredit}
                     domainSuggestions={domainSuggestions}
+                    checkingSuggestions={checkingSuggestions}
                     customSlugInput={customSlugInput}
                     domainAvailability={domainAvailability}
                     creditRemaining={displayedCredit ? displayedCredit.remaining : null}

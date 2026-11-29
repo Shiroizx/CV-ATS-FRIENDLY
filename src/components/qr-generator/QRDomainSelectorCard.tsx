@@ -34,6 +34,7 @@ interface QRDomainSelectorCardProps {
   defaultShortCode: string;
   paidCustomSlug: string | null;
   suggestions: readonly string[];
+  checkingSuggestions?: boolean;
   customSlugInput: string;
   availability: SlugAvailabilityStatus;
   creditRemaining: number | null;
@@ -58,6 +59,7 @@ export default function QRDomainSelectorCard({
   defaultShortCode,
   paidCustomSlug,
   suggestions,
+  checkingSuggestions = false,
   customSlugInput,
   availability,
   creditRemaining,
@@ -216,10 +218,18 @@ export default function QRDomainSelectorCard({
           {/* 4 Saran Nama Domain Gratis */}
           <div>
             <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                4 Saran Nama Domain Gratis
-              </span>
+              <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-800">
+                  <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                  Saran Nama Domain Gratis (Tersedia)
+                </span>
+                {checkingSuggestions && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    Memeriksa ketersediaan...
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={onSelectDefault}
@@ -233,38 +243,50 @@ export default function QRDomainSelectorCard({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {suggestions.map((slug) => {
-                const selected =
-                  domainMode === 'suggested' && activeSlug === slug;
-                return (
-                  <button
-                    key={slug}
-                    type="button"
-                    onClick={() => onSelectSuggestion(slug)}
-                    className={`px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 cursor-pointer ${
-                      selected
-                        ? 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/15'
-                        : 'border-zinc-200 bg-white hover:border-zinc-300'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-zinc-900 truncate">
-                        {slug}
-                        <span className="font-normal text-zinc-500">
-                          .{activeDomain}
-                        </span>
-                      </p>
-                      <p className="text-[11px] text-emerald-600 font-medium">
-                        Saran sistem • Gratis tambahan kredit
-                      </p>
-                    </div>
-                    {selected && (
-                      <Check className="w-4 h-4 text-blue-600 flex-shrink-0" />
-                    )}
-                  </button>
-                );
-              })}
+            <div
+              className={`grid grid-cols-1 sm:grid-cols-2 gap-2 transition-opacity ${
+                checkingSuggestions ? 'opacity-60 pointer-events-none' : ''
+              }`}
+            >
+              {suggestions.length === 0 && !checkingSuggestions ? (
+                <div className="sm:col-span-2 rounded-xl border border-dashed border-zinc-200 px-3.5 py-3 text-xs text-zinc-500">
+                  Semua saran otomatis untuk nama ini sudah terpakai. Silakan buat nama domain kustom Anda di bawah.
+                </div>
+              ) : (
+                suggestions.map((slug) => {
+                  const selected =
+                    domainMode === 'suggested' && activeSlug === slug;
+                  return (
+                    <button
+                      key={slug}
+                      type="button"
+                      onClick={() => onSelectSuggestion(slug)}
+                      className={`px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                        selected
+                          ? 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/15'
+                          : 'border-zinc-200 bg-white hover:border-zinc-300'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-zinc-900 truncate">
+                          {slug}
+                          <span className="font-normal text-zinc-500">
+                            .{activeDomain}
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-emerald-600 font-medium">
+                          {checkingSuggestions
+                            ? 'Memeriksa...'
+                            : 'Tersedia • Gratis tambahan kredit'}
+                        </p>
+                      </div>
+                      {selected && (
+                        <Check className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                      )}
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
 

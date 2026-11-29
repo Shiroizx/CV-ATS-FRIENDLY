@@ -1325,11 +1325,12 @@ function cleanSlugWords(raw: string): string[] {
 }
 
 /**
- * Menghasilkan tepat 4 saran nama subdomain unik & valid dari profil vCard atau URL QR.
+ * Menghasilkan daftar kandidat slug subdomain unik & valid dari profil vCard, Bisnis, atau URL QR.
  */
-export function generateDomainSuggestions(
+export function generateDomainCandidates(
   content: QRContentData,
-  fallbackShortCode: string
+  fallbackShortCode: string,
+  maxCount = 14
 ): string[] {
   const cleanSeed =
     fallbackShortCode
@@ -1369,6 +1370,7 @@ export function generateDomainSuggestions(
     rawCandidates.push(`${first}-${cleanSeed}`);
     rawCandidates.push(`${first}-id`);
     rawCandidates.push(`${first}-cv`);
+    rawCandidates.push(`${first}-pro`);
   }
 
   rawCandidates.push(
@@ -1388,10 +1390,44 @@ export function generateDomainSuggestions(
     if (seen.has(sanitized)) continue;
     seen.add(sanitized);
     unique.push(sanitized);
-    if (unique.length === 4) break;
+    if (unique.length === maxCount) break;
   }
 
   return unique;
+}
+
+/**
+ * Menghasilkan tepat 4 saran nama subdomain unik & valid dari profil vCard atau URL QR.
+ */
+export function generateDomainSuggestions(
+  content: QRContentData,
+  fallbackShortCode: string
+): string[] {
+  return generateDomainCandidates(content, fallbackShortCode, 4);
+}
+
+/**
+ * Menyaring kandidat saran domain agar subdomain yang sudah terpakai QR lain
+ * tidak disarankan, lalu mengisi kekosongannya dengan kandidat berikutnya yang tersedia.
+ */
+export function pickAvailableDomainSuggestions(
+  candidates: readonly string[],
+  availabilityResults: readonly { slug: string; available: boolean }[],
+  maxCount = 4
+): string[] {
+  const availabilityBySlug = new Map<string, boolean>();
+  for (const item of availabilityResults) {
+    availabilityBySlug.set(item.slug.trim().toLowerCase(), item.available);
+  }
+
+  const picked: string[] = [];
+  for (const candidate of candidates) {
+    const key = candidate.trim().toLowerCase();
+    if (availabilityBySlug.get(key) === false) continue;
+    picked.push(candidate);
+    if (picked.length === maxCount) break;
+  }
+  return picked;
 }
 
 export interface QRHostTarget {

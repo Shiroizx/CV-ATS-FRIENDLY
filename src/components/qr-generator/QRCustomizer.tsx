@@ -45,6 +45,7 @@ interface QRCustomizerProps {
   availableDomains?: readonly QRAllowedDomainOption[];
   waiveCustomDomainCredit?: boolean;
   domainSuggestions: readonly string[];
+  checkingSuggestions?: boolean;
   customSlugInput: string;
   domainAvailability: SlugAvailabilityStatus;
   creditRemaining: number | null;
@@ -292,6 +293,7 @@ export default function QRCustomizer({
   availableDomains,
   waiveCustomDomainCredit,
   domainSuggestions,
+  checkingSuggestions = false,
   customSlugInput,
   domainAvailability,
   creditRemaining,
@@ -835,6 +837,7 @@ export default function QRCustomizer({
         defaultShortCode={defaultShortCode}
         paidCustomSlug={style.paidCustomDomainSlug ?? null}
         suggestions={domainSuggestions}
+        checkingSuggestions={checkingSuggestions}
         customSlugInput={customSlugInput}
         availability={domainAvailability}
         creditRemaining={creditRemaining}

@@ -4,6 +4,7 @@ import {
   generateShortCode,
   isAllowedPartnerReturnUrl,
   normalizePublicQRDomain,
+  pickAvailableDomainSuggestions,
 } from './qrHelpers';
 import { shrinkLogoDataUrl } from './qrExport';
 import { checkAndRecordUserDownload } from './downloadCredit';
@@ -460,6 +461,47 @@ export async function checkQRSlugAvailable(
   } catch {
     return { available: true, checkSkipped: true };
   }
+}
+
+/**
+ * Memeriksa kandidat saran subdomain terhadap Supabase secara paralel dan menyaring
+ * slug yang sudah terpakai sehingga hanya saran yang benar-benar tersedia yang ditampilkan.
+ */
+export async function filterAvailableDomainSuggestions(
+  candidates: readonly string[],
+  excludeId?: string | null,
+  publicDomain: string = PUBLIC_QR_DOMAIN,
+  maxCount = 4
+): Promise<string[]> {
+  const pool = candidates.slice(0, 14);
+  if (pool.length === 0) return [];
+
+  const firstBatch = pool.slice(0, 8);
+  const firstResults = await Promise.all(
+    firstBatch.map(async (slug) => {
+      const res = await checkQRSlugAvailable(slug, excludeId, publicDomain);
+      return { slug, available: res.available };
+    })
+  );
+
+  const firstAvailableCount = firstResults.filter((r) => r.available).length;
+  if (firstAvailableCount >= maxCount || pool.length <= 8) {
+    return pickAvailableDomainSuggestions(pool, firstResults, maxCount);
+  }
+
+  const secondBatch = pool.slice(8);
+  const secondResults = await Promise.all(
+    secondBatch.map(async (slug) => {
+      const res = await checkQRSlugAvailable(slug, excludeId, publicDomain);
+      return { slug, available: res.available };
+    })
+  );
+
+  return pickAvailableDomainSuggestions(
+    pool,
+    [...firstResults, ...secondResults],
+    maxCount
+  );
 }
 
 interface VerifyPartnerRpcRow {

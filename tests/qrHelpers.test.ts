@@ -28,7 +28,9 @@ import {
   normalizeVCardSkills,
   sanitizeSubdomainInput,
   validateSubdomainSlug,
+  generateDomainCandidates,
   generateDomainSuggestions,
+  pickAvailableDomainSuggestions,
   extractQRSubdomainFromHostname,
   extractQRHostTargetFromHostname,
   normalizePublicQRDomain,
@@ -492,6 +494,41 @@ test('getQRDisplayTitle and generateDomainSuggestions support business QR conten
   for (const s of suggestions) {
     assert.equal(validateSubdomainSlug(s).valid, true);
   }
+});
+
+test('generateDomainCandidates & pickAvailableDomainSuggestions exclude taken slugs and backfill available ones', () => {
+  const vcard = {
+    ...INITIAL_VCARD_CONTENT,
+    fullName: 'Adlildzil Arifah',
+    company: 'Nara Institute',
+  };
+  const candidates = generateDomainCandidates(vcard, 'XY98ZW76', 12);
+  assert.ok(candidates.length >= 8);
+  assert.equal(candidates[0], 'adlildzil');
+
+  // Misal 'adlildzil' dan 'a-arifah' sudah dipakai QR lain -> tidak boleh muncul di saran!
+  const filtered = pickAvailableDomainSuggestions(
+    candidates,
+    [
+      { slug: 'adlildzil', available: false },
+      { slug: 'adlildzil-arifah', available: true },
+      { slug: 'a-arifah', available: false },
+      { slug: 'adlildzil-nara', available: true },
+      { slug: 'adlildzil-xy98', available: true },
+      { slug: 'adlildzil-id', available: true },
+    ],
+    4
+  );
+
+  assert.equal(filtered.length, 4);
+  assert.equal(filtered.includes('adlildzil'), false);
+  assert.equal(filtered.includes('a-arifah'), false);
+  assert.deepEqual(filtered, [
+    'adlildzil-arifah',
+    'adlildzil-nara',
+    'adlildzil-xy98',
+    'adlildzil-id',
+  ]);
 });
 
 test('resolveVCardBrutalismPalette normalizes valid hexes and falls back safely', () => {
