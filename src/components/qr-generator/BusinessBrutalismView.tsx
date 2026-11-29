@@ -106,12 +106,12 @@ export default function BusinessBrutalismView({
 
   return (
     <div
-      className="relative flex-1 min-h-full flex flex-col"
+      className="relative flex-1 flex-shrink-0 min-h-full flex flex-col"
       style={{ backgroundColor: surfaceBg, color: surfaceInk }}
     >
       {/* Strip Identitas Mono Atas */}
       <div
-        className="px-3.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-mono font-bold uppercase tracking-widest border-b-2"
+        className="px-3.5 py-1.5 flex-shrink-0 flex items-center justify-between gap-2 text-[10px] font-mono font-bold uppercase tracking-widest border-b-2"
         style={{
           backgroundColor: palette.secondary,
           borderColor: ink,

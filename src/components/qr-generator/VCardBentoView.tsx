@@ -524,7 +524,7 @@ export default function VCardBentoView({
 
   return (
     <div
-      className="flex-1 min-h-full flex flex-col p-3"
+      className="flex-1 flex-shrink-0 min-h-full flex flex-col p-3"
       style={{ backgroundColor: surface, color: ink }}
     >
       <div className="grid grid-cols-2 gap-[10px] flex-1 content-start">

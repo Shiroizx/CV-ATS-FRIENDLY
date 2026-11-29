@@ -250,12 +250,12 @@ export default function VCardEditorialView({
 
   return (
     <div
-      className="flex-1 min-h-full flex flex-col"
+      className="flex-1 flex-shrink-0 min-h-full flex flex-col"
       style={{ backgroundColor: surface, color: ink }}
     >
       {/* Header Meta Bar */}
       <div
-        className={`${compact ? 'px-4 pt-4 pb-2.5' : 'px-6 pt-6 pb-3'} flex items-center justify-between gap-3 border-b`}
+        className={`${compact ? 'px-4 pt-4 pb-2.5' : 'px-6 pt-6 pb-3'} flex-shrink-0 flex items-center justify-between gap-3 border-b`}
         style={{ borderColor: hairline }}
       >
         <span
@@ -276,7 +276,7 @@ export default function VCardEditorialView({
 
       {/* Hero: Potret 3:4 rata kiri + Nama Serif */}
       <div
-        className={`${compact ? 'px-4 py-5' : 'px-6 py-7'} border-b`}
+        className={`${compact ? 'px-4 py-5' : 'px-6 py-7'} flex-shrink-0 border-b`}
         style={{ borderColor: hairline }}
       >
         <div className="flex items-end gap-4">

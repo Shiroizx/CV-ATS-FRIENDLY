@@ -188,7 +188,7 @@ export default function BusinessMobileView({
     activeDesignStyle === 'bento'
   ) {
     return (
-      <div className="relative flex-1 flex flex-col min-h-full">
+      <div className="relative flex-1 flex-shrink-0 flex flex-col min-h-full">
         {playSplashOnMount && content.splashDataUrl && (
           <VCardSplashOverlay
             visible={showingSplash}
@@ -224,7 +224,7 @@ export default function BusinessMobileView({
   }
 
   return (
-    <div className="relative flex-1 flex flex-col min-h-full bg-[#F8FAFC]">
+    <div className="relative flex-1 flex-shrink-0 flex flex-col min-h-full bg-[#F8FAFC]">
       {playSplashOnMount && content.splashDataUrl && (
         <VCardSplashOverlay
           visible={showingSplash}

@@ -280,12 +280,12 @@ export default function BusinessEditorialView({
 
   return (
     <div
-      className="flex-1 min-h-full flex flex-col"
+      className="flex-1 flex-shrink-0 min-h-full flex flex-col"
       style={{ backgroundColor: surface, color: ink }}
     >
       {/* Header Meta Bar */}
       <div
-        className={`${compact ? 'px-4 pt-4 pb-2.5' : 'px-6 pt-6 pb-3'} flex items-center justify-between gap-3 border-b`}
+        className={`${compact ? 'px-4 pt-4 pb-2.5' : 'px-6 pt-6 pb-3'} flex-shrink-0 flex items-center justify-between gap-3 border-b`}
         style={{ borderColor: hairline }}
       >
         <span
@@ -307,20 +307,20 @@ export default function BusinessEditorialView({
       {/* Header Cover 16:9 opsional tanpa sudut membulat */}
       {content.coverDataUrl && (
         <div
-          className="w-full aspect-[16/9] overflow-hidden border-b"
+          className="relative w-full aspect-[16/9] flex-shrink-0 overflow-hidden border-b"
           style={{ borderColor: hairline }}
         >
           <img
             src={content.coverDataUrl}
             alt={displayName}
-            className="w-full h-full object-cover rounded-none block"
+            className="absolute inset-0 w-full h-full object-cover rounded-none block"
           />
         </div>
       )}
 
       {/* Hero Tipografi + CTA */}
       <div
-        className={`${compact ? 'px-4 py-5' : 'px-6 py-7'} border-b space-y-4`}
+        className={`${compact ? 'px-4 py-5' : 'px-6 py-7'} flex-shrink-0 border-b space-y-4`}
         style={{ borderColor: hairline }}
       >
         <div className="space-y-2">

@@ -299,11 +299,11 @@ export default function VCardExecutiveView({
 
   return (
     <div
-      className="flex-1 min-h-full flex flex-col"
+      className="flex-1 flex-shrink-0 min-h-full flex flex-col"
       style={{ backgroundColor: surface, color: surfaceInk }}
     >
       {/* Area Kartu Fisik ISO 1.586:1 */}
-      <div className="px-5 pt-6 pb-4">
+      <div className="px-5 pt-6 pb-4 flex-shrink-0">
         <div
           role="button"
           tabIndex={0}
