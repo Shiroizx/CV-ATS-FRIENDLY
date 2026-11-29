@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { Component, lazy, Suspense } from "react";
+import type { ComponentType, ErrorInfo, ReactNode } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import "animate.css";
@@ -27,10 +28,85 @@ import AdminRoute from "./components/AdminRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { extractQRHostTargetFromHostname } from "./lib/qrHelpers";
 
-const QRGeneratorPage = lazy(() => import("./pages/QRGeneratorPage"));
-const PublicQRViewerPage = lazy(() => import("./pages/PublicQRViewerPage"));
-const MyQRCodesPage = lazy(() => import("./pages/MyQRCodesPage"));
-const PartnerLogoutPage = lazy(() => import("./pages/PartnerLogoutPage"));
+function lazyWithRetry<P extends object>(
+  importer: () => Promise<{ default: ComponentType<P> }>,
+  cacheKey: string
+) {
+  return lazy(async () => {
+    const storageKey = `lazy_retry_${cacheKey}`;
+    try {
+      const loaded = await importer();
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem(storageKey);
+      }
+      return loaded;
+    } catch (err) {
+      if (typeof window !== "undefined") {
+        const lastAttempt = Number(sessionStorage.getItem(storageKey) || "0");
+        const now = Date.now();
+        if (!lastAttempt || now - lastAttempt > 10_000) {
+          sessionStorage.setItem(storageKey, String(now));
+          window.location.reload();
+          return new Promise<never>(() => {});
+        }
+      }
+      throw err;
+    }
+  });
+}
+
+class RouteErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Route render error:", error, info);
+  }
+
+  render() {
+    if (!this.state.hasError) {
+      return this.props.children;
+    }
+    return (
+      <div className="min-h-[calc(100dvh-4rem)] flex items-center justify-center bg-[#f8fafc] px-4 py-12">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-zinc-200 p-7 shadow-sm text-center">
+          <h2 className="text-lg font-bold text-zinc-900 mb-2">
+            Halaman gagal dimuat
+          </h2>
+          <p className="text-sm text-zinc-600 mb-5 leading-relaxed">
+            Modul halaman mengalami pembaruan cache atau koneksi terputus. Silakan muat ulang halaman.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Muat Ulang Halaman
+            </button>
+            <a
+              href="/"
+              className="px-5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-sm font-semibold transition-colors"
+            >
+              Kembali ke Beranda
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
+
+const QRGeneratorPage = lazyWithRetry(() => import("./pages/QRGeneratorPage"), "qr-generator");
+const PublicQRViewerPage = lazyWithRetry(() => import("./pages/PublicQRViewerPage"), "qr-public");
+const MyQRCodesPage = lazyWithRetry(() => import("./pages/MyQRCodesPage"), "my-qr-codes");
+const PartnerLogoutPage = lazyWithRetry(() => import("./pages/PartnerLogoutPage"), "partner-logout");
 
 function App() {
   const qrHostTarget =
@@ -42,12 +118,14 @@ function App() {
     return (
       <AuthProvider>
         <Router>
-          <Suspense fallback={<div className="min-h-screen bg-[#f7f9fc]" />}>
-            <PublicQRViewerPage
-              overrideShortCode={qrHostTarget.shortCode}
-              overrideDomain={qrHostTarget.domain}
-            />
-          </Suspense>
+          <RouteErrorBoundary>
+            <Suspense fallback={<div className="min-h-screen bg-[#f7f9fc]" />}>
+              <PublicQRViewerPage
+                overrideShortCode={qrHostTarget.shortCode}
+                overrideDomain={qrHostTarget.domain}
+              />
+            </Suspense>
+          </RouteErrorBoundary>
         </Router>
         <Analytics />
       </AuthProvider>
@@ -58,7 +136,8 @@ function App() {
     <AuthProvider>
       <Router>
         <Navbar />
-        <Routes>
+        <RouteErrorBoundary>
+          <Routes>
           <Route path="/" element={<MainPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
@@ -121,7 +200,8 @@ function App() {
           <Route path="/changelog" element={<ChangelogPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
-        </Routes>
+          </Routes>
+        </RouteErrorBoundary>
       </Router>
       <Analytics />
     </AuthProvider>

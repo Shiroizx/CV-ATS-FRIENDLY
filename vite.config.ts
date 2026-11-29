@@ -6,7 +6,16 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   optimizeDeps: {
-    include: ["@react-pdf/renderer"],
+    include: [
+      "@react-pdf/renderer",
+      "qr-code-styling",
+      "gsap",
+      "gsap/ScrollTrigger",
+      "@gsap/react",
+      "motion/react",
+      "lottie-react",
+      "lucide-react",
+    ],
   },
   server: {
     host: true, // Listen on all local IPs

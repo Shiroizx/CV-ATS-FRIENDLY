@@ -90,17 +90,17 @@ export default function ChangelogSection({ onLayoutChange }: ChangelogSectionPro
           </p>
         </div>
 
-        <div data-changelog-parallax className="relative pl-6 sm:pl-8 will-change-transform">
-          {/* Rel linimasa */}
+        <div data-changelog-parallax className="relative will-change-transform">
+          {/* Rel linimasa terpusat tepat dengan simpul */}
           <div
             aria-hidden="true"
-            className="absolute left-2 sm:left-3 top-3 bottom-3 w-[2px] bg-zinc-200/80 rounded-full"
-          />
-          <div
-            data-changelog-line
-            aria-hidden="true"
-            className="absolute left-2 sm:left-3 top-3 bottom-3 w-[2px] bg-zinc-900 rounded-full origin-top will-change-transform"
-          />
+            className="absolute left-3 sm:left-4 top-[27px] bottom-8 w-[2px] -translate-x-1/2 bg-zinc-200/80 rounded-full overflow-hidden"
+          >
+            <div
+              data-changelog-line
+              className="w-full h-full bg-zinc-900 rounded-full origin-top will-change-transform"
+            />
+          </div>
 
           <div className="space-y-3.5">
             {RELEASES.map((release) => {
@@ -109,65 +109,69 @@ export default function ChangelogSection({ onLayoutChange }: ChangelogSectionPro
                 <div
                   key={release.version}
                   data-changelog-item
-                  className={`relative rounded-2xl border transition-all duration-200 ${
-                    isOpen
-                      ? 'bg-slate-50/70 border-zinc-300 shadow-2xs'
-                      : 'bg-white border-zinc-200/90 hover:border-zinc-300'
-                  }`}
+                  className="relative pl-8 sm:pl-10"
                 >
                   <span
                     aria-hidden="true"
-                    className={`absolute -left-[23px] sm:-left-[27px] top-5 w-3 h-3 rounded-full border-2 ${
+                    className={`absolute left-3 sm:left-4 top-5 -translate-x-1/2 z-10 w-3.5 h-3.5 rounded-full border-2 ${
                       release.latest
                         ? 'bg-blue-600 border-blue-600'
                         : 'bg-white border-zinc-400'
                     }`}
                   />
 
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => toggleVersion(release.version)}
-                    className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-home-mono text-xs sm:text-sm font-bold text-zinc-900">
-                          v{release.version}
-                        </span>
-                        {release.latest && (
-                          <span className="px-2 py-0.5 bg-blue-600 text-white text-[10px] font-bold rounded-full uppercase tracking-wider">
-                            Terbaru
-                          </span>
-                        )}
-                        <span className="text-xs text-zinc-400">{release.date}</span>
-                      </div>
-                      <p className="text-sm font-semibold text-zinc-800 mt-1 truncate">
-                        {release.summary}
-                      </p>
-                    </div>
-                    <ChevronDown
-                      className={`w-4 h-4 text-zinc-500 flex-shrink-0 transition-transform duration-300 ${
-                        isOpen ? 'rotate-180 text-zinc-900' : ''
-                      }`}
-                    />
-                  </button>
-
                   <div
-                    className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                    className={`rounded-2xl border transition-all duration-200 ${
+                      isOpen
+                        ? 'bg-slate-50/70 border-zinc-300 shadow-2xs'
+                        : 'bg-white border-zinc-200/90 hover:border-zinc-300'
                     }`}
                   >
-                    <div className="overflow-hidden">
-                      <div className="px-5 pb-4 pt-1 border-t border-zinc-200/70">
-                        <ul className="space-y-1.5 text-sm text-zinc-600 pt-2">
-                          {release.items.map((item) => (
-                            <li key={item} className="flex items-start gap-2.5">
-                              <Check className="w-3.5 h-3.5 text-blue-600 mt-1 flex-shrink-0" />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleVersion(release.version)}
+                      className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-home-mono text-xs sm:text-sm font-bold text-zinc-900">
+                            v{release.version}
+                          </span>
+                          {release.latest && (
+                            <span className="px-2 py-0.5 bg-blue-600 text-white text-[10px] font-bold rounded-full uppercase tracking-wider">
+                              Terbaru
+                            </span>
+                          )}
+                          <span className="text-xs text-zinc-400">{release.date}</span>
+                        </div>
+                        <p className="text-sm font-semibold text-zinc-800 mt-1 truncate">
+                          {release.summary}
+                        </p>
+                      </div>
+                      <ChevronDown
+                        className={`w-4 h-4 text-zinc-500 flex-shrink-0 transition-transform duration-300 ${
+                          isOpen ? 'rotate-180 text-zinc-900' : ''
+                        }`}
+                      />
+                    </button>
+
+                    <div
+                      className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="px-5 pb-4 pt-1 border-t border-zinc-200/70">
+                          <ul className="space-y-1.5 text-sm text-zinc-600 pt-2">
+                            {release.items.map((item) => (
+                              <li key={item} className="flex items-start gap-2.5">
+                                <Check className="w-3.5 h-3.5 text-blue-600 mt-1 flex-shrink-0" />
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       </div>
                     </div>
                   </div>

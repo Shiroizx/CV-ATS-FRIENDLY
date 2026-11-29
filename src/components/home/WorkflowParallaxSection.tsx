@@ -56,18 +56,17 @@ export default function WorkflowParallaxSection() {
           </div>
 
           {/* Kolom Kanan: 3 Langkah Berurutan dengan Garis Scrubbed */}
-          <div className="lg:col-span-7 relative pl-6 sm:pl-9">
-            {/* Rel garis latar */}
+          <div className="lg:col-span-7 relative">
+            {/* Rel garis latar & garis progres terpusat tepat di sumbu yang sama dengan simpul */}
             <div
               aria-hidden="true"
-              className="absolute left-2 sm:left-3 top-4 bottom-4 w-[2px] bg-zinc-200/80 rounded-full"
-            />
-            {/* Garis progres yang ditarik oleh scroll */}
-            <div
-              data-workflow-line
-              aria-hidden="true"
-              className="absolute left-2 sm:left-3 top-4 bottom-4 w-[2px] bg-blue-600 rounded-full origin-top will-change-transform"
-            />
+              className="absolute left-4 sm:left-5 top-9 bottom-28 w-[2px] -translate-x-1/2 bg-zinc-200/80 rounded-full overflow-hidden"
+            >
+              <div
+                data-workflow-line
+                className="w-full h-full bg-blue-600 rounded-full origin-top will-change-transform"
+              />
+            </div>
 
             <div className="space-y-6">
               {WORKFLOW_STEPS.map((item, idx) => {
@@ -76,18 +75,18 @@ export default function WorkflowParallaxSection() {
                   <div
                     key={item.title}
                     data-workflow-parallax-card
-                    className="relative will-change-transform"
+                    className="relative pl-10 sm:pl-12 will-change-transform"
                   >
+                    {/* Simpul penanda sejajar pusat garis */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-4 sm:left-5 top-7 -translate-x-1/2 z-10 w-4 h-4 rounded-full bg-white border-[3px] border-blue-600 shadow-2xs"
+                    />
+
                     <div
                       data-workflow-card
                       className="relative bg-white rounded-2xl border border-zinc-200/90 p-6 sm:p-7 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.12)] hover:border-blue-300/80 transition-colors"
                     >
-                      {/* Simpul penanda pada garis */}
-                      <span
-                        aria-hidden="true"
-                        className="absolute -left-[25px] sm:-left-[33px] top-7 w-4 h-4 rounded-full bg-white border-[3px] border-blue-600 shadow-2xs"
-                      />
-
                       <div className="flex items-start gap-4">
                         <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
                           <Icon className="w-5 h-5" />
