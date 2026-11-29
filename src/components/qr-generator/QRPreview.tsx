@@ -9,6 +9,11 @@ import {
   Lock,
   QrCode,
 } from 'lucide-react';
+import {
+  INITIAL_BUSINESS_CONTENT,
+  INITIAL_URL_CONTENT,
+  INITIAL_VCARD_CONTENT,
+} from '../../types/qrGenerator';
 import type {
   QRContentData,
   QRStyleOptions,
@@ -100,6 +105,19 @@ export default function QRPreview({
         : getQRDisplayTitle(content);
   const safeHref =
     content.type === 'url' ? sanitizeExternalUrl(content.url) : '#';
+  const activeStep1Type: QRType | null =
+    step === 1
+      ? hoveredType ??
+        (content.type === 'vcard' || content.type === 'business'
+          ? content.type
+          : null)
+      : null;
+  const previewVCardContent =
+    content.type === 'vcard' ? content : INITIAL_VCARD_CONTENT;
+  const previewBusinessContent =
+    content.type === 'business' ? content : INITIAL_BUSINESS_CONTENT;
+  const previewUrlContent =
+    content.type === 'url' ? content : INITIAL_URL_CONTENT;
   const isVCardPreviewTab = Boolean(
     step > 1 && content.type === 'vcard' && tab === 'preview'
   );
@@ -107,12 +125,20 @@ export default function QRPreview({
     step > 1 && content.type === 'business' && tab === 'preview'
   );
   const isRichPagePreviewTab = isVCardPreviewTab || isBusinessPreviewTab;
-  const vcardChrome =
-    content.type === 'vcard' ? resolveVCardPreviewChrome(content) : null;
-  const businessChrome =
-    content.type === 'business' ? resolveBusinessPreviewChrome(content) : null;
+  const isVCardVisualActive = Boolean(
+    isVCardPreviewTab || activeStep1Type === 'vcard'
+  );
+  const isBusinessVisualActive = Boolean(
+    isBusinessPreviewTab || activeStep1Type === 'business'
+  );
+  const vcardChrome = isVCardVisualActive
+    ? resolveVCardPreviewChrome(previewVCardContent)
+    : null;
+  const businessChrome = isBusinessVisualActive
+    ? resolveBusinessPreviewChrome(previewBusinessContent)
+    : null;
   const isVCardHasBanner = Boolean(
-    isVCardPreviewTab && content.type === 'vcard' && content.bannerDataUrl
+    isVCardVisualActive && previewVCardContent.bannerDataUrl
   );
   const splashImageUrl =
     content.type === 'vcard' || content.type === 'business'
@@ -122,6 +148,63 @@ export default function QRPreview({
   const phoneWatermarkUrl = useMemo(
     () => (isPhoneWatermarkVisible ? buildWatermarkTileDataUrl(false) : ''),
     [isPhoneWatermarkVisible]
+  );
+
+  const renderUrlPreview = (hostLabel: string, linkHref: string) => (
+    <div className="relative z-10 flex-1 flex-shrink-0 min-h-full flex flex-col">
+      <div className="px-4 pb-3">
+        <div className="bg-zinc-100/90 backdrop-blur-xs rounded-full px-3 py-1.5 flex items-center justify-center gap-1.5 text-[11px] font-medium text-zinc-600 truncate">
+          {passwordEnabled ? (
+            <Lock className="w-3 h-3 text-amber-600 flex-shrink-0" />
+          ) : (
+            <Globe className="w-3 h-3 text-zinc-500 flex-shrink-0" />
+          )}
+          <span className="truncate">{hostLabel}</span>
+        </div>
+      </div>
+
+      <div className="flex-1 bg-indigo-100/70 p-3 flex flex-col gap-3">
+        <div className="bg-white rounded-2xl p-3.5 shadow-2xs space-y-3">
+          <div className="h-32 rounded-xl bg-zinc-200/80 flex items-center justify-center text-zinc-400">
+            <Globe className="w-9 h-9" />
+          </div>
+          <div className="space-y-1.5">
+            <div className="h-2.5 w-3/4 rounded-full bg-zinc-200" />
+            <div className="h-2 w-full rounded-full bg-zinc-100" />
+            <div className="h-2 w-2/3 rounded-full bg-zinc-100" />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl p-3 shadow-2xs flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-zinc-200 flex-shrink-0" />
+          <div className="flex-1 space-y-1.5">
+            <div className="h-2 w-2/3 rounded-full bg-zinc-200" />
+            <div className="h-2 w-1/2 rounded-full bg-zinc-100" />
+          </div>
+        </div>
+
+        {passwordEnabled && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] text-amber-900 flex items-center gap-2">
+            <Lock className="w-3.5 h-3.5 flex-shrink-0 text-amber-600" />
+            <span>Terkunci kata sandi saat dipindai</span>
+          </div>
+        )}
+
+        {linkHref !== '#' ? (
+          <a
+            href={linkHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-auto w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+          >
+            Buka Tautan Tujuan
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        ) : (
+          <div className="mt-auto w-full h-9 rounded-xl bg-indigo-300/70" />
+        )}
+      </div>
+    </div>
   );
 
   return (
@@ -160,27 +243,27 @@ export default function QRPreview({
       <IPhone18ProMaxMockup
         exactSize={false}
         statusBarBg={
-          isVCardPreviewTab && vcardChrome
+          isVCardVisualActive && vcardChrome
             ? vcardChrome.statusBarBg
-            : isBusinessPreviewTab && businessChrome
+            : isBusinessVisualActive && businessChrome
               ? businessChrome.statusBarBg
               : undefined
         }
         overlayStatusBar={
-          isVCardPreviewTab && vcardChrome ? vcardChrome.overlayStatusBar : false
+          isVCardVisualActive && vcardChrome ? vcardChrome.overlayStatusBar : false
         }
         statusBarLightText={
-          (isVCardPreviewTab && vcardChrome
+          (isVCardVisualActive && vcardChrome
             ? vcardChrome.statusBarLightText
             : false) ||
-          (isBusinessPreviewTab && businessChrome
+          (isBusinessVisualActive && businessChrome
             ? businessChrome.statusBarLightText
             : false)
         }
         bottomBg={
-          isVCardPreviewTab && vcardChrome
+          isVCardVisualActive && vcardChrome
             ? vcardChrome.bottomBg
-            : isBusinessPreviewTab && businessChrome
+            : isBusinessVisualActive && businessChrome
               ? businessChrome.bottomBg
               : '#FFFFFF'
         }
@@ -205,8 +288,27 @@ export default function QRPreview({
         }
       >
         {step === 1 ? (
-          hoveredType ? (
-            <QRTypeHoverPreview type={hoveredType} />
+          activeStep1Type === 'vcard' ? (
+            <div className="relative z-10 flex-1 flex-shrink-0 min-h-full flex flex-col">
+              <VCardMobileView
+                content={previewVCardContent}
+                compact
+                hasTopMockupBar={isVCardHasBanner}
+              />
+            </div>
+          ) : activeStep1Type === 'business' ? (
+            <div className="relative z-10 flex-1 flex-shrink-0 min-h-full flex flex-col">
+              <BusinessMobileView content={previewBusinessContent} compact />
+            </div>
+          ) : activeStep1Type === 'url' ? (
+            renderUrlPreview(
+              extractDisplayHost(previewUrlContent.url),
+              previewUrlContent.url.trim()
+                ? sanitizeExternalUrl(previewUrlContent.url)
+                : '#'
+            )
+          ) : activeStep1Type ? (
+            <QRTypeHoverPreview type={activeStep1Type} />
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center px-6 pb-10 text-center">
               <div className="w-40 h-40 rounded-2xl border border-zinc-100 shadow-lg bg-white flex items-center justify-center p-4 mb-6">
@@ -231,6 +333,9 @@ export default function QRPreview({
             </div>
           )
         ) : (
+          tab === 'preview' && content.type === 'url' ? (
+            renderUrlPreview(displayHost, safeHref)
+          ) : (
           <div className="relative z-10 flex-1 flex-shrink-0 min-h-full flex flex-col">
             {/* Mini browser address bar inside phone (hanya untuk URL atau tab Kode QR) */}
             {!isRichPagePreviewTab && (
@@ -255,50 +360,7 @@ export default function QRPreview({
                 />
               ) : content.type === 'business' ? (
                 <BusinessMobileView content={content} compact />
-              ) : (
-                /* Pratinjau halaman tujuan (sesuai screenshot image.png) */
-                <div className="flex-1 bg-indigo-100/70 p-3 flex flex-col gap-3">
-                  <div className="bg-white rounded-2xl p-3.5 shadow-2xs space-y-3">
-                    <div className="h-32 rounded-xl bg-zinc-200/80 flex items-center justify-center text-zinc-400">
-                      <Globe className="w-9 h-9" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="h-2.5 w-3/4 rounded-full bg-zinc-200" />
-                      <div className="h-2 w-full rounded-full bg-zinc-100" />
-                      <div className="h-2 w-2/3 rounded-full bg-zinc-100" />
-                    </div>
-                  </div>
-
-                  <div className="bg-white rounded-xl p-3 shadow-2xs flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-zinc-200 flex-shrink-0" />
-                    <div className="flex-1 space-y-1.5">
-                      <div className="h-2 w-2/3 rounded-full bg-zinc-200" />
-                      <div className="h-2 w-1/2 rounded-full bg-zinc-100" />
-                    </div>
-                  </div>
-
-                  {passwordEnabled && (
-                    <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] text-amber-900 flex items-center gap-2">
-                      <Lock className="w-3.5 h-3.5 flex-shrink-0 text-amber-600" />
-                      <span>Terkunci kata sandi saat dipindai</span>
-                    </div>
-                  )}
-
-                  {safeHref !== '#' ? (
-                    <a
-                      href={safeHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-auto w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      Buka Tautan Tujuan
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  ) : (
-                    <div className="mt-auto w-full h-9 rounded-xl bg-indigo-300/70" />
-                  )}
-                </div>
-              )
+              ) : null
             ) : (
               /* Kode QR Live Preview */
               <div className="flex-1 flex flex-col items-center justify-center px-5 pb-6">
@@ -321,6 +383,7 @@ export default function QRPreview({
               </div>
             )}
           </div>
+          )
         )}
       </IPhone18ProMaxMockup>
 
