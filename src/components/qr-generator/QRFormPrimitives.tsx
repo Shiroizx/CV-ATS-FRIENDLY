@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import type { ChangeEvent, ReactNode, RefObject } from 'react';
+import type { ChangeEvent, CSSProperties, ReactNode, RefObject } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
   ChevronRight,
+  Crop,
   Eye,
   Pencil,
   Plus,
@@ -157,9 +158,11 @@ export function ImagePickerField({
   fallbackFileName,
   previewAlt,
   previewClassName,
+  previewStyle,
   editTitle,
   inputRef,
   onFileChange,
+  onRecrop,
   onRemove,
   onPreview,
 }: {
@@ -171,9 +174,11 @@ export function ImagePickerField({
   fallbackFileName: string;
   previewAlt: string;
   previewClassName: string;
+  previewStyle?: CSSProperties;
   editTitle: string;
   inputRef: RefObject<HTMLInputElement | null>;
   onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onRecrop?: () => void;
   onRemove: () => void;
   onPreview?: () => void;
 }) {
@@ -199,6 +204,7 @@ export function ImagePickerField({
               src={imageUrl}
               alt={previewAlt}
               className={previewClassName}
+              style={previewStyle}
             />
             <span className="text-sm font-semibold text-zinc-800 truncate">
               {fileName || fallbackFileName}
@@ -213,6 +219,16 @@ export function ImagePickerField({
                 className="p-2.5 rounded-xl border border-blue-300 bg-blue-50/50 text-blue-600 hover:bg-blue-100/70 transition-colors cursor-pointer"
               >
                 <Eye className="w-4 h-4" />
+              </button>
+            )}
+            {onRecrop && (
+              <button
+                type="button"
+                title="Sesuaikan potongan gambar sesuai gaya aktif"
+                onClick={onRecrop}
+                className="p-2.5 rounded-xl border border-zinc-200 text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer"
+              >
+                <Crop className="w-4 h-4" />
               </button>
             )}
             <button

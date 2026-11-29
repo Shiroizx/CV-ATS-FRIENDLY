@@ -364,7 +364,9 @@ export default function VCardMobileView({
 
       {/* Bagian Hero Primer */}
       <div
-        className={`relative flex-shrink-0 overflow-hidden px-5 ${heroPaddingClass} text-center flex flex-col items-center`}
+        className={`relative flex-shrink-0 overflow-hidden px-5 ${heroPaddingClass} text-center flex flex-col items-center ${
+          hasBanner ? `justify-center ${compact ? 'min-h-[218px]' : 'min-h-[250px]'}` : ''
+        }`}
         style={{ backgroundColor: primaryBg }}
       >
         {hasBanner && content.bannerDataUrl && (

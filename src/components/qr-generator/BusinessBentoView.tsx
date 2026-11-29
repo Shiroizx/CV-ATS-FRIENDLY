@@ -78,7 +78,9 @@ export default function BusinessBentoView({
     span: 2,
     node: (
       <div
-        className="relative rounded-[18px] overflow-hidden p-4 flex items-center gap-3.5 min-h-[112px]"
+        className={`relative rounded-[18px] overflow-hidden p-4 flex items-center gap-3.5 ${
+          content.coverDataUrl ? 'aspect-[2/1]' : 'min-h-[112px]'
+        }`}
         style={{ backgroundColor: heroBg, color: heroInk }}
       >
         {content.coverDataUrl && (
@@ -107,7 +109,9 @@ export default function BusinessBentoView({
 
         <div className="relative z-10 min-w-0 flex-1 space-y-1">
           <h1
-            className="font-bold leading-tight break-words"
+            className={`font-bold leading-tight break-words ${
+              content.coverDataUrl ? 'line-clamp-2' : ''
+            }`}
             style={{
               fontSize: compact ? '18px' : '22px',
               color: heroInk,
@@ -117,7 +121,9 @@ export default function BusinessBentoView({
           </h1>
           {content.headline.trim() && (
             <p
-              className="text-xs font-medium leading-snug break-words"
+              className={`text-xs font-medium leading-snug break-words ${
+                content.coverDataUrl ? 'line-clamp-2' : ''
+              }`}
               style={{ color: heroSubInk }}
             >
               {content.headline}

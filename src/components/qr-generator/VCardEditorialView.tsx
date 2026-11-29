@@ -274,20 +274,6 @@ export default function VCardEditorialView({
         )}
       </div>
 
-      {/* Banner 16:9 opsional tanpa sudut membulat & tanpa wave */}
-      {content.bannerDataUrl && (
-        <div
-          className="w-full aspect-video overflow-hidden border-b"
-          style={{ borderColor: hairline }}
-        >
-          <img
-            src={content.bannerDataUrl}
-            alt="Banner profil"
-            className="w-full h-full object-cover rounded-none block"
-          />
-        </div>
-      )}
-
       {/* Hero: Potret 3:4 rata kiri + Nama Serif */}
       <div
         className={`${compact ? 'px-4 py-5' : 'px-6 py-7'} border-b`}

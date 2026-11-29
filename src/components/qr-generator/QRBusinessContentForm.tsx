@@ -305,12 +305,45 @@ export default function QRBusinessContentForm({
     rawUrl: string;
     fileName: string;
   } | null>(null);
+  const [rawImages, setRawImages] = useState<
+    Partial<Record<BusinessImageTarget, { rawUrl: string; fileName: string }>>
+  >({});
 
   const coverInputRef = useRef<HTMLInputElement>(null);
   const splashInputRef = useRef<HTMLInputElement>(null);
 
+  const clearRawImage = (target: BusinessImageTarget) => {
+    setRawImages((prev) => {
+      if (!(target in prev)) return prev;
+      const next = { ...prev };
+      delete next[target];
+      return next;
+    });
+  };
+
+  const openRecrop = (target: BusinessImageTarget) => {
+    const savedRaw = rawImages[target];
+    if (savedRaw) {
+      setPendingCrop({
+        target,
+        rawUrl: savedRaw.rawUrl,
+        fileName: savedRaw.fileName,
+      });
+      return;
+    }
+    const existingUrl =
+      target === 'cover' ? content.coverDataUrl : content.splashDataUrl;
+    if (!existingUrl) return;
+    const fallbackName =
+      target === 'cover'
+        ? content.coverFileName || 'foto-bisnis.webp'
+        : content.splashFileName || 'layar-selamat-datang.webp';
+    setPendingCrop({ target, rawUrl: existingUrl, fileName: fallbackName });
+  };
+
   const handleFillSample = () => {
     setPendingCrop(null);
+    setRawImages({});
     onChange({
       ...INITIAL_BUSINESS_CONTENT,
       designStyle: content.designStyle ?? 'default',
@@ -395,6 +428,10 @@ export default function QRBusinessContentForm({
 
     try {
       const rawUrl = await readFileAsDataUrl(file);
+      setRawImages((prev) => ({
+        ...prev,
+        [target]: { rawUrl, fileName: file.name },
+      }));
       setPendingCrop({ target, rawUrl, fileName: file.name });
     } catch (err) {
       await showError(
@@ -508,12 +545,17 @@ export default function QRBusinessContentForm({
 
         {(() => {
           const coverSpec = resolveQRImageCropSpec('business', 'cover', content.designStyle);
+          if (!coverSpec) return null;
           const coverPreviewClass =
             coverSpec.aspectRatio === 1
               ? 'w-12 h-12 rounded-xl object-cover border border-zinc-200 flex-shrink-0'
-              : coverSpec.cropShape === 'square'
-                ? 'w-20 aspect-video rounded-none object-cover border border-zinc-200 flex-shrink-0'
-                : 'w-20 aspect-video rounded-xl object-cover border border-zinc-200 flex-shrink-0';
+              : `${
+                  coverSpec.cropShape === 'square'
+                    ? 'rounded-none'
+                    : (content.designStyle ?? 'default') === 'brutalism'
+                      ? 'rounded-md'
+                      : 'rounded-xl'
+                } w-20 object-cover border border-zinc-200 flex-shrink-0`;
           return (
         <div className="pt-1">
           <ImagePickerField
@@ -525,16 +567,23 @@ export default function QRBusinessContentForm({
             fallbackFileName="foto-bisnis.webp"
             previewAlt="Foto Header Bisnis"
             previewClassName={coverPreviewClass}
+            previewStyle={
+              coverSpec.aspectRatio
+                ? { aspectRatio: String(coverSpec.aspectRatio) }
+                : undefined
+            }
             editTitle="Ganti gambar header"
             inputRef={coverInputRef}
             onFileChange={(e) => void handleUploadImage(e, 'cover')}
-            onRemove={() =>
+            onRecrop={() => openRecrop('cover')}
+            onRemove={() => {
+              clearRawImage('cover');
               onChange({
                 ...content,
                 coverDataUrl: null,
                 coverFileName: '',
-              })
-            }
+              });
+            }}
           />
         </div>
           );
@@ -1307,14 +1356,16 @@ export default function QRBusinessContentForm({
           editTitle="Pilih gambar layar selamat datang baru"
           inputRef={splashInputRef}
           onFileChange={(e) => void handleUploadImage(e, 'splash')}
+          onRecrop={() => openRecrop('splash')}
           onPreview={onPreviewSplash}
-          onRemove={() =>
+          onRemove={() => {
+            clearRawImage('splash');
             onChange({
               ...content,
               splashDataUrl: null,
               splashFileName: '',
-            })
-          }
+            });
+          }}
         />
       </TopAccordionCard>
 
@@ -1354,6 +1405,7 @@ export default function QRBusinessContentForm({
           pendingCrop.target,
           content.designStyle
         );
+        if (!spec) return null;
         return (
         <QRImageEditorModal
           imageUrl={pendingCrop.rawUrl}

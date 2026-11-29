@@ -252,11 +252,7 @@ export default function BusinessMobileView({
         />
 
         <div className={`relative z-10 ${compact ? 'px-3 pt-1.5' : 'px-5 pt-4'}`}>
-          <div
-            className={`w-full overflow-hidden rounded-2xl border border-black/5 shadow-md bg-white flex items-center justify-center ${
-              compact ? 'aspect-[16/9]' : 'aspect-[16/10]'
-            }`}
-          >
+          <div className="w-full overflow-hidden rounded-2xl border border-black/5 shadow-md bg-white flex items-center justify-center aspect-[16/10]">
             {content.coverDataUrl ? (
               <img
                 src={content.coverDataUrl}

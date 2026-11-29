@@ -102,6 +102,9 @@ export default function QRVCardContentForm({
     rawUrl: string;
     fileName: string;
   } | null>(null);
+  const [rawImages, setRawImages] = useState<
+    Partial<Record<VCardImageTarget, { rawUrl: string; fileName: string }>>
+  >({});
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
@@ -111,8 +114,44 @@ export default function QRVCardContentForm({
     setOpenAbout((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const clearRawImage = (target: VCardImageTarget) => {
+    setRawImages((prev) => {
+      if (!(target in prev)) return prev;
+      const next = { ...prev };
+      delete next[target];
+      return next;
+    });
+  };
+
+  const openRecrop = (target: VCardImageTarget) => {
+    const savedRaw = rawImages[target];
+    if (savedRaw) {
+      setPendingCrop({
+        target,
+        rawUrl: savedRaw.rawUrl,
+        fileName: savedRaw.fileName,
+      });
+      return;
+    }
+    const existingUrl =
+      target === 'avatar'
+        ? content.avatarDataUrl
+        : target === 'banner'
+          ? content.bannerDataUrl
+          : content.splashDataUrl;
+    if (!existingUrl) return;
+    const fallbackName =
+      target === 'avatar'
+        ? content.avatarFileName || 'foto-profil.webp'
+        : target === 'banner'
+          ? content.bannerFileName || 'banner-vcard.webp'
+          : content.splashFileName || 'layar-selamat-datang.webp';
+    setPendingCrop({ target, rawUrl: existingUrl, fileName: fallbackName });
+  };
+
   const handleFillSample = () => {
     setPendingCrop(null);
+    setRawImages({});
     onChange({
       ...INITIAL_VCARD_CONTENT,
       type: 'vcard',
@@ -174,6 +213,10 @@ export default function QRVCardContentForm({
 
     try {
       const rawUrl = await readFileAsDataUrl(file);
+      setRawImages((prev) => ({
+        ...prev,
+        [target]: { rawUrl, fileName: file.name },
+      }));
       setPendingCrop({ target, rawUrl, fileName: file.name });
     } catch (err) {
       await showError(
@@ -279,35 +322,40 @@ export default function QRVCardContentForm({
           }}
         />
 
-        {(content.designStyle ?? 'default') !== 'executive' && (() => {
+        {(() => {
           const bannerSpec = resolveQRImageCropSpec('vcard', 'banner', content.designStyle);
-          const bannerPreviewClass =
-            bannerSpec.ratioLabel === '16:9'
-              ? bannerSpec.cropShape === 'square'
-                ? 'w-20 aspect-video rounded-none object-cover border border-zinc-200 flex-shrink-0'
-                : 'w-20 aspect-video rounded-xl object-cover border border-zinc-200 flex-shrink-0'
-              : 'w-20 h-14 rounded-xl object-cover border border-zinc-200 flex-shrink-0';
+          if (!bannerSpec) return null;
+          const bannerPreviewClass = `${
+            bannerSpec.cropShape === 'square' ? 'rounded-none' : 'rounded-xl'
+          } w-20 object-cover border border-zinc-200 flex-shrink-0`;
           return (
         <div className="pt-2 border-t border-zinc-100 space-y-4">
           <VCardImagePickerField
             label="Gambar banner (opsional)"
-            hint={`Rasio ${bannerSpec.ratioLabel} (${bannerSpec.recommendedSizeText}) untuk gaya ${bannerSpec.styleLabel}. Kosongkan untuk warna primer.`}
+            hint={`Rasio ${bannerSpec.ratioLabel} • ${bannerSpec.shapeLabel} (${bannerSpec.recommendedSizeText}) untuk gaya ${bannerSpec.styleLabel}. Kosongkan untuk warna primer.`}
             emptyTitle={`Unggah gambar banner • Rasio ${bannerSpec.ratioLabel}`}
             imageUrl={content.bannerDataUrl}
             fileName={content.bannerFileName}
             fallbackFileName="banner-vcard.webp"
             previewAlt="Banner vCard"
             previewClassName={bannerPreviewClass}
+            previewStyle={
+              bannerSpec.aspectRatio
+                ? { aspectRatio: String(bannerSpec.aspectRatio) }
+                : undefined
+            }
             editTitle="Pilih gambar banner baru"
             inputRef={bannerInputRef}
             onFileChange={(e) => void handleUploadImage(e, 'banner')}
-            onRemove={() =>
+            onRecrop={() => openRecrop('banner')}
+            onRemove={() => {
+              clearRawImage('banner');
               onChange({
                 ...content,
                 bannerDataUrl: null,
                 bannerFileName: '',
-              })
-            }
+              });
+            }}
           />
 
           {/* Shape Wave pada Banner (didukung di gaya Default & Brutalism) */}
@@ -547,14 +595,17 @@ export default function QRVCardContentForm({
 
           {(() => {
             const avatarSpec = resolveQRImageCropSpec('vcard', 'avatar', content.designStyle);
+            if (!avatarSpec) return null;
             const avatarPreviewClass =
               avatarSpec.cropShape === 'circle'
                 ? 'w-14 h-14 rounded-full object-cover border border-zinc-200 flex-shrink-0'
                 : avatarSpec.ratioLabel === '3:4'
-                  ? 'w-11 aspect-[3/4] rounded-none object-cover border border-zinc-200 flex-shrink-0'
+                  ? 'w-11 rounded-none object-cover border border-zinc-200 flex-shrink-0'
                   : avatarSpec.cropShape === 'square'
                     ? 'w-14 h-14 rounded-none object-cover border border-zinc-200 flex-shrink-0'
-                    : 'w-14 h-14 rounded-xl object-cover border border-zinc-200 flex-shrink-0';
+                    : (content.designStyle ?? 'default') === 'brutalism'
+                      ? 'w-14 h-14 rounded-md object-cover border border-zinc-200 flex-shrink-0'
+                      : 'w-14 h-14 rounded-xl object-cover border border-zinc-200 flex-shrink-0';
             return (
           <VCardImagePickerField
             label="Foto Profil"
@@ -565,16 +616,23 @@ export default function QRVCardContentForm({
             fallbackFileName="foto-profil.webp"
             previewAlt="Foto profil"
             previewClassName={avatarPreviewClass}
+            previewStyle={
+              avatarSpec.aspectRatio
+                ? { aspectRatio: String(avatarSpec.aspectRatio) }
+                : undefined
+            }
             editTitle="Pilih gambar baru"
             inputRef={avatarInputRef}
             onFileChange={(e) => void handleUploadImage(e, 'avatar')}
-            onRemove={() =>
+            onRecrop={() => openRecrop('avatar')}
+            onRemove={() => {
+              clearRawImage('avatar');
               onChange({
                 ...content,
                 avatarDataUrl: null,
                 avatarFileName: '',
-              })
-            }
+              });
+            }}
           />
             );
           })()}
@@ -974,14 +1032,16 @@ export default function QRVCardContentForm({
           editTitle="Pilih gambar layar selamat datang baru"
           inputRef={splashInputRef}
           onFileChange={(e) => void handleUploadImage(e, 'splash')}
+          onRecrop={() => openRecrop('splash')}
           onPreview={onPreviewSplash}
-          onRemove={() =>
+          onRemove={() => {
+            clearRawImage('splash');
             onChange({
               ...content,
               splashDataUrl: null,
               splashFileName: '',
-            })
-          }
+            });
+          }}
         />
       </TopAccordionCard>
 
@@ -1018,6 +1078,7 @@ export default function QRVCardContentForm({
           pendingCrop.target,
           content.designStyle
         );
+        if (!spec) return null;
         return (
         <QRImageEditorModal
           imageUrl={pendingCrop.rawUrl}

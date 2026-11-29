@@ -227,9 +227,9 @@ export default function VCardBrutalismView({
 
       {/* Bagian Hero Tegas */}
       <div
-        className={`relative flex-shrink-0 overflow-hidden px-4 ${topPadClass} ${
-          hasWave ? '' : 'border-b-2'
-        }`}
+        className={`relative flex-shrink-0 overflow-hidden px-4 ${topPadClass} flex flex-col justify-center ${
+          hasBanner ? (compact ? 'min-h-[218px]' : 'min-h-[250px]') : ''
+        } ${hasWave ? '' : 'border-b-2'}`}
         style={{
           backgroundColor: palette.primary,
           borderColor: ink,

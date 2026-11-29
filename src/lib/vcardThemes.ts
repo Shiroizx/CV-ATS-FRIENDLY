@@ -188,13 +188,13 @@ const STYLE_LABELS: Record<VCardDesignStyle, string> = {
 /**
  * Mengembalikan spesifikasi rasio crop, bentuk bingkai, dan ukuran output gambar
  * sesuai jenis QR (`vcard` / `business`), target (`avatar` / `banner` / `cover` / `splash`),
- * dan gaya tampilan aktif.
+ * dan gaya tampilan aktif. Mengembalikan `null` jika slot gambar tidak digunakan di gaya aktif.
  */
 export function resolveQRImageCropSpec(
   qrType: 'vcard' | 'business',
   target: 'avatar' | 'banner' | 'cover' | 'splash',
   designStyle?: VCardDesignStyle
-): QRImageCropSpec {
+): QRImageCropSpec | null {
   const style = normalizeVCardDesignStyle(designStyle);
   const styleLabel = STYLE_LABELS[style];
 
@@ -229,10 +229,10 @@ export function resolveQRImageCropSpec(
         styleLabel,
         targetLabel: 'Foto Profil',
         ratioLabel: '1:1',
-        shapeLabel: 'Kotak Tegas',
+        shapeLabel: 'Kotak Membulat Tegas',
         recommendedSizeText: '360 × 360 px',
         aspectRatio: 1,
-        cropShape: 'square',
+        cropShape: 'rounded',
         maxChars: 14000,
       };
     }
@@ -261,15 +261,18 @@ export function resolveQRImageCropSpec(
   }
 
   if (qrType === 'vcard' && target === 'banner') {
-    if (style === 'editorial' || style === 'bento') {
+    if (style === 'editorial' || style === 'executive') {
+      return null;
+    }
+    if (style === 'bento') {
       return {
         styleLabel,
-        targetLabel: style === 'bento' ? 'Latar Ubin Hero' : 'Banner Atas',
-        ratioLabel: '16:9',
-        shapeLabel: style === 'editorial' ? 'Lanskap Tajam' : 'Lanskap Membulat',
-        recommendedSizeText: '800 × 450 px',
-        aspectRatio: 16 / 9,
-        cropShape: style === 'editorial' ? 'square' : 'rounded',
+        targetLabel: 'Latar Ubin Hero',
+        ratioLabel: '2:1',
+        shapeLabel: 'Lanskap Membulat',
+        recommendedSizeText: '800 × 400 px',
+        aspectRatio: 2,
+        cropShape: 'rounded',
         maxChars: 28000,
       };
     }
@@ -298,15 +301,27 @@ export function resolveQRImageCropSpec(
       maxChars: 16000,
     };
   }
-  if (style === 'brutalism' || style === 'editorial' || style === 'bento') {
+  if (style === 'bento') {
     return {
       styleLabel,
-      targetLabel: style === 'bento' ? 'Latar Ubin Hero' : 'Gambar Header Bisnis',
+      targetLabel: 'Latar Ubin Hero',
+      ratioLabel: '2:1',
+      shapeLabel: 'Lanskap Membulat',
+      recommendedSizeText: '800 × 400 px',
+      aspectRatio: 2,
+      cropShape: 'rounded',
+      maxChars: 28000,
+    };
+  }
+  if (style === 'brutalism' || style === 'editorial') {
+    return {
+      styleLabel,
+      targetLabel: 'Gambar Header Bisnis',
       ratioLabel: '16:9',
-      shapeLabel: style === 'bento' ? 'Lanskap Membulat' : 'Lanskap Tajam',
+      shapeLabel: style === 'brutalism' ? 'Lanskap Membulat' : 'Lanskap Tajam',
       recommendedSizeText: '800 × 450 px',
       aspectRatio: 16 / 9,
-      cropShape: style === 'bento' ? 'rounded' : 'square',
+      cropShape: style === 'brutalism' ? 'rounded' : 'square',
       maxChars: 28000,
     };
   }

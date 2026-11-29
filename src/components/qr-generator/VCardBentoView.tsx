@@ -90,7 +90,9 @@ export default function VCardBentoView({
     span: 2,
     node: (
       <div
-        className="relative rounded-[18px] overflow-hidden p-4 flex items-center gap-3.5 min-h-[104px]"
+        className={`relative rounded-[18px] overflow-hidden p-4 flex items-center gap-3.5 ${
+          content.bannerDataUrl ? 'aspect-[2/1]' : 'min-h-[104px]'
+        }`}
         style={{
           backgroundColor: heroBg,
           color: heroInk,
@@ -137,7 +139,9 @@ export default function VCardBentoView({
 
         <div className="relative z-10 min-w-0 flex-1 space-y-1">
           <h1
-            className="font-bold leading-tight break-words"
+            className={`font-bold leading-tight break-words ${
+              content.bannerDataUrl ? 'line-clamp-2' : ''
+            }`}
             style={{
               fontSize: compact ? '19px' : '22px',
               color: heroInk,
@@ -147,7 +151,9 @@ export default function VCardBentoView({
           </h1>
           {roleLine && (
             <p
-              className="text-xs font-medium leading-snug break-words"
+              className={`text-xs font-medium leading-snug break-words ${
+                content.bannerDataUrl ? 'line-clamp-2' : ''
+              }`}
               style={{ color: heroSubInk }}
             >
               {roleLine}
