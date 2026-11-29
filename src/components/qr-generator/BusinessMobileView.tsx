@@ -28,10 +28,14 @@ import {
   sanitizeExternalUrl,
 } from '../../lib/qrHelpers';
 import { getSocialPlatformMeta } from '../../lib/qrPresets';
+import { resolveVCardThemePalette } from '../../lib/vcardThemes';
 import { VCardAccordionCard, VCardSplashOverlay } from './VCardMobileView';
 import { BusinessFacilityIcon } from './BusinessFacilityIcon';
 import BusinessBrutalismView from './BusinessBrutalismView';
 import type { BusinessSectionKey } from './BusinessBrutalismView';
+import BusinessEditorialView from './BusinessEditorialView';
+import BusinessExecutiveView from './BusinessExecutiveView';
+import BusinessBentoView from './BusinessBentoView';
 
 interface BusinessMobileViewProps {
   content: BusinessContent;
@@ -153,8 +157,36 @@ export default function BusinessMobileView({
     }
   };
 
-  if ((content.designStyle ?? 'default') === 'brutalism') {
-    const brutalPalette = resolveVCardBrutalismPalette(content.brutalismPalette);
+  const activeDesignStyle = content.designStyle ?? 'default';
+  const sharedThemedProps = {
+    content,
+    compact,
+    visibleButtons,
+    scheduleRows,
+    hasSchedule,
+    todayKey,
+    nonEmptyPhones,
+    nonEmptyEmails,
+    safeWebsite,
+    hasContactInfo,
+    manualAddress,
+    safeAddressUrl,
+    hasLocation,
+    selectedFacilities,
+    validSocials,
+    openSections,
+    copiedShare,
+    onToggleSection: toggleSection,
+    onSharePage: () => void handleSharePage(),
+    footerNote,
+  };
+
+  if (
+    activeDesignStyle === 'brutalism' ||
+    activeDesignStyle === 'editorial' ||
+    activeDesignStyle === 'executive' ||
+    activeDesignStyle === 'bento'
+  ) {
     return (
       <div className="relative flex-1 flex flex-col min-h-full">
         {playSplashOnMount && content.splashDataUrl && (
@@ -166,29 +198,27 @@ export default function BusinessMobileView({
             fullScreen
           />
         )}
-        <BusinessBrutalismView
-          content={content}
-          palette={brutalPalette}
-          compact={compact}
-          visibleButtons={visibleButtons}
-          scheduleRows={scheduleRows}
-          hasSchedule={hasSchedule}
-          todayKey={todayKey}
-          nonEmptyPhones={nonEmptyPhones}
-          nonEmptyEmails={nonEmptyEmails}
-          safeWebsite={safeWebsite}
-          hasContactInfo={hasContactInfo}
-          manualAddress={manualAddress}
-          safeAddressUrl={safeAddressUrl}
-          hasLocation={hasLocation}
-          selectedFacilities={selectedFacilities}
-          validSocials={validSocials}
-          openSections={openSections}
-          copiedShare={copiedShare}
-          onToggleSection={toggleSection}
-          onSharePage={() => void handleSharePage()}
-          footerNote={footerNote}
-        />
+        {activeDesignStyle === 'brutalism' ? (
+          <BusinessBrutalismView
+            {...sharedThemedProps}
+            palette={resolveVCardBrutalismPalette(content.brutalismPalette)}
+          />
+        ) : activeDesignStyle === 'editorial' ? (
+          <BusinessEditorialView
+            {...sharedThemedProps}
+            palette={resolveVCardThemePalette('editorial', content.editorialPalette)}
+          />
+        ) : activeDesignStyle === 'executive' ? (
+          <BusinessExecutiveView
+            {...sharedThemedProps}
+            palette={resolveVCardThemePalette('executive', content.executivePalette)}
+          />
+        ) : (
+          <BusinessBentoView
+            {...sharedThemedProps}
+            palette={resolveVCardThemePalette('bento', content.bentoPalette)}
+          />
+        )}
       </div>
     );
   }

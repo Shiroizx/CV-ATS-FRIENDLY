@@ -198,10 +198,19 @@ function coerceContentData(
       ...INITIAL_BUSINESS_CONTENT,
       ...biz,
       type: 'business',
-      designStyle: biz.designStyle === 'brutalism' ? 'brutalism' : 'default',
+      designStyle: normalizeVCardDesignStyle(biz.designStyle),
       brutalismPalette: biz.brutalismPalette
         ? resolveVCardBrutalismPalette(biz.brutalismPalette)
         : INITIAL_BUSINESS_CONTENT.brutalismPalette,
+      editorialPalette: biz.editorialPalette
+        ? resolveVCardThemePalette('editorial', biz.editorialPalette)
+        : undefined,
+      executivePalette: biz.executivePalette
+        ? resolveVCardThemePalette('executive', biz.executivePalette)
+        : undefined,
+      bentoPalette: biz.bentoPalette
+        ? resolveVCardThemePalette('bento', biz.bentoPalette)
+        : undefined,
       buttons: Array.isArray(biz.buttons) ? biz.buttons : INITIAL_BUSINESS_CONTENT.buttons,
       weekdayGroupIntervals:
         Array.isArray(biz.weekdayGroupIntervals) && biz.weekdayGroupIntervals.length > 0

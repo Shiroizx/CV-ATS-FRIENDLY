@@ -22,6 +22,7 @@ import {
   BUSINESS_FACILITIES,
   DEFAULT_VCARD_BRUTALISM_PALETTE,
   INITIAL_BUSINESS_CONTENT,
+  VCARD_PREMIUM_STYLES,
 } from '../../types/qrGenerator';
 import type {
   BusinessContent,
@@ -37,6 +38,7 @@ import {
   formatBusinessTimeLabel,
   validateLogoFileMeta,
 } from '../../lib/qrHelpers';
+import { getVCardThemePaletteKey } from '../../lib/vcardThemes';
 import { readFileAsDataUrl } from '../../lib/qrExport';
 import { showError } from '../../utils/swal';
 import QRImageEditorModal from './QRImageEditorModal';
@@ -311,6 +313,9 @@ export default function QRBusinessContentForm({
       designStyle: content.designStyle ?? 'default',
       brutalismPalette:
         content.brutalismPalette ?? DEFAULT_VCARD_BRUTALISM_PALETTE,
+      editorialPalette: content.editorialPalette,
+      executivePalette: content.executivePalette,
+      bentoPalette: content.bentoPalette,
       qrName: 'QR Outlet Kemang',
       primaryColor: '#ECEDF1',
       secondaryColor: '#232321',
@@ -450,6 +455,12 @@ export default function QRBusinessContentForm({
           primaryColor={content.primaryColor}
           secondaryColor={content.secondaryColor}
           brutalismPalette={content.brutalismPalette}
+          premiumStyles={VCARD_PREMIUM_STYLES}
+          themePalettes={{
+            editorial: content.editorialPalette,
+            executive: content.executivePalette,
+            bento: content.bentoPalette,
+          }}
           onSelectStyle={(nextStyle, ensuredPalette) =>
             onChange({
               ...content,
@@ -474,6 +485,22 @@ export default function QRBusinessContentForm({
               brutalismPalette: nextPalette,
             })
           }
+          onSelectPremiumStyle={(nextStyle, ensuredPalette) => {
+            const key = getVCardThemePaletteKey(nextStyle);
+            onChange({
+              ...content,
+              designStyle: nextStyle,
+              [key]: content[key] ?? ensuredPalette,
+            });
+          }}
+          onChangeThemePalette={(nextStyle, nextPalette) => {
+            const key = getVCardThemePaletteKey(nextStyle);
+            onChange({
+              ...content,
+              designStyle: nextStyle,
+              [key]: nextPalette,
+            });
+          }}
         />
 
         <div className="pt-1">

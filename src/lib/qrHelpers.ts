@@ -474,12 +474,25 @@ export function resolveBusinessPreviewChrome(content: BusinessContent): {
   bottomBg: string;
   statusBarLightText: boolean;
 } {
-  if ((content.designStyle ?? 'default') === 'brutalism') {
+  const style = content.designStyle ?? 'default';
+  if (style === 'brutalism') {
     const palette = resolveVCardBrutalismPalette(content.brutalismPalette);
     return {
       statusBarBg: palette.primary,
       bottomBg: palette.surface,
       statusBarLightText: calculateRelativeLuminance(palette.primary) <= 0.45,
+    };
+  }
+
+  if (isVCardPremiumStyle(style)) {
+    const palette = resolveVCardThemePalette(
+      style,
+      content[getVCardThemePaletteKey(style)]
+    );
+    return {
+      statusBarBg: palette.surface,
+      bottomBg: palette.surface,
+      statusBarLightText: calculateRelativeLuminance(palette.surface) <= 0.45,
     };
   }
 

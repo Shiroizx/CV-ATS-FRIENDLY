@@ -43,7 +43,7 @@ export type BusinessSectionKey =
   | 'facilities'
   | 'social';
 
-interface BusinessBrutalismViewProps {
+export interface BusinessBrutalismViewProps {
   content: BusinessContent;
   palette: VCardBrutalismPalette;
   compact: boolean;

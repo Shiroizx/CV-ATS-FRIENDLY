@@ -602,4 +602,26 @@ test('resolveBusinessPreviewChrome handles default vs brutalism designStyle clea
   assert.equal(brutalBizChrome.statusBarBg, '#432DD7');
   assert.equal(brutalBizChrome.bottomBg, '#FBFBF9');
   assert.equal(brutalBizChrome.statusBarLightText, true);
+
+  const editorialBizChrome = resolveBusinessPreviewChrome({
+    ...INITIAL_BUSINESS_CONTENT,
+    designStyle: 'editorial',
+  });
+  assert.equal(editorialBizChrome.statusBarBg, '#F4F1EA');
+  assert.equal(editorialBizChrome.bottomBg, '#F4F1EA');
+  assert.equal(editorialBizChrome.statusBarLightText, false);
+
+  const bentoDarkBizChrome = resolveBusinessPreviewChrome({
+    ...INITIAL_BUSINESS_CONTENT,
+    designStyle: 'bento',
+    bentoPalette: {
+      primary: '#27272A',
+      secondary: '#6EE7B7',
+      surface: '#09090B',
+      text: '#FAFAFA',
+    },
+  });
+  assert.equal(bentoDarkBizChrome.statusBarBg, '#09090B');
+  assert.equal(bentoDarkBizChrome.bottomBg, '#09090B');
+  assert.equal(bentoDarkBizChrome.statusBarLightText, true);
 });

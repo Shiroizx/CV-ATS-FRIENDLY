@@ -282,6 +282,9 @@ export interface BusinessContent {
   qrName: string;
   designStyle?: VCardDesignStyle;
   brutalismPalette?: VCardBrutalismPalette;
+  editorialPalette?: VCardThemePalette;
+  executivePalette?: VCardThemePalette;
+  bentoPalette?: VCardThemePalette;
   primaryColor: string;
   secondaryColor: string;
   coverDataUrl: string | null;
