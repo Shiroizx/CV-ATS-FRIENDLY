@@ -2,14 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle, HeartHandshake, ArrowRight, Sparkles, Star, ChevronRight, Users, X, QrCode } from "lucide-react";
 import Lottie from "lottie-react";
-import Skeleton from "react-loading-skeleton";
-import "react-loading-skeleton/dist/skeleton.css";
 import TextType from "../components/ui/TextType";
 import thunderAnimation from "../assets/animations/thunder.json";
 import shieldAnimation from "../assets/animations/shield.json";
 import downloadAnimation from "../assets/animations/download.json";
 import starAnimation from "../assets/animations/star.json";
-import comingSoonAnimation from "../assets/animations/coming-soon.json";
 import websiteAnimation from "../assets/animations/website.json";
 import loginAnimation from "../assets/animations/login.json";
 import { useAuth } from "../contexts/AuthContext";
@@ -358,7 +355,7 @@ export default function MainPage() {
                   };
                   navigate(routes[template.id] || "/builder");
                 }}
-                className="group cursor-pointer relative bg-white rounded-2xl border border-zinc-200 overflow-hidden hover:shadow-xl hover:border-zinc-300 transition-all duration-300 hover:-translate-y-1"
+                className="group cursor-pointer relative bg-white rounded-2xl border border-zinc-200 overflow-hidden hover:shadow-xl hover:border-zinc-300 transition-all duration-300 hover:-translate-y-1 flex flex-col"
                 id={`template-card-${template.id}`}
               >
                 {template.popular && (
@@ -369,7 +366,7 @@ export default function MainPage() {
                 )}
 
                 {/* Color top */}
-                <div className="h-44 relative overflow-hidden bg-zinc-50 border-b border-zinc-100">
+                <div className="h-44 relative overflow-hidden bg-zinc-50 border-b border-zinc-100 flex-shrink-0">
                   <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle, #000 1px, transparent 1px)', backgroundSize: '16px 16px' }} />
                   {/* Mini CV mockup */}
                   <div className="absolute inset-x-6 top-6 bottom-0 bg-white rounded-t-xl shadow-[0_0_40px_rgba(0,0,0,0.05)] border border-zinc-100 p-4 group-hover:top-4 transition-all duration-300">
@@ -385,9 +382,9 @@ export default function MainPage() {
                 </div>
 
                 {/* Info */}
-                <div className="p-6">
+                <div className="p-6 flex-1 flex flex-col">
                   <h3 className="text-xl font-bold text-zinc-900 mb-2">{template.name}</h3>
-                  <p className="text-zinc-500 text-sm leading-relaxed mb-5">{template.description}</p>
+                  <p className="text-zinc-500 text-sm leading-relaxed mb-5 flex-1">{template.description}</p>
 
                   <ul className="space-y-2 mb-6">
                     {template.features.map((feature, idx) => (
@@ -406,55 +403,88 @@ export default function MainPage() {
               </div>
             ))}
 
-            {/* Coming Soon */}
-            <div className="relative bg-zinc-50/50 rounded-2xl border-2 border-dashed border-zinc-200 overflow-hidden flex flex-col" id="template-card-coming-soon">
-              <div className="h-44 flex items-center justify-center bg-zinc-50 border-b border-zinc-100">
-                <Lottie animationData={comingSoonAnimation} loop={true} className="w-24 h-24 opacity-60 grayscale" />
+            {/* QR Code Generator Card */}
+            <div
+              onClick={() => navigate("/qr-generator")}
+              className="group cursor-pointer relative bg-white rounded-2xl border border-zinc-200 overflow-hidden hover:shadow-xl hover:border-zinc-300 transition-all duration-300 hover:-translate-y-1 flex flex-col"
+              id="template-card-qr-generator"
+            >
+              <div className="absolute top-4 right-4 z-10 inline-flex items-center gap-1 px-2.5 py-1 bg-blue-600 text-white text-[10px] font-bold rounded-full uppercase tracking-widest shadow-sm">
+                <QrCode className="w-3 h-3 text-white" />
+                Baru
               </div>
-              <div className="p-5 flex-1">
-                <Skeleton height={18} width={130} borderRadius={9999} />
-                <div className="mt-2">
-                  <Skeleton height={14} borderRadius={9999} />
-                </div>
-                <div className="space-y-1.5 mt-3">
-                  <Skeleton height={11} width={110} borderRadius={9999} />
-                  <Skeleton height={11} width={95} borderRadius={9999} />
-                  <Skeleton height={11} width={120} borderRadius={9999} />
-                </div>
-                <div className="mt-5">
-                  <Skeleton height={42} borderRadius={12} />
-                </div>
-              </div>
-            </div>
-          </div>
 
-          {/* QR Code Generator Spotlight */}
-          <div className="mt-10 rounded-3xl bg-zinc-900 text-white p-7 sm:p-10 border border-zinc-800 relative overflow-hidden">
-            <div className="relative flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-              <div className="flex items-start gap-5 max-w-2xl">
-                <div className="w-14 h-14 rounded-2xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
-                  <QrCode className="w-7 h-7 text-blue-400" />
-                </div>
-                <div>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[11px] font-bold uppercase tracking-wider mb-2.5">
-                    FITUR BARU • URL SITUS WEB
-                  </div>
-                  <h3 className="text-2xl font-extrabold tracking-tight mb-2">
-                    QR Code Generator Kustom
-                  </h3>
-                  <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
-                    Ubah tautan portofolio, CV online, atau website Anda menjadi Kode QR profesional lengkap dengan bingkai, pola titik, logo tengah, serta proteksi kata sandi.
-                  </p>
+              {/* Mini QR preview */}
+              <div className="h-44 relative overflow-hidden bg-zinc-50 border-b border-zinc-100 flex-shrink-0">
+                <div
+                  className="absolute inset-0 opacity-[0.03]"
+                  style={{
+                    backgroundImage: 'radial-gradient(circle, #000 1px, transparent 1px)',
+                    backgroundSize: '16px 16px',
+                  }}
+                />
+                <div className="absolute inset-x-6 top-6 bottom-0 bg-white rounded-t-xl shadow-[0_0_40px_rgba(0,0,0,0.05)] border border-zinc-100 p-4 group-hover:top-4 transition-all duration-300 flex flex-col items-center justify-center gap-2.5">
+                  <svg
+                    viewBox="0 0 36 36"
+                    className="w-16 h-16 text-zinc-900"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    {/* Finder eyes */}
+                    <rect x="2" y="2" width="10" height="10" rx="2" stroke="currentColor" strokeWidth="2.2" />
+                    <rect x="5" y="5" width="4" height="4" rx="0.8" fill="#2563eb" />
+                    <rect x="24" y="2" width="10" height="10" rx="2" stroke="currentColor" strokeWidth="2.2" />
+                    <rect x="27" y="5" width="4" height="4" rx="0.8" fill="currentColor" />
+                    <rect x="2" y="24" width="10" height="10" rx="2" stroke="currentColor" strokeWidth="2.2" />
+                    <rect x="5" y="27" width="4" height="4" rx="0.8" fill="currentColor" />
+                    {/* Modules */}
+                    <rect x="16" y="3" width="3" height="3" rx="0.6" fill="currentColor" />
+                    <rect x="16" y="9" width="3" height="3" rx="0.6" fill="#2563eb" />
+                    <rect x="3" y="16" width="3" height="3" rx="0.6" fill="currentColor" />
+                    <rect x="9" y="16" width="3" height="3" rx="0.6" fill="currentColor" />
+                    <rect x="15" y="15" width="6" height="6" rx="1.2" fill="#2563eb" />
+                    <rect x="24" y="16" width="3" height="3" rx="0.6" fill="currentColor" />
+                    <rect x="30" y="16" width="3" height="3" rx="0.6" fill="currentColor" />
+                    <rect x="16" y="24" width="3" height="3" rx="0.6" fill="currentColor" />
+                    <rect x="22" y="22" width="4" height="4" rx="0.8" fill="currentColor" />
+                    <rect x="29" y="24" width="4" height="4" rx="0.8" fill="#2563eb" />
+                    <rect x="16" y="30" width="4" height="3" rx="0.6" fill="currentColor" />
+                    <rect x="24" y="29" width="4" height="4" rx="0.8" fill="currentColor" />
+                  </svg>
+                  <span className="px-2.5 py-0.5 rounded-full bg-zinc-900 text-white text-[9px] font-bold tracking-widest uppercase">
+                    Scan QR
+                  </span>
                 </div>
               </div>
-              <button
-                onClick={() => navigate("/qr-generator")}
-                id="cta-qr-generator"
-                className="w-full lg:w-auto px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-sm font-bold transition-all inline-flex items-center justify-center gap-2 flex-shrink-0 shadow-sm cursor-pointer"
-              >
-                Buat QR Code
-                <ArrowRight className="w-4 h-4" />
-              </button>
+
+              {/* Info */}
+              <div className="p-6 flex-1 flex flex-col">
+                <h3 className="text-xl font-bold text-zinc-900 mb-2">QR Code Generator</h3>
+                <p className="text-zinc-500 text-sm leading-relaxed mb-5 flex-1">
+                  Ubah tautan, vCard, atau halaman bisnis menjadi Kode QR profesional siap pakai.
+                </p>
+
+                <ul className="space-y-2 mb-6">
+                  {[
+                    "URL, vCard & Halaman Bisnis",
+                    "Bingkai, logo & gaya kartu",
+                    "Proteksi sandi & unduh QR",
+                  ].map((feature, idx) => (
+                    <li key={idx} className="flex items-center gap-2.5 text-zinc-600 text-sm">
+                      <CheckCircle className="w-4 h-4 flex-shrink-0 text-zinc-400" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+
+                <div
+                  id="cta-qr-generator"
+                  className="w-full py-3.5 rounded-xl font-semibold text-sm text-center transition-all flex items-center justify-center gap-1.5 group-hover:gap-2.5 bg-zinc-900 text-white group-hover:bg-zinc-800 shadow-sm active:scale-95"
+                >
+                  Buat QR Code
+                  <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </div>
             </div>
           </div>
         </div>
