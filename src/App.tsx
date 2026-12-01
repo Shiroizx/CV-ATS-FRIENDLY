@@ -11,7 +11,6 @@ import CreativeManagementBuilderPage from "./pages/CreativeManagementBuilderPage
 import PortfolioBuilderPage from "./pages/PortfolioBuilderPage";
 import DonatePage from "./pages/DonatePage";
 import ChangelogPage from "./pages/ChangelogPage";
-import PortfolioMobilePreview from "./pages/PortfolioMobilePreview";
 import SpkDssPage from "./pages/SpkDssPage";
 
 import LoginPage from "./pages/LoginPage";
@@ -145,7 +144,6 @@ function App() {
           <Route path="/builder" element={<CVBuilderPage />} />
           <Route path="/cv-builder/:id?" element={<CVBuilderPage />} />
           <Route path="/builder/creative-management/:id?" element={<CreativeManagementBuilderPage />} />
-          <Route path="/builder/portfolio/preview" element={<PortfolioMobilePreview />} />
           <Route path="/builder/portfolio/:id?" element={<PortfolioBuilderPage />} />
           <Route path="/my-resumes" element={<ProtectedRoute><MyResumesPage /></ProtectedRoute>} />
           <Route

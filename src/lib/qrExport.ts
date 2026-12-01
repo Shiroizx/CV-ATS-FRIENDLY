@@ -299,11 +299,14 @@ export interface VCardImageTransformOptions {
   /** Pergeseran vertikal ternormalisasi terhadap tinggi bingkai crop. */
   offsetY?: number;
   maxChars?: number;
+  /** Format output kanvas: 'webp' untuk QR ringan, 'jpeg' untuk kompatibilitas PDF/PPTX. */
+  outputFormat?: 'webp' | 'jpeg';
+  maxSide?: number;
 }
 
 /**
  * Menerapkan zoom, geser (pan), balik (flip), putar (rotate), lalu mengompres gambar profil/banner/splash vCard
- * agar ringan disimpan di JSONB (<= 18 KB per gambar).
+ * atau gambar slot Bento Portfolio Deck.
  */
 export async function processVCardImageDataUrl(
   rawDataUrl: string,
@@ -312,6 +315,9 @@ export async function processVCardImageDataUrl(
   const maxChars = opts.maxChars ?? 18000;
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
+    if (!rawDataUrl.startsWith('data:')) {
+      el.crossOrigin = 'anonymous';
+    }
     el.onload = () => resolve(el);
     el.onerror = () => reject(new Error('File gambar tidak dapat diproses.'));
     el.src = rawDataUrl;
@@ -324,22 +330,32 @@ export async function processVCardImageDataUrl(
   const baseW = swapped ? srcH : srcW;
   const baseH = swapped ? srcW : srcH;
 
-  const attempts = opts.aspectRatio
-    ? [
-        { maxSide: 800, mime: 'image/webp', quality: 0.86 },
-        { maxSide: 720, mime: 'image/webp', quality: 0.80 },
-        { maxSide: 640, mime: 'image/webp', quality: 0.74 },
-        { maxSide: 560, mime: 'image/webp', quality: 0.68 },
-        { maxSide: 480, mime: 'image/jpeg', quality: 0.76 },
-        { maxSide: 360, mime: 'image/jpeg', quality: 0.68 },
-      ]
-    : [
-        { maxSide: 360, mime: 'image/webp', quality: 0.86 },
-        { maxSide: 300, mime: 'image/webp', quality: 0.80 },
-        { maxSide: 240, mime: 'image/webp', quality: 0.74 },
-        { maxSide: 200, mime: 'image/jpeg', quality: 0.74 },
-        { maxSide: 160, mime: 'image/jpeg', quality: 0.68 },
-      ];
+  const topSide = opts.maxSide ?? (opts.outputFormat === 'jpeg' ? 1280 : 800);
+  const attempts =
+    opts.outputFormat === 'jpeg'
+      ? [
+          { maxSide: topSide, mime: 'image/jpeg', quality: 0.88 },
+          { maxSide: Math.round(topSide * 0.82), mime: 'image/jpeg', quality: 0.84 },
+          { maxSide: Math.round(topSide * 0.65), mime: 'image/jpeg', quality: 0.78 },
+          { maxSide: 640, mime: 'image/jpeg', quality: 0.74 },
+          { maxSide: 480, mime: 'image/jpeg', quality: 0.68 },
+        ]
+      : opts.aspectRatio
+        ? [
+            { maxSide: 800, mime: 'image/webp', quality: 0.86 },
+            { maxSide: 720, mime: 'image/webp', quality: 0.80 },
+            { maxSide: 640, mime: 'image/webp', quality: 0.74 },
+            { maxSide: 560, mime: 'image/webp', quality: 0.68 },
+            { maxSide: 480, mime: 'image/jpeg', quality: 0.76 },
+            { maxSide: 360, mime: 'image/jpeg', quality: 0.68 },
+          ]
+        : [
+            { maxSide: 360, mime: 'image/webp', quality: 0.86 },
+            { maxSide: 300, mime: 'image/webp', quality: 0.80 },
+            { maxSide: 240, mime: 'image/webp', quality: 0.74 },
+            { maxSide: 200, mime: 'image/jpeg', quality: 0.74 },
+            { maxSide: 160, mime: 'image/jpeg', quality: 0.68 },
+          ];
 
   let latest = rawDataUrl;
   for (const cfg of attempts) {

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import Lottie from 'lottie-react';
-import { ArrowRight, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import loginAnimation from '../assets/animations/login.json';
 import { useAuth } from '../contexts/AuthContext';
 import HeroSection from '../components/home/HeroSection';
@@ -15,6 +15,7 @@ import TemplatesShowcaseSection from '../components/home/TemplatesShowcaseSectio
 import FaqSection from '../components/home/FaqSection';
 import DonateSection from '../components/home/DonateSection';
 import ChangelogSection from '../components/home/ChangelogSection';
+import FooterSection from '../components/home/FooterSection';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -34,6 +35,17 @@ export default function MainPage() {
 
   const handleRefreshScrollTriggers = () => {
     ScrollTrigger.refresh();
+  };
+
+  const scrollToSection = (sectionId: string) => {
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+    const navbarOffset = 72;
+    const targetTop = target.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({
+      top: Math.max(0, targetTop - navbarOffset),
+      behavior: 'smooth',
+    });
   };
 
   useGSAP(
@@ -525,6 +537,36 @@ export default function MainPage() {
             },
           });
 
+          // 8. Footer Parallax: kedalaman latar dan kemunculan kolom bertahap
+          gsap.fromTo(
+            '[data-footer-parallax]',
+            { y: -16 },
+            {
+              y: 16,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '[data-gsap-section="footer"]',
+                start: 'top bottom',
+                end: 'bottom bottom',
+                scrub: 1.0,
+              },
+            }
+          );
+
+          gsap.from('[data-footer-col]', {
+            y: 16,
+            autoAlpha: 0,
+            duration: 0.55,
+            stagger: 0.06,
+            ease: 'power3.out',
+            clearProps: 'opacity,visibility,transform',
+            scrollTrigger: {
+              trigger: '[data-gsap-section="footer"]',
+              start: 'top 92%',
+              once: true,
+            },
+          });
+
           // Refresh setelah font selesai dimuat
           if (document.fonts?.ready) {
             void document.fonts.ready.then(() => {
@@ -567,11 +609,11 @@ export default function MainPage() {
 
   return (
     <div ref={pageRef} className="min-h-screen bg-[#f8fafc] text-zinc-900 overflow-x-clip">
-      {/* Bilah Progres Scroll Halus di Bawah Navbar */}
+      {/* Bilah Progres Scroll Halus di Tepi Atas Viewport */}
       <div
         data-scroll-progress
         aria-hidden="true"
-        className="fixed top-16 left-0 right-0 h-[2px] bg-blue-600 origin-left scale-x-0 z-40 pointer-events-none will-change-transform"
+        className="fixed top-0 left-0 right-0 h-[2px] bg-blue-600 origin-left scale-x-0 z-[60] pointer-events-none will-change-transform"
       />
 
       {/* Kartu Ajakan Masuk Akun Tamu */}
@@ -648,30 +690,7 @@ export default function MainPage() {
 
       <ChangelogSection onLayoutChange={handleRefreshScrollTriggers} />
 
-      <footer className="py-10 border-t border-zinc-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 text-xs sm:text-sm text-zinc-500">
-              <span>© {new Date().getFullYear()} FreeBuild CV</span>
-              <Link to="/privacy" className="hover:text-zinc-900 transition-colors">
-                Kebijakan Privasi
-              </Link>
-              <Link to="/terms" className="hover:text-zinc-900 transition-colors">
-                Ketentuan Layanan
-              </Link>
-            </div>
-            <a
-              href="https://adlzil.vercel.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-full text-xs font-semibold transition-colors whitespace-nowrap"
-            >
-              <span>Hubungi Pengembang</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        </div>
-      </footer>
+      <FooterSection onScrollToSection={scrollToSection} />
     </div>
   );
 }

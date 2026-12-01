@@ -1,7 +1,12 @@
-import { supabase } from "./supabase";
+import { supabase, deleteImage } from "./supabase";
 import type { CVData, Experience, Education, Bootcamp, Award } from "../types";
 import type { CreativeManagementData } from "../types/creativeManagement";
-import type { PortfolioData } from "../types/portfolio";
+import {
+    normalizePortfolioDeckData,
+    type PortfolioData,
+    type PortfolioDeckData,
+} from "../types/portfolio";
+import { extractAllPortfolioImageUrls } from "./portfolioAssets";
 
 export interface SavedResume {
     id: string;
@@ -232,8 +237,8 @@ export async function saveResume(
 
         if (fetchErr) throw fetchErr;
         return { data: result, error: null };
-    } catch (err: any) {
-        return { data: null, error: err };
+    } catch (err: unknown) {
+        return { data: null, error: err instanceof Error ? err : new Error(String(err)) };
     }
 }
 
@@ -349,8 +354,8 @@ export async function getResumeById(
         };
 
         return { data: { ...resume, cv_data: cvData }, error: null };
-    } catch (err: any) {
-        return { data: null, error: err };
+    } catch (err: unknown) {
+        return { data: null, error: err instanceof Error ? err : new Error(String(err)) };
     }
 }
 
@@ -362,7 +367,21 @@ export async function deleteResume(id: string): Promise<{ error: Error | null }>
     } = await supabase.auth.getUser();
     if (!user) return { error: new Error("User not logged in.") };
 
-    // Delete photo from storage
+    // Cek apakah resume ini portfolio untuk membersihkan aset pada bucket portfolio-images
+    const { data: existing } = await supabase
+        .from("user_resumes")
+        .select("template_type, portfolio_data")
+        .eq("id", id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (existing?.template_type === "portfolio" && existing.portfolio_data) {
+        const normalized = normalizePortfolioDeckData(existing.portfolio_data);
+        const urls = extractAllPortfolioImageUrls(normalized);
+        await Promise.all(urls.map((url) => deleteImage(url)));
+    }
+
+    // Delete photo from profile-photos storage
     await deleteProfilePhoto(user.id, id);
 
     // Delete parent — cascade deletes all children
@@ -447,8 +466,8 @@ export async function saveCreativeManagementResume(
 
         if (fetchErr) throw fetchErr;
         return { data: result, error: null };
-    } catch (err: any) {
-        return { data: null, error: err };
+    } catch (err: unknown) {
+        return { data: null, error: err instanceof Error ? err : new Error(String(err)) };
     }
 }
 
@@ -482,8 +501,8 @@ export async function getCreativeManagementResumeById(
             },
             error: null,
         };
-    } catch (err: any) {
-        return { data: null, error: err };
+    } catch (err: unknown) {
+        return { data: null, error: err instanceof Error ? err : new Error(String(err)) };
     }
 }
 
@@ -497,10 +516,13 @@ async function uploadPortfolioImage(
 ): Promise<string> {
     if (!base64Data || !base64Data.startsWith("data:image")) return "";
 
-    const match = base64Data.match(/^data:image\/(\w+);base64,(.+)$/);
-    if (!match) return "";
+    const match = base64Data.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (!match) {
+        throw new Error("Format data gambar tidak valid untuk diunggah.");
+    }
 
-    const ext = match[1];
+    const rawMimeSub = match[1].toLowerCase();
+    const ext = rawMimeSub === "svg+xml" ? "svg" : rawMimeSub === "jpeg" ? "jpg" : rawMimeSub;
     const raw = match[2];
 
     const byteString = atob(raw);
@@ -509,18 +531,18 @@ async function uploadPortfolioImage(
         bytes[i] = byteString.charCodeAt(i);
     }
 
-    const filePath = `${userId}/${resumeId}/${imageKey}.${ext}`;
+    const filePath = `${userId}/${resumeId}/${imageKey}_${Date.now()}.${ext}`;
 
     const { error } = await supabase.storage
         .from("portfolio-images")
         .upload(filePath, bytes, {
-            contentType: `image/${ext}`,
-            upsert: true,
+            contentType: `image/${rawMimeSub}`,
+            upsert: false,
         });
 
     if (error) {
         console.error("Portfolio image upload error:", error);
-        return "";
+        throw new Error(`Gagal mengunggah gambar portofolio: ${error.message}`);
     }
 
     const { data: publicData } = supabase.storage
@@ -534,9 +556,9 @@ async function uploadPortfolioImage(
 
 export async function savePortfolioResume(
     resumeName: string,
-    portfolioData: PortfolioData,
+    portfolioData: PortfolioDeckData | PortfolioData,
     existingId?: string
-): Promise<{ data: SavedResume | null; error: Error | null }> {
+): Promise<{ data: (SavedResume & { portfolio_data: PortfolioDeckData }) | null; error: Error | null }> {
     const {
         data: { user },
     } = await supabase.auth.getUser();
@@ -545,10 +567,25 @@ export async function savePortfolioResume(
         return { data: null, error: new Error("User must be logged in to save.") };
 
     try {
+        const normalizedInput = normalizePortfolioDeckData(portfolioData, { markFormatChosen: true });
         let resumeId = existingId;
+        let previousUrls: string[] = [];
 
         // ── Parent row ──────────────────────────────────────
         if (existingId) {
+            const { data: prevRow } = await supabase
+                .from("user_resumes")
+                .select("portfolio_data")
+                .eq("id", existingId)
+                .eq("user_id", user.id)
+                .maybeSingle();
+
+            if (prevRow?.portfolio_data) {
+                previousUrls = extractAllPortfolioImageUrls(
+                    normalizePortfolioDeckData(prevRow.portfolio_data)
+                );
+            }
+
             const { error } = await supabase
                 .from("user_resumes")
                 .update({
@@ -574,27 +611,45 @@ export async function savePortfolioResume(
 
         if (!resumeId) throw new Error("Failed to get resume ID");
 
-        // ── Upload profile photo ────────────────────────────
-        let profilePhotoUrl = portfolioData.profilePhoto;
-        if (portfolioData.profilePhoto && portfolioData.profilePhoto.startsWith("data:image")) {
-            profilePhotoUrl = await uploadPortfolioImage(user.id, resumeId, "profile", portfolioData.profilePhoto);
+        // ── Upload cover profile photo if base64 ────────────
+        let profilePhotoUrl = normalizedInput.cover.profilePhoto;
+        if (profilePhotoUrl && profilePhotoUrl.startsWith("data:image")) {
+            profilePhotoUrl = await uploadPortfolioImage(
+                user.id,
+                resumeId,
+                "cover",
+                profilePhotoUrl
+            );
         }
 
-        // ── Upload project images ───────────────────────────
+        // ── Upload bento project images using stable IDs ────
         const processedProjects = await Promise.all(
-            portfolioData.projects.map(async (project, index) => {
-                let imageUrl = project.imageUrl || "";
-                if (imageUrl && imageUrl.startsWith("data:image")) {
-                    imageUrl = await uploadPortfolioImage(user.id, resumeId, `project_${index}`, imageUrl);
-                }
-                return { ...project, imageUrl };
+            normalizedInput.projects.map(async (project) => {
+                const uploadedImages = await Promise.all(
+                    project.images.map(async (img) => {
+                        let url = img.url || "";
+                        if (url.startsWith("data:image")) {
+                            url = await uploadPortfolioImage(
+                                user.id,
+                                resumeId,
+                                `proj_${project.id}_${img.id}`,
+                                url
+                            );
+                        }
+                        return { ...img, url };
+                    })
+                );
+                return { ...project, images: uploadedImages };
             })
         );
 
-        // ── Store entire portfolio data as JSON ──────────────
-        const dataToStore: PortfolioData = {
-            ...portfolioData,
-            profilePhoto: profilePhotoUrl,
+        const dataToStore: PortfolioDeckData = {
+            ...normalizedInput,
+            hasChosenFormat: true,
+            cover: {
+                ...normalizedInput.cover,
+                profilePhoto: profilePhotoUrl,
+            },
             projects: processedProjects,
         };
 
@@ -605,6 +660,13 @@ export async function savePortfolioResume(
             .eq("user_id", user.id);
         if (pdErr) throw pdErr;
 
+        // Bersihkan gambar lama di Storage hanya setelah simpan DB benar-benar sukses
+        const nextUrls = extractAllPortfolioImageUrls(dataToStore);
+        const obsoleteUrls = previousUrls.filter((oldUrl) => !nextUrls.includes(oldUrl));
+        if (obsoleteUrls.length > 0) {
+            await Promise.all(obsoleteUrls.map((url) => deleteImage(url)));
+        }
+
         // Return the parent resume row
         const { data: result, error: fetchErr } = await supabase
             .from("user_resumes")
@@ -613,9 +675,15 @@ export async function savePortfolioResume(
             .single();
 
         if (fetchErr) throw fetchErr;
-        return { data: result, error: null };
-    } catch (err: any) {
-        return { data: null, error: err };
+        return {
+            data: {
+                ...result,
+                portfolio_data: dataToStore,
+            },
+            error: null,
+        };
+    } catch (err: unknown) {
+        return { data: null, error: err instanceof Error ? err : new Error(String(err)) };
     }
 }
 
@@ -623,7 +691,7 @@ export async function savePortfolioResume(
 
 export async function getPortfolioResumeById(
     id: string
-): Promise<{ data: (SavedResume & { portfolio_data: PortfolioData }) | null; error: Error | null }> {
+): Promise<{ data: (SavedResume & { portfolio_data: PortfolioDeckData }) | null; error: Error | null }> {
     const {
         data: { user },
     } = await supabase.auth.getUser();
@@ -645,11 +713,13 @@ export async function getPortfolioResumeById(
         return {
             data: {
                 ...resume,
-                portfolio_data: resume.portfolio_data as PortfolioData,
+                portfolio_data: normalizePortfolioDeckData(resume.portfolio_data, {
+                    markFormatChosen: true,
+                }),
             },
             error: null,
         };
-    } catch (err: any) {
-        return { data: null, error: err };
+    } catch (err: unknown) {
+        return { data: null, error: err instanceof Error ? err : new Error(String(err)) };
     }
 }

@@ -25,6 +25,8 @@ interface QRImageEditorModalProps {
   shapeLabel?: string;
   recommendedSizeText?: string;
   maxChars?: number;
+  outputFormat?: 'webp' | 'jpeg';
+  maxSide?: number;
   onClose: () => void;
   onSave: (processedDataUrl: string) => void;
 }
@@ -44,6 +46,8 @@ export default function QRImageEditorModal({
   shapeLabel,
   recommendedSizeText,
   maxChars = 14000,
+  outputFormat,
+  maxSide,
   onClose,
   onSave,
 }: QRImageEditorModalProps) {
@@ -199,6 +203,8 @@ export default function QRImageEditorModal({
         offsetX: layout.clampedOffsetX,
         offsetY: layout.clampedOffsetY,
         maxChars,
+        outputFormat,
+        maxSide,
       });
       onSave(result);
     } catch (err) {
@@ -285,6 +291,7 @@ export default function QRImageEditorModal({
               <img
                 src={imageUrl}
                 alt="Pratinjau edit gambar"
+                crossOrigin={!imageUrl.startsWith('data:') ? 'anonymous' : undefined}
                 draggable={false}
                 onLoad={(e) => {
                   const el = e.currentTarget;

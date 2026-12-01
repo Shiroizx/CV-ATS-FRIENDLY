@@ -1,57 +1,143 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Home, FileText, Heart, ScrollText, HelpCircle, LogOut, User, LogIn, ChevronDown, Settings, ShieldAlert, Download, QrCode } from 'lucide-react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import {
+    ChevronDown,
+    Download,
+    FileText,
+    Heart,
+    HelpCircle,
+    Home,
+    LogIn,
+    LogOut,
+    Menu,
+    QrCode,
+    ScrollText,
+    Settings,
+    ShieldAlert,
+    User,
+    X,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import Swal from 'sweetalert2';
 import { useAuth } from '../contexts/AuthContext';
 import { getRemainingDownloads } from '../lib/downloadCredit';
 import { extractQRSubdomainFromHostname } from '../lib/qrHelpers';
-import Swal from 'sweetalert2';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const SCROLL_THRESHOLD_PX = 28;
 
 export default function Navbar() {
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [isProfileOpen, setIsProfileOpen] = useState(false);
     const location = useLocation();
     const navigate = useNavigate();
     const { user, isPartnerAccount, partnerMeta, signOut } = useAuth();
+    const [openPanel, setOpenPanel] = useState<{ kind: 'menu' | 'profile' | null; path: string }>({
+        kind: null,
+        path: location.pathname,
+    });
+    const [scrolledPastThreshold, setScrolledPastThreshold] = useState(false);
     const [creditInfo, setCreditInfo] = useState<{ count: number; max: number; remaining: number } | null>(null);
 
-    // Fetch credit info when dropdown opens
+    const isMenuOpen = openPanel.kind === 'menu' && openPanel.path === location.pathname;
+    const isProfileOpen = openPanel.kind === 'profile' && openPanel.path === location.pathname;
+
+    const setIsMenuOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+        setOpenPanel((prev) => {
+            const currentOpen = prev.kind === 'menu' && prev.path === location.pathname;
+            const target = typeof next === 'function' ? next(currentOpen) : next;
+            return { kind: target ? 'menu' : null, path: location.pathname };
+        });
+    };
+
+    const setIsProfileOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+        setOpenPanel((prev) => {
+            const currentOpen = prev.kind === 'profile' && prev.path === location.pathname;
+            const target = typeof next === 'function' ? next(currentOpen) : next;
+            return { kind: target ? 'profile' : null, path: location.pathname };
+        });
+    };
+
+    const isQRSubdomain =
+        typeof window !== 'undefined' &&
+        Boolean(extractQRSubdomainFromHostname(window.location.hostname));
+
+    const shouldHideNavbar =
+        location.pathname === '/login' ||
+        location.pathname === '/register' ||
+        location.pathname === '/partner-logout' ||
+        location.pathname.startsWith('/q/') ||
+        isQRSubdomain;
+
+    const isScrolled = !shouldHideNavbar && scrolledPastThreshold;
+
+    // Pantau posisi gulir via GSAP ScrollTrigger (tanpa window scroll listener) untuk morph full <-> pill
+    useEffect(() => {
+        if (shouldHideNavbar) {
+            return;
+        }
+
+        const rafId = window.requestAnimationFrame(() => {
+            setScrolledPastThreshold(window.scrollY > SCROLL_THRESHOLD_PX);
+        });
+
+        const trigger = ScrollTrigger.create({
+            trigger: document.documentElement,
+            start: `top -${SCROLL_THRESHOLD_PX}px`,
+            end: 'max',
+            onEnter: () => setScrolledPastThreshold(true),
+            onLeaveBack: () => setScrolledPastThreshold(false),
+        });
+
+        return () => {
+            window.cancelAnimationFrame(rafId);
+            trigger.kill();
+        };
+    }, [shouldHideNavbar, location.pathname]);
+
+    useEffect(() => {
+        if (!isMenuOpen && !isProfileOpen) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setOpenPanel({ kind: null, path: location.pathname });
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isMenuOpen, isProfileOpen, location.pathname]);
+
+    // Ambil informasi kredit download saat dropdown profil dibuka
     useEffect(() => {
         if (isProfileOpen && user) {
-            getRemainingDownloads(true).then(info => setCreditInfo(info));
+            getRemainingDownloads(true).then((info) => setCreditInfo(info));
         }
     }, [isProfileOpen, user]);
 
     const scrollToSection = (sectionId: string) => {
-        // Close mobile menu
         setIsMenuOpen(false);
 
-        // If not on home page, navigate to home first
+        const performScroll = () => {
+            const element = document.getElementById(sectionId);
+            if (!element) return;
+            const navbarOffset = 72;
+            const elementPosition = element.getBoundingClientRect().top + window.scrollY;
+            window.scrollTo({
+                top: Math.max(0, elementPosition - navbarOffset),
+                behavior: 'smooth',
+            });
+        };
+
         if (location.pathname !== '/') {
             navigate('/');
-            setTimeout(() => {
-                const element = document.getElementById(sectionId);
-                if (element) {
-                    const navbarHeight = 64;
-                    const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
-                    const offsetPosition = elementPosition - navbarHeight;
-                    window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-                }
-            }, 100);
+            setTimeout(performScroll, 120);
             return;
         }
 
-        // Scroll to section
-        const element = document.getElementById(sectionId);
-        if (element) {
-            const navbarHeight = 64;
-            const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
-            const offsetPosition = elementPosition - navbarHeight;
-            window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-        }
+        performScroll();
     };
 
-    const navLinks = [
+    const navLinks: { id: string; label: string; icon: LucideIcon }[] = [
         { id: 'hero', label: 'Home', icon: Home },
         { id: 'templates', label: 'Template', icon: FileText },
         { id: 'faq', label: 'FAQ', icon: HelpCircle },
@@ -62,6 +148,7 @@ export default function Navbar() {
     const routeLinks: { to: string; label: string; icon: LucideIcon }[] = [
         { to: '/qr-generator', label: 'QR Generator', icon: QrCode },
     ];
+
     const handleSignOut = async () => {
         setIsMenuOpen(false);
 
@@ -76,9 +163,9 @@ export default function Navbar() {
                 customClass: {
                     popup: 'rounded-2xl',
                     confirmButton: 'px-5 py-2.5 rounded-xl font-semibold bg-indigo-600 text-white hover:bg-indigo-700',
-                    cancelButton: 'px-5 py-2.5 rounded-xl font-semibold bg-zinc-200 text-zinc-800 hover:bg-zinc-300'
+                    cancelButton: 'px-5 py-2.5 rounded-xl font-semibold bg-zinc-200 text-zinc-800 hover:bg-zinc-300',
                 },
-                buttonsStyling: false
+                buttonsStyling: false,
             });
 
             if (partnerRes.isConfirmed) {
@@ -97,346 +184,418 @@ export default function Navbar() {
             customClass: {
                 popup: 'rounded-2xl',
                 confirmButton: 'px-6 py-2 rounded-xl font-semibold bg-red-600 text-white hover:bg-red-700',
-                cancelButton: 'px-6 py-2 rounded-xl font-semibold bg-zinc-200 text-zinc-800 hover:bg-zinc-300'
+                cancelButton: 'px-6 py-2 rounded-xl font-semibold bg-zinc-200 text-zinc-800 hover:bg-zinc-300',
             },
-            buttonsStyling: false
+            buttonsStyling: false,
         });
 
         if (result.isConfirmed) {
             const res = await signOut();
             if (res.blocked) return;
-            navigate("/");
+            navigate('/');
             Swal.fire({
                 icon: 'success',
                 title: 'Berhasil Keluar',
                 timer: 1500,
                 showConfirmButton: false,
-                customClass: { popup: 'rounded-2xl' }
+                customClass: { popup: 'rounded-2xl' },
             });
         }
     };
 
-    const isQRSubdomain =
-        typeof window !== 'undefined' &&
-        Boolean(extractQRSubdomainFromHostname(window.location.hostname));
-
-    if (
-        location.pathname === '/login' ||
-        location.pathname === '/register' ||
-        location.pathname === '/partner-logout' ||
-        location.pathname.startsWith('/q/') ||
-        isQRSubdomain
-    ) {
+    if (shouldHideNavbar) {
         return null;
     }
 
-    return (
-        <nav className="bg-white border-b border-zinc-200 sticky top-0 z-50 shadow-sm print:hidden">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex justify-between items-center h-16">
-                    {/* Logo/Brand */}
-                    <Link to="/" className="flex items-center gap-3 group">
-                        <img src="/favicon.png" alt="FreeBuild CV" className="w-9 h-9 object-contain" />
-                        <div className="hidden sm:block">
-                            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
-                                FreeBuild CV
-                            </h1>
-                            <p className="text-xs text-zinc-500 font-medium tracking-wide">ATS-Friendly Builder</p>
-                        </div>
-                    </Link>
+    const displayName = user?.user_metadata?.username || user?.email?.split('@')[0] || 'Akun';
 
-                    {/* Desktop Navigation */}
-                    <div className="hidden md:flex items-center gap-2">
-                        {navLinks.map((link) => {
-                            const Icon = link.icon;
-                            return (
+    return (
+        <header className="sticky top-0 z-50 h-16 w-full pointer-events-none print:hidden">
+            <div
+                className={`w-full flex flex-col items-center transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                    isScrolled ? 'pt-2.5 px-3 sm:px-6' : 'pt-0 px-0'
+                }`}
+            >
+                <nav
+                    aria-label="Navigasi utama"
+                    className={`pointer-events-auto relative w-full border backdrop-blur-xl transition-[max-width,height,border-radius,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                        isScrolled
+                            ? 'max-w-[64rem] h-[54px] rounded-[28px] bg-white/88 border-zinc-200/90 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.16)]'
+                            : 'max-w-[100%] h-16 rounded-[0px] border-x-transparent border-t-transparent border-b-zinc-200/80 bg-white/95 shadow-none'
+                    }`}
+                >
+                    <div
+                        className={`h-full w-full mx-auto flex items-center justify-between gap-3 transition-[padding,max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                            isScrolled
+                                ? 'max-w-[64rem] px-3.5 sm:px-5'
+                                : 'max-w-[80rem] px-4 sm:px-6 lg:px-8'
+                        }`}
+                    >
+                        {/* Brand Mark */}
+                        <Link
+                            to="/"
+                            className="flex items-center gap-2.5 shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-full pr-1"
+                        >
+                            <img
+                                src="/favicon.png"
+                                alt="FreeBuild CV"
+                                className={`object-contain shrink-0 transition-[width,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                    isScrolled ? 'w-7 h-7' : 'w-8 h-8 sm:w-9 sm:h-9'
+                                }`}
+                            />
+                            <div className="flex flex-col leading-none">
+                                <span
+                                    className={`font-home-display font-bold tracking-tight text-zinc-950 transition-[font-size] duration-200 whitespace-nowrap ${
+                                        isScrolled ? 'text-base' : 'text-lg sm:text-[19px]'
+                                    }`}
+                                >
+                                    FreeBuild CV
+                                </span>
+                                <span
+                                    className={`hidden sm:block text-[11px] font-medium text-zinc-500 tracking-wide whitespace-nowrap overflow-hidden transition-all duration-200 ${
+                                        isScrolled ? 'max-h-0 opacity-0 mt-0' : 'max-h-4 opacity-100 mt-0.5'
+                                    }`}
+                                >
+                                    ATS-Friendly Builder
+                                </span>
+                            </div>
+                        </Link>
+
+                        {/* Desktop Links */}
+                        <div className="hidden md:flex items-center gap-0.5 lg:gap-1 min-w-0">
+                            {navLinks.map((link) => (
                                 <button
                                     key={link.id}
+                                    type="button"
                                     onClick={() => scrollToSection(link.id)}
-                                    className="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition-all text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                                    className="px-2.5 lg:px-3 py-1.5 rounded-full text-[13.5px] font-medium text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100/80 transition-colors duration-200 whitespace-nowrap cursor-pointer"
                                 >
-                                    <Icon className="w-4 h-4" />
-                                    <span className="text-sm">{link.label}</span>
+                                    {link.label}
                                 </button>
-                            );
-                        })}
-                        {routeLinks.map((link) => {
-                            const Icon = link.icon;
-                            return (
-                                <Link
-                                    key={link.to}
-                                    to={link.to}
-                                    className="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition-all text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
-                                >
-                                    <Icon className="w-4 h-4" />
-                                    <span className="text-sm">{link.label}</span>
-                                </Link>
-                            );
-                        })}
-                        <div className="h-5 w-px bg-zinc-200 mx-2 hidden lg:block"></div>
-                        {user ? (
-                            <div className="relative ml-2">
-                                <button
-                                    onClick={() => setIsProfileOpen(!isProfileOpen)}
-                                    className="flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50 rounded-lg transition-colors border border-transparent hover:border-zinc-200"
-                                >
-                                    <div className="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center">
-                                        <User className="w-4 h-4 text-zinc-700" />
-                                    </div>
-                                    <span className="max-w-[120px] truncate hidden lg:block font-medium">
-                                        {user.user_metadata?.username || user.email?.split('@')[0]}
-                                    </span>
-                                    <ChevronDown className={`w-4 h-4 text-zinc-500 transition-transform ${isProfileOpen ? 'rotate-180' : ''}`} />
-                                </button>
+                            ))}
 
-                                {isProfileOpen && (
-                                    <>
-                                        <div
-                                            className="fixed inset-0 z-40"
-                                            onClick={() => setIsProfileOpen(false)}
-                                        ></div>
-                                        <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-xl border border-zinc-200 overflow-hidden z-50 animate-fadeIn">
-                                            <div className="px-4 py-3 border-b border-zinc-100 bg-zinc-50/50">
-                                                <p className="text-sm font-medium text-zinc-900 truncate">
-                                                    @{user.user_metadata?.username || 'user'}
-                                                </p>
-                                                <p className="text-xs text-zinc-500 truncate mt-0.5">
-                                                    {user.email}
-                                                </p>
-                                            </div>
+                            {routeLinks.map((link) => {
+                                const isActive = location.pathname === link.to;
+                                return (
+                                    <Link
+                                        key={link.to}
+                                        to={link.to}
+                                        className={`px-2.5 lg:px-3 py-1.5 rounded-full text-[13.5px] font-medium transition-colors duration-200 whitespace-nowrap ${
+                                            isActive
+                                                ? 'bg-blue-50 text-blue-700 font-semibold'
+                                                : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100/80'
+                                        }`}
+                                    >
+                                        {link.label}
+                                    </Link>
+                                );
+                            })}
+                        </div>
 
-                                            {/* Download Credit Progress Bar */}
-                                            {creditInfo && (
-                                                <div
-                                                    className="px-4 py-3 border-b border-zinc-100 cursor-pointer hover:bg-zinc-50 transition-colors"
-                                                    onClick={() => { setIsProfileOpen(false); navigate('/download-history'); }}
-                                                >
-                                                    <div className="flex items-center justify-between mb-1.5">
-                                                        <span className="text-xs font-medium text-zinc-600 flex items-center gap-1.5">
-                                                            <Download className="w-3.5 h-3.5" />
-                                                            Kredit Download
-                                                        </span>
-                                                        <span className="text-xs font-bold text-zinc-900">
-                                                            {creditInfo.count}/{creditInfo.max}
-                                                        </span>
-                                                    </div>
-                                                    <div className="w-full bg-zinc-200 rounded-full h-1.5 overflow-hidden">
-                                                        <div
-                                                            className={`h-full rounded-full transition-all duration-500 ${creditInfo.remaining === 0
-                                                                    ? 'bg-red-500'
-                                                                    : creditInfo.remaining <= 2
-                                                                        ? 'bg-amber-500'
-                                                                        : 'bg-zinc-900'
-                                                                }`}
-                                                            style={{ width: `${(creditInfo.count / creditInfo.max) * 100}%` }}
-                                                        />
-                                                    </div>
-                                                    <p className="text-[10px] text-zinc-500 mt-1.5">Sisa {creditInfo.remaining} download · Lihat riwayat →</p>
+                        {/* Desktop Auth / Profile */}
+                        <div className="hidden md:flex items-center gap-2 shrink-0">
+                            {user ? (
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        aria-expanded={isProfileOpen}
+                                        aria-haspopup="menu"
+                                        onClick={() => setIsProfileOpen((prev) => !prev)}
+                                        className={`flex items-center gap-2 rounded-full border transition-colors duration-200 cursor-pointer ${
+                                            isProfileOpen
+                                                ? 'bg-zinc-100 border-zinc-300 text-zinc-950'
+                                                : 'bg-white/80 hover:bg-zinc-100/80 border-zinc-200/80 text-zinc-700'
+                                        } ${isScrolled ? 'pl-1.5 pr-2.5 py-1' : 'pl-2 pr-3 py-1.5'}`}
+                                    >
+                                        <span className="w-7 h-7 rounded-full bg-zinc-100 border border-zinc-200/80 flex items-center justify-center shrink-0">
+                                            <User className="w-3.5 h-3.5 text-zinc-700" />
+                                        </span>
+                                        <span className="max-w-[112px] truncate hidden lg:block text-[13px] font-semibold text-zinc-800">
+                                            {displayName}
+                                        </span>
+                                        <ChevronDown
+                                            className={`w-3.5 h-3.5 text-zinc-500 transition-transform duration-200 ${
+                                                isProfileOpen ? 'rotate-180' : ''
+                                            }`}
+                                        />
+                                    </button>
+
+                                    {isProfileOpen && (
+                                        <>
+                                            <div
+                                                className="fixed inset-0 z-40"
+                                                onClick={() => setIsProfileOpen(false)}
+                                            />
+                                            <div
+                                                role="menu"
+                                                className="absolute right-0 mt-2.5 w-64 origin-top-right bg-white rounded-2xl shadow-[0_20px_48px_-14px_rgba(15,23,42,0.2)] border border-zinc-200/90 overflow-hidden z-50 animate-fadeIn"
+                                            >
+                                                <div className="px-4 py-3 border-b border-zinc-100 bg-zinc-50/70">
+                                                    <p className="text-sm font-semibold text-zinc-900 truncate">
+                                                        @{user.user_metadata?.username || 'user'}
+                                                    </p>
+                                                    <p className="text-xs text-zinc-500 truncate mt-0.5">
+                                                        {user.email}
+                                                    </p>
                                                 </div>
-                                            )}
 
-                                            <div className="p-1.5">
-                                                {user.user_metadata?.is_admin && (
-                                                    <button
+                                                {creditInfo && (
+                                                    <div
+                                                        className="px-4 py-3 border-b border-zinc-100 cursor-pointer hover:bg-zinc-50 transition-colors"
                                                         onClick={() => {
                                                             setIsProfileOpen(false);
-                                                            navigate('/admin');
+                                                            navigate('/download-history');
                                                         }}
-                                                        className="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md transition-colors"
                                                     >
-                                                        <ShieldAlert className="w-4 h-4 text-red-500" />
-                                                        <span className="font-medium">Admin Dashboard</span>
-                                                    </button>
+                                                        <div className="flex items-center justify-between mb-1.5">
+                                                            <span className="text-xs font-medium text-zinc-600 flex items-center gap-1.5">
+                                                                <Download className="w-3.5 h-3.5" />
+                                                                Kredit Download
+                                                            </span>
+                                                            <span className="font-home-mono text-xs font-semibold text-zinc-900">
+                                                                {creditInfo.count}/{creditInfo.max}
+                                                            </span>
+                                                        </div>
+                                                        <div className="w-full bg-zinc-200 rounded-full h-1.5 overflow-hidden">
+                                                            <div
+                                                                className={`h-full rounded-full transition-all duration-300 ${
+                                                                    creditInfo.remaining === 0
+                                                                        ? 'bg-red-500'
+                                                                        : creditInfo.remaining <= 2
+                                                                            ? 'bg-amber-500'
+                                                                            : 'bg-blue-600'
+                                                                }`}
+                                                                style={{ width: `${(creditInfo.count / creditInfo.max) * 100}%` }}
+                                                            />
+                                                        </div>
+                                                        <p className="text-[11px] text-zinc-500 mt-1.5">
+                                                            Sisa {creditInfo.remaining} download · Lihat riwayat
+                                                        </p>
+                                                    </div>
                                                 )}
-                                                <button
-                                                    onClick={() => {
-                                                        setIsProfileOpen(false);
-                                                        navigate('/my-resumes');
-                                                    }}
-                                                    className="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 rounded-md transition-colors"
-                                                >
-                                                    <FileText className="w-4 h-4" />
-                                                    <span className="font-medium">Riwayat CV</span>
-                                                </button>
-                                                <button
-                                                    onClick={() => {
-                                                        setIsProfileOpen(false);
-                                                        navigate('/my-qr-codes');
-                                                    }}
-                                                    className="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 rounded-md transition-colors"
-                                                >
-                                                    <QrCode className="w-4 h-4" />
-                                                    <span className="font-medium">Riwayat QR Code</span>
-                                                </button>
-                                                <button
-                                                    onClick={() => {
-                                                        setIsProfileOpen(false);
-                                                        navigate('/settings');
-                                                    }}
-                                                    className="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 rounded-md transition-colors"
-                                                >
-                                                    <Settings className="w-4 h-4" />
-                                                    <span>Pengaturan Akun</span>
-                                                </button>
-                                            </div>
 
-                                            <div className="p-1.5 border-t border-zinc-100">
-                                                <button
-                                                    onClick={() => {
-                                                        setIsProfileOpen(false);
-                                                        handleSignOut();
-                                                    }}
-                                                    className="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                                                >
-                                                    <LogOut className="w-4 h-4" />
-                                                    <span className="font-medium">Keluar</span>
-                                                </button>
+                                                <div className="p-1.5 space-y-0.5">
+                                                    {user.user_metadata?.is_admin && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setIsProfileOpen(false);
+                                                                navigate('/admin');
+                                                            }}
+                                                            className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+                                                        >
+                                                            <ShieldAlert className="w-4 h-4 text-red-500" />
+                                                            <span className="font-medium">Admin Dashboard</span>
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setIsProfileOpen(false);
+                                                            navigate('/my-resumes');
+                                                        }}
+                                                        className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 rounded-xl transition-colors cursor-pointer"
+                                                    >
+                                                        <FileText className="w-4 h-4 text-zinc-500" />
+                                                        <span className="font-medium">Riwayat CV</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setIsProfileOpen(false);
+                                                            navigate('/my-qr-codes');
+                                                        }}
+                                                        className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 rounded-xl transition-colors cursor-pointer"
+                                                    >
+                                                        <QrCode className="w-4 h-4 text-zinc-500" />
+                                                        <span className="font-medium">Riwayat QR Code</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setIsProfileOpen(false);
+                                                            navigate('/settings');
+                                                        }}
+                                                        className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 rounded-xl transition-colors cursor-pointer"
+                                                    >
+                                                        <Settings className="w-4 h-4 text-zinc-500" />
+                                                        <span className="font-medium">Pengaturan Akun</span>
+                                                    </button>
+                                                </div>
+
+                                                <div className="p-1.5 border-t border-zinc-100">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setIsProfileOpen(false);
+                                                            handleSignOut();
+                                                        }}
+                                                        className="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+                                                    >
+                                                        <LogOut className="w-4 h-4" />
+                                                        <span className="font-medium">Keluar</span>
+                                                    </button>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-3 ml-2">
-                                <Link
-                                    to="/login"
-                                    className="px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 rounded-xl transition-colors"
-                                >
-                                    Masuk
-                                </Link>
-                                <Link
-                                    to="/register"
-                                    className="px-4 py-2 text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 active:scale-95 rounded-xl transition-all shadow-sm"
-                                >
-                                    Daftar
-                                </Link>
-                            </div>
-                        )}
+                                        </>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-1.5">
+                                    <Link
+                                        to="/login"
+                                        className="px-3.5 py-1.5 text-[13.5px] font-medium text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100/80 rounded-full transition-colors duration-200 whitespace-nowrap"
+                                    >
+                                        Masuk
+                                    </Link>
+                                    <Link
+                                        to="/register"
+                                        className="px-4 py-1.5 text-[13.5px] font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.98] rounded-full transition-all duration-200 shadow-2xs whitespace-nowrap"
+                                    >
+                                        Daftar
+                                    </Link>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Mobile Menu Toggle */}
+                        <button
+                            type="button"
+                            onClick={() => setIsMenuOpen((prev) => !prev)}
+                            className="md:hidden p-2 rounded-full text-zinc-800 hover:bg-zinc-100/90 transition-colors cursor-pointer"
+                            aria-label={isMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+                            aria-expanded={isMenuOpen}
+                        >
+                            {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                        </button>
                     </div>
+                </nav>
 
-                    {/* Mobile Menu Button */}
-                    <button
-                        onClick={() => setIsMenuOpen(!isMenuOpen)}
-                        className="md:hidden p-2 rounded-lg hover:bg-zinc-100 transition-colors"
-                        aria-label="Toggle menu"
-                    >
-                        {isMenuOpen ? (
-                            <X className="w-6 h-6 text-zinc-900" />
-                        ) : (
-                            <Menu className="w-6 h-6 text-zinc-900" />
-                        )}
-                    </button>
-                </div>
-
-                {/* Mobile Navigation */}
+                {/* Mobile Drawer Panel */}
                 {isMenuOpen && (
-                    <div className="md:hidden py-4 border-t border-zinc-200 animate-fadeIn">
-                        <div className="flex flex-col gap-1">
+                    <div
+                        className={`md:hidden pointer-events-auto w-full border border-zinc-200/90 bg-white/95 backdrop-blur-xl shadow-[0_20px_48px_-14px_rgba(15,23,42,0.18)] overflow-hidden animate-fadeIn ${
+                            isScrolled
+                                ? 'mt-2 max-w-[64rem] rounded-2xl'
+                                : 'max-w-[100%] border-x-0 border-t-0 rounded-b-2xl'
+                        }`}
+                    >
+                        <div className="p-3 sm:p-4 flex flex-col gap-1 max-h-[calc(100vh-5.5rem)] overflow-y-auto">
                             {navLinks.map((link) => {
                                 const Icon = link.icon;
                                 return (
                                     <button
                                         key={link.id}
+                                        type="button"
                                         onClick={() => scrollToSection(link.id)}
-                                        className="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 text-left w-full"
+                                        className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 transition-colors text-left w-full cursor-pointer"
                                     >
-                                        <Icon className="w-5 h-5" />
+                                        <Icon className="w-4 h-4 text-zinc-500 shrink-0" />
                                         <span>{link.label}</span>
                                     </button>
                                 );
                             })}
+
                             {routeLinks.map((link) => {
                                 const Icon = link.icon;
+                                const isActive = location.pathname === link.to;
                                 return (
                                     <Link
                                         key={link.to}
                                         to={link.to}
                                         onClick={() => setIsMenuOpen(false)}
-                                        className="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 text-left w-full"
+                                        className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left w-full ${
+                                            isActive
+                                                ? 'bg-blue-50 text-blue-700 font-semibold'
+                                                : 'text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950'
+                                        }`}
                                     >
-                                        <Icon className="w-5 h-5" />
+                                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-600' : 'text-zinc-500'}`} />
                                         <span>{link.label}</span>
                                     </Link>
                                 );
                             })}
 
-                            <hr className="my-2 border-zinc-100 mx-4" />
+                            <hr className="my-2 border-zinc-100" />
 
                             {user ? (
                                 <>
-                                    <div className="px-4 py-3 flex flex-col gap-1 bg-zinc-50 rounded-xl mx-4 border border-zinc-200">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded-full bg-white border border-zinc-200 flex items-center justify-center flex-shrink-0">
-                                                <User className="w-5 h-5 text-zinc-700" />
-                                            </div>
-                                            <div className="flex flex-col overflow-hidden">
-                                                <span className="text-sm font-bold text-zinc-900 truncate">
-                                                    @{user.user_metadata?.username || user.email?.split('@')[0]}
-                                                </span>
-                                                <span className="text-xs text-zinc-500 truncate">{user.email}</span>
-                                            </div>
+                                    <div className="px-3.5 py-3 flex items-center gap-3 bg-zinc-50/90 rounded-xl border border-zinc-200/80">
+                                        <div className="w-9 h-9 rounded-full bg-white border border-zinc-200 flex items-center justify-center shrink-0">
+                                            <User className="w-4 h-4 text-zinc-700" />
+                                        </div>
+                                        <div className="flex flex-col min-w-0">
+                                            <span className="text-sm font-semibold text-zinc-900 truncate">
+                                                @{user.user_metadata?.username || user.email?.split('@')[0]}
+                                            </span>
+                                            <span className="text-xs text-zinc-500 truncate">{user.email}</span>
                                         </div>
                                     </div>
 
-                                    <div className="flex flex-col gap-1 mt-2 px-2">
+                                    <div className="flex flex-col gap-1 mt-1.5">
                                         {user.user_metadata?.is_admin && (
                                             <button
+                                                type="button"
                                                 onClick={() => {
                                                     setIsMenuOpen(false);
                                                     navigate('/admin');
                                                 }}
-                                                className="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all text-red-600 hover:bg-red-50 text-left w-full"
+                                                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 text-left w-full cursor-pointer"
                                             >
-                                                <ShieldAlert className="w-5 h-5 text-red-500" />
+                                                <ShieldAlert className="w-4 h-4 text-red-500" />
                                                 <span>Admin Dashboard</span>
                                             </button>
                                         )}
                                         <button
+                                            type="button"
                                             onClick={() => {
                                                 setIsMenuOpen(false);
                                                 navigate('/my-resumes');
                                             }}
-                                            className="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 text-left w-full"
+                                            className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 text-left w-full cursor-pointer"
                                         >
-                                            <FileText className="w-5 h-5" />
+                                            <FileText className="w-4 h-4 text-zinc-500" />
                                             <span>Riwayat CV</span>
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={() => {
                                                 setIsMenuOpen(false);
                                                 navigate('/my-qr-codes');
                                             }}
-                                            className="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 text-left w-full"
+                                            className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 text-left w-full cursor-pointer"
                                         >
-                                            <QrCode className="w-5 h-5" />
+                                            <QrCode className="w-4 h-4 text-zinc-500" />
                                             <span>Riwayat QR Code</span>
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={() => {
                                                 setIsMenuOpen(false);
                                                 navigate('/settings');
                                             }}
-                                            className="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 text-left w-full"
+                                            className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 text-left w-full cursor-pointer"
                                         >
-                                            <Settings className="w-5 h-5" />
+                                            <Settings className="w-4 h-4 text-zinc-500" />
                                             <span>Pengaturan Akun</span>
                                         </button>
-                                        <hr className="my-2 border-zinc-100 mx-2" />
+                                        <hr className="my-1.5 border-zinc-100" />
                                         <button
+                                            type="button"
                                             onClick={handleSignOut}
-                                            className="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all text-red-600 hover:bg-red-50 text-left w-full"
+                                            className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 text-left w-full cursor-pointer"
                                         >
-                                            <LogOut className="w-5 h-5" />
+                                            <LogOut className="w-4 h-4" />
                                             <span>Keluar</span>
                                         </button>
                                     </div>
                                 </>
                             ) : (
-                                <div className="grid grid-cols-2 gap-3 mt-4 px-4">
+                                <div className="grid grid-cols-2 gap-2.5 pt-1">
                                     <Link
                                         to="/login"
                                         onClick={() => setIsMenuOpen(false)}
-                                        className="flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-zinc-900 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded-xl transition-colors"
+                                        className="flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-zinc-800 bg-zinc-100/80 hover:bg-zinc-200/80 rounded-xl transition-colors"
                                     >
                                         <LogIn className="w-4 h-4" />
                                         <span>Masuk</span>
@@ -444,7 +603,7 @@ export default function Navbar() {
                                     <Link
                                         to="/register"
                                         onClick={() => setIsMenuOpen(false)}
-                                        className="flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl transition-colors shadow-sm"
+                                        className="flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-2xs"
                                     >
                                         Daftar
                                     </Link>
@@ -454,6 +613,6 @@ export default function Navbar() {
                     </div>
                 )}
             </div>
-        </nav>
+        </header>
     );
 }

@@ -190,6 +190,45 @@ export async function checkAndRecordUserDownload(
     return { allowed: true, count: currentCount + cost, max: limits.user };
 }
 
+/**
+ * Memeriksa sisa kuota unduhan tanpa mengurangi kredit (aman sebelum proses ekspor dimulai).
+ */
+export async function precheckDownloadQuota(
+    isLoggedIn: boolean,
+    creditCost = 1
+): Promise<{
+    allowed: boolean;
+    count: number;
+    max: number;
+}> {
+    const info = await getRemainingDownloads(isLoggedIn);
+    const cost = Math.max(1, Math.floor(creditCost));
+    return {
+        allowed: info.count + cost <= info.max,
+        count: info.count,
+        max: info.max,
+    };
+}
+
+/**
+ * Mencatat penggunaan kredit unduhan setelah file PDF/PPTX berhasil dibuat tanpa error.
+ */
+export async function recordCompletedDownload(
+    isLoggedIn: boolean,
+    templateType: string,
+    resumeName: string,
+    creditCost = 1
+): Promise<{
+    allowed: boolean;
+    count: number;
+    max: number;
+}> {
+    if (isLoggedIn) {
+        return checkAndRecordUserDownload(templateType, resumeName, creditCost);
+    }
+    return checkAndRecordGuestDownload();
+}
+
 export interface DownloadCreditInfo {
     remaining: number;
     max: number;

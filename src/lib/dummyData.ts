@@ -1,6 +1,6 @@
 import type { CVData } from "../types";
 import type { CreativeManagementData } from "../types/creativeManagement";
-import type { PortfolioData } from "../types/portfolio";
+import type { PortfolioData, PortfolioDeckData } from "../types/portfolio";
 
 export const dummyCVData: CVData = {
     profilePhoto: "",
@@ -150,4 +150,115 @@ export const dummyPortfolioData: PortfolioData = {
         }
     ],
     themeColor: "#4f46e5"
+};
+
+export const dummyPortfolioDeckData: PortfolioDeckData = {
+    schemaVersion: 2,
+    hasChosenFormat: true,
+    pageConfig: {
+        orientation: "landscape",
+        size: "a4",
+        styleId: "swiss_editorial",
+        accentColor: "#2563EB",
+        palette: {
+            primary: "#2563EB",
+            secondary: "#475569",
+            surface: "#FFFFFF",
+            cardSurface: "#F8FAFC",
+            text: "#0F172A",
+        },
+        typography: {
+            primaryFont: "plus_jakarta_sans",
+            secondaryFont: "inter",
+            metaFont: "jetbrains_mono",
+        },
+        showPageNumbers: true,
+        showFooterBrand: true,
+    },
+    cover: {
+        profilePhoto: "https://i.pravatar.cc/300?img=5",
+        fullName: "Nadia Kusuma",
+        portfolioTitle: "Selected Works 2024 - 2026",
+        roleTitle: "Product Designer & Frontend Engineer",
+        summary: "Merancang antarmuka web dan aplikasi operasional untuk bisnis retail, SaaS, serta sistem desain internal yang cepat dipelajari dan mudah dipelihara.",
+        email: "nadia.kusuma@example.id",
+        phone: "+62 821-3344-5566",
+        location: "Bandung, Indonesia",
+        website: "nadiakusuma.id",
+        linkedin: "linkedin.com/in/nadiakusuma",
+        github: "github.com/nadiakusuma",
+        skills: ["Product Design", "Figma Systems", "React", "TypeScript", "Tailwind CSS", "Usability Testing"],
+        education: [
+            {
+                id: "edu_1",
+                institution: "Institut Teknologi Bandung",
+                degree: "S1 Desain Produk",
+                year: "2017 - 2021",
+            },
+        ],
+    },
+    projects: [
+        {
+            id: "demo_proj_1",
+            projectType: "UI/UX Design",
+            title: "Kasir & Inventori WarungKini",
+            description: "Merombak alur transaksi kasir dan stok harian bagi 420+ pelaku usaha ritel agar proses pencatatan nota turun dari 45 detik menjadi 14 detik.",
+            dateMode: "range",
+            startDate: "2026-02",
+            endDate: "2026-08",
+            isOngoing: false,
+            tools: "Figma, React Native, Supabase",
+            projectUrl: "https://warungkini.example.id",
+            repositoryUrl: "",
+            images: [
+                {
+                    id: "dimg_1",
+                    url: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=900&q=80",
+                    caption: "Ringkasan penjualan harian",
+                },
+                {
+                    id: "dimg_2",
+                    url: "https://images.unsplash.com/photo-1512428559087-560fa5ceab42?w=900&q=80",
+                    caption: "Alur kasir sentuh cepat",
+                },
+                {
+                    id: "dimg_3",
+                    url: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=900&q=80",
+                    caption: "Laporan margin stok",
+                },
+            ],
+        },
+        {
+            id: "demo_proj_2",
+            projectType: "Web / App",
+            title: "Portal Analitik Logistik Nusantara",
+            description: "Membangun dashboard pemantauan pengiriman antarkota dengan filter status real-time dan ekspor rekap mingguan untuk tim operasional.",
+            dateMode: "range",
+            startDate: "2025-07",
+            endDate: "2026-01",
+            isOngoing: false,
+            tools: "React, TypeScript, Tailwind CSS",
+            projectUrl: "https://logistik.example.id",
+            repositoryUrl: "https://github.com/nadiakusuma/logistik-portal",
+            images: [
+                {
+                    id: "dimg_4",
+                    url: "https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=900&q=80",
+                    caption: "Peta distribusi armada",
+                },
+                {
+                    id: "dimg_5",
+                    url: "https://images.unsplash.com/photo-1553877522-43269d4ea984?w=900&q=80",
+                    caption: "Tinjauan metrik pengiriman",
+                },
+            ],
+        },
+    ],
+    closing: {
+        headline: "Mari Berdiskusi Tentang Proyek Anda",
+        message: "Saya terbuka untuk posisi Product Designer / Frontend Engineer maupun konsultasi desain sistem aplikasi web.",
+        ctaLabel: "Kirim Email Sekarang",
+        ctaUrl: "mailto:nadia.kusuma@example.id",
+        repeatContacts: true,
+    },
 };
