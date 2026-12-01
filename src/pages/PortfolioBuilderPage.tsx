@@ -18,7 +18,8 @@ import {
 import Swal from "sweetalert2";
 import { useAuth } from "../contexts/AuthContext";
 import { dummyPortfolioDeckData } from "../lib/dummyData";
-import { precheckDownloadQuota, recordCompletedDownload } from "../lib/downloadCredit";
+import { buildPortfolioDownloadHash } from "../lib/downloadHash";
+import { authorizeBuilderDownload, finalizeBuilderDownload } from "../lib/downloadAlerts";
 import { prepareCropSourceUrl } from "../lib/portfolioAssets";
 import {
     buildDeckSlideBlueprints,
@@ -356,40 +357,13 @@ export default function PortfolioBuilderPage() {
         if (exportingFormat) return;
 
         const isLoggedIn = Boolean(user);
-        const precheck = await precheckDownloadQuota(isLoggedIn, 1);
-
-        if (!precheck.allowed) {
-            if (isLoggedIn) {
-                Swal.fire({
-                    icon: "error",
-                    title: "Batas Download Tercapai",
-                    html: `Anda sudah menggunakan <strong>${precheck.count}/${precheck.max}</strong> kredit download.`,
-                    confirmButtonText: "Mengerti",
-                    customClass: {
-                        popup: "rounded-2xl",
-                        confirmButton: "px-6 py-2 rounded-xl font-semibold bg-red-600 text-white",
-                    },
-                    buttonsStyling: false,
-                });
-            } else {
-                const res = await Swal.fire({
-                    icon: "warning",
-                    title: "Kredit Download Tamu Habis",
-                    html: `Anda sudah menggunakan <strong>${precheck.count}/${precheck.max}</strong> unduhan gratis. Masuk untuk mendapatkan kredit ekstra.`,
-                    confirmButtonText: "Login Sekarang",
-                    showCancelButton: true,
-                    cancelButtonText: "Nanti Saja",
-                    customClass: {
-                        popup: "rounded-2xl",
-                        confirmButton: "px-5 py-2 rounded-xl font-semibold bg-blue-600 text-white",
-                        cancelButton: "px-5 py-2 rounded-xl font-semibold bg-zinc-200 text-zinc-800",
-                    },
-                    buttonsStyling: false,
-                });
-                if (res.isConfirmed) navigate("/login");
-            }
-            return;
-        }
+        const contentHash = buildPortfolioDownloadHash(deck);
+        const authCheck = await authorizeBuilderDownload({
+            isLoggedIn,
+            contentHash,
+            onNavigateLogin: () => navigate("/login"),
+        });
+        if (!authCheck.allowed) return;
 
         setExportingFormat(format);
         try {
@@ -406,8 +380,14 @@ export default function PortfolioBuilderPage() {
                 await exportPortfolioDeckToPptx(deck, `${base}_Portfolio.pptx`);
             }
 
-            // Catat kredit HANYA setelah proses ekspor PDF/PPTX benar-benar selesai tanpa error
-            await recordCompletedDownload(isLoggedIn, "portfolio", labelName, 1);
+            // Catat kredit & content hash HANYA setelah ekspor PDF/PPTX selesai tanpa error
+            await finalizeBuilderDownload({
+                isLoggedIn,
+                templateType: "portfolio",
+                labelName,
+                contentHash,
+                formatLabel: `Portfolio ${format.toUpperCase()}`,
+            });
         } catch (err) {
             console.error(`Gagal mengekspor ${format.toUpperCase()}:`, err);
             Swal.fire({

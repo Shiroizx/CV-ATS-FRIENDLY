@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Calendar, Zap, Bug, Sparkles } from 'lucide-react';
 
 export default function ChangelogPage() {
@@ -174,9 +175,14 @@ export default function ChangelogPage() {
                 <div className="mt-12 text-center">
                     <p className="text-gray-600">
                         Punya saran atau menemukan bug? Hubungi kami di{' '}
-                        <a href="mailto:support@freebuildcv.com" className="text-blue-600 hover:underline font-medium">
-                            support@freebuildcv.com
-                        </a>
+                        <a href="mailto:support@freebuildcv.tech" className="text-blue-600 hover:underline font-medium">
+                            support@freebuildcv.tech
+                        </a>{' '}
+                        atau melalui halaman{' '}
+                        <Link to="/contact" className="text-blue-600 hover:underline font-medium">
+                            Kontak
+                        </Link>
+                        .
                     </p>
                 </div>
             </div>

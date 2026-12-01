@@ -1,4 +1,5 @@
 import { supabase, deleteImage } from './supabase';
+import { runBulkDelete, type BulkDeleteResult } from './bulkDelete';
 import {
   PUBLIC_QR_DOMAIN,
   generateShortCode,
@@ -314,6 +315,15 @@ export async function deleteQRCode(
   } catch (err) {
     return { error: formatSupabaseError(err) };
   }
+}
+
+/**
+ * Menghapus beberapa QR Code sekaligus beserta gambar Storage & sinkronisasi webhook partner.
+ */
+export async function deleteQRCodesBulk(
+  items: SavedQRCode[]
+): Promise<BulkDeleteResult> {
+  return runBulkDelete(items, (qr) => qr.id, (qr) => deleteQRCode(qr.id, qr));
 }
 
 export interface PublicQRResult {
@@ -864,15 +874,33 @@ export async function verifyPartnerLogoutToken(
 }
 
 /**
- * Memeriksa dan memotong kredit unduhan akun untuk unduhan QR Code atau aktivasi domain kustom.
+ * Memeriksa dan memotong kredit unduhan akun untuk unduhan QR Code atau aktivasi domain kustom,
+ * dengan dukungan deduplikasi content hash harian.
  */
 export async function consumeQRDownloadCredit(
   label: string,
-  creditCost = 1
-): Promise<{ allowed: boolean; credit: DownloadCreditInfo }> {
-  const res = await checkAndRecordUserDownload('qr_code', label, creditCost);
+  creditCost = 1,
+  contentHash?: string
+): Promise<{
+  allowed: boolean;
+  deduplicated: boolean;
+  chargedCost: number;
+  rateLimited?: boolean;
+  retryAfterSeconds?: number;
+  credit: DownloadCreditInfo;
+}> {
+  const res = await checkAndRecordUserDownload(
+    'qr_code',
+    label,
+    creditCost,
+    contentHash
+  );
   return {
     allowed: res.allowed,
+    deduplicated: res.deduplicated,
+    chargedCost: res.chargedCost,
+    rateLimited: res.rateLimited,
+    retryAfterSeconds: res.retryAfterSeconds,
     credit: {
       count: res.count,
       max: res.max,

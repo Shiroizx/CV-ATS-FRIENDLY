@@ -6,6 +6,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { checkRateLimit, resetRateLimit, sanitizeInput } from "../lib/rateLimiter";
 import { motion, AnimatePresence } from "motion/react";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 
 export default function LoginPage() {
     const [loginIdentifier, setLoginIdentifier] = useState("");
@@ -221,6 +222,17 @@ export default function LoginPage() {
                                 Silakan login atau daftar terlebih dahulu untuk mengunduh Kode QR Anda.
                             </div>
                         )}
+
+                        <GoogleSignInButton redirectPath={redirectTo} label="Lanjutkan dengan Google" />
+
+                        <div className="relative my-6">
+                            <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                                <div className="w-full border-t border-zinc-200" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                                <span className="bg-white px-3 text-zinc-400 font-medium">atau masuk dengan email</span>
+                            </div>
+                        </div>
 
                         <form onSubmit={handleLogin} autoComplete="off" className="space-y-5">
                             {/* Honeypot */}

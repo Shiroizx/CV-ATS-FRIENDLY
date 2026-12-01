@@ -12,6 +12,7 @@ import CapabilityTicker from '../components/home/CapabilityTicker';
 import FeaturesBentoSection from '../components/home/FeaturesBentoSection';
 import WorkflowParallaxSection from '../components/home/WorkflowParallaxSection';
 import TemplatesShowcaseSection from '../components/home/TemplatesShowcaseSection';
+import GuidesPreviewSection from '../components/home/GuidesPreviewSection';
 import FaqSection from '../components/home/FaqSection';
 import DonateSection from '../components/home/DonateSection';
 import ChangelogSection from '../components/home/ChangelogSection';
@@ -683,6 +684,8 @@ export default function MainPage() {
         sectionRef={templatesSectionRef}
         onNavigate={(path) => navigate(path)}
       />
+
+      <GuidesPreviewSection />
 
       <FaqSection onLayoutChange={handleRefreshScrollTriggers} />
 

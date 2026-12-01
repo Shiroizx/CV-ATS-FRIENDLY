@@ -8,7 +8,7 @@ interface FaqSectionProps {
 const FAQ_ITEMS = [
   {
     q: 'Apakah FreeBuild CV benar-benar gratis?',
-    a: 'Ya. Anda dapat langsung membuat dan mengunduh CV tanpa login. Pengguna tanpa akun mendapatkan kuota 3 kali unduhan gratis, sedangkan mendaftar akun gratis membuka tambahan 6 kredit unduhan.',
+    a: 'Ya. Anda dapat langsung membuat dan mengunduh CV tanpa login dengan kuota 6 unduhan per hari, sedangkan mendaftar akun gratis membuka kuota 12 unduhan per hari. Seluruh kuota direset otomatis setiap pukul 00:00 WIB.',
   },
   {
     q: 'Apakah data CV dan QR Code saya aman?',

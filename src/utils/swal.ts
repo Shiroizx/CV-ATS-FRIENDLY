@@ -151,8 +151,8 @@ export const showLoading = (title = 'Memproses...', text?: string) => {
 export const showDownloadLimitReached = (count: number, max: number) => {
     return Swal.fire({
         icon: 'error',
-        title: 'Batas Download Tercapai',
-        html: `Anda sudah menggunakan <strong>${count}/${max}</strong> kredit download. Batas maksimal akun Anda telah tercapai.`,
+        title: 'Batas Download Harian Tercapai',
+        html: `Anda sudah menggunakan <strong>${count}/${max}</strong> kredit download hari ini. Kuota direset otomatis setiap pukul <strong>00:00 WIB</strong>.`,
         confirmButtonText: 'Mengerti',
         ...SwalConfig,
         customClass: {

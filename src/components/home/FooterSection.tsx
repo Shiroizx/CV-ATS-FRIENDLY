@@ -115,6 +115,30 @@ export default function FooterSection({ onScrollToSection }: FooterSectionProps)
                 Jelajahi
               </h3>
               <ul className="space-y-2.5">
+                <li>
+                  <Link
+                    to="/panduan"
+                    className="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors inline-block py-0.5"
+                  >
+                    Panduan Karier
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/about"
+                    className="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors inline-block py-0.5"
+                  >
+                    Tentang Kami
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/contact"
+                    className="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors inline-block py-0.5"
+                  >
+                    Kontak
+                  </Link>
+                </li>
                 {SECTION_LINKS.map((item) => (
                   <li key={item.id}>
                     <button
@@ -153,11 +177,28 @@ export default function FooterSection({ onScrollToSection }: FooterSectionProps)
                 </li>
                 <li>
                   <Link
+                    to="/cookies"
+                    className="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors inline-block py-0.5"
+                  >
+                    Kebijakan Cookie
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     to="/terms"
                     className="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors inline-block py-0.5"
                   >
                     Ketentuan Layanan
                   </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent('freebuild:open-cookie-banner'))}
+                    className="text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors inline-block py-0.5 cursor-pointer text-left"
+                  >
+                    Preferensi Cookie
+                  </button>
                 </li>
                 <li>
                   <a
@@ -166,7 +207,7 @@ export default function FooterSection({ onScrollToSection }: FooterSectionProps)
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-sm font-medium text-zinc-700 hover:text-blue-600 transition-colors py-0.5"
                   >
-                    <span>Hubungi Pengembang</span>
+                    <span>Profil Pengembang</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </a>
                 </li>

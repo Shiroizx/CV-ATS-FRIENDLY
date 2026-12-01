@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  CheckCircle2,
   Copy,
   ExternalLink,
   Globe,
@@ -8,11 +9,13 @@ import {
   QrCode,
   RefreshCw,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import Swal from "sweetalert2";
 import { supabase } from "../lib/supabase";
+import type { QrDomainSummaryStats } from "./admin/adminTypes";
 
 export interface AdminQRDomainItem {
   id: string;
@@ -35,7 +38,15 @@ export interface AdminQRDomainItem {
   updated_at: string;
 }
 
-export default function AdminQRDomainsTab() {
+interface AdminQRDomainsTabProps {
+  externalSearchQuery?: string;
+  onStatsChange?: (stats: QrDomainSummaryStats) => void;
+}
+
+export default function AdminQRDomainsTab({
+  externalSearchQuery = "",
+  onStatsChange,
+}: AdminQRDomainsTabProps) {
   const [items, setItems] = useState<AdminQRDomainItem[]>([]);
   const [availableDomains, setAvailableDomains] = useState<string[]>([
     "freebuildcv.tech",
@@ -100,7 +111,7 @@ export default function AdminQRDomainsTab() {
   }, [fetchDomains]);
 
   const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = (searchQuery || externalSearchQuery).trim().toLowerCase();
     return items.filter((item) => {
       if (domainFilter !== "all" && item.public_domain !== domainFilter) return false;
       if (typeFilter !== "all" && item.qr_type !== typeFilter) return false;
@@ -121,7 +132,7 @@ export default function AdminQRDomainsTab() {
         summaryValues.includes(q)
       );
     });
-  }, [items, searchQuery, domainFilter, typeFilter]);
+  }, [items, searchQuery, externalSearchQuery, domainFilter, typeFilter]);
 
   const stats = useMemo(() => {
     const activeCount = items.filter((i) => i.is_active).length;
@@ -129,6 +140,12 @@ export default function AdminQRDomainsTab() {
     const totalScans = items.reduce((acc, i) => acc + (i.scan_count || 0), 0);
     return { total: items.length, activeCount, partnerCount, totalScans };
   }, [items]);
+
+  useEffect(() => {
+    if (!loading) {
+      onStatsChange?.(stats);
+    }
+  }, [stats, loading, onStatsChange]);
 
   const openEditModal = (item: AdminQRDomainItem) => {
     setEditingItem(item);
@@ -286,37 +303,63 @@ export default function AdminQRDomainsTab() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs">
-          <p className="text-xs font-medium text-gray-500">Total Domain / QR</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{stats.total}</p>
+    <div className="space-y-5 animate-fadeIn">
+      {/* Horizon KPI Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="bg-white rounded-[20px] px-5 py-4 shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#F4F7FE] text-[#422AFB] flex items-center justify-center shrink-0">
+            <QrCode className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-[#A3AED0]">Total Domain / QR</p>
+            <p className="text-2xl font-bold text-[#1B2559] tabular-nums mt-0.5">{stats.total}</p>
+          </div>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs">
-          <p className="text-xs font-medium text-gray-500">Status Aktif</p>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">{stats.activeCount}</p>
+
+        <div className="bg-white rounded-[20px] px-5 py-4 shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#E6FAF5] text-[#01B574] flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-[#A3AED0]">Status Aktif</p>
+            <p className="text-2xl font-bold text-[#1B2559] tabular-nums mt-0.5">{stats.activeCount}</p>
+          </div>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs">
-          <p className="text-xs font-medium text-gray-500">Domain Partner (Nara)</p>
-          <p className="text-2xl font-bold text-indigo-600 mt-1">{stats.partnerCount}</p>
+
+        <div className="bg-white rounded-[20px] px-5 py-4 shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#E9E3FF] text-[#422AFB] flex items-center justify-center shrink-0">
+            <Globe className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-[#A3AED0]">Domain Partner (Nara)</p>
+            <p className="text-2xl font-bold text-[#1B2559] tabular-nums mt-0.5">{stats.partnerCount}</p>
+          </div>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs">
-          <p className="text-xs font-medium text-gray-500">Total Scan</p>
-          <p className="text-2xl font-bold text-blue-600 mt-1">{stats.totalScans}</p>
+
+        <div className="bg-white rounded-[20px] px-5 py-4 shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] flex items-center gap-4">
+          <div
+            className="w-12 h-12 rounded-full text-white flex items-center justify-center shrink-0"
+            style={{ background: "linear-gradient(90deg, #4481EB 0%, #04BEFE 100%)" }}
+          >
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-[#A3AED0]">Total Scan</p>
+            <p className="text-2xl font-bold text-[#1B2559] tabular-nums mt-0.5">{stats.totalScans}</p>
+          </div>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="bg-white rounded-[20px] p-4 shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md bg-[#F4F7FE] rounded-[30px] flex items-center px-3.5 py-2 gap-2">
+          <Search className="w-4 h-4 text-[#1B2559] shrink-0" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari subdomain, nama, email, perusahaan, judul..."
-            className="w-full pl-9 pr-4 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            className="w-full bg-transparent text-sm text-[#1B2559] placeholder:text-[#8F9BBA] outline-none"
           />
         </div>
 
@@ -324,7 +367,7 @@ export default function AdminQRDomainsTab() {
           <select
             value={domainFilter}
             onChange={(e) => setDomainFilter(e.target.value)}
-            className="px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none"
+            className="px-3.5 py-2 bg-[#F4F7FE] rounded-[14px] text-xs font-bold text-[#1B2559] outline-none cursor-pointer"
           >
             <option value="all">Semua Domain</option>
             {availableDomains.map((d) => (
@@ -337,7 +380,7 @@ export default function AdminQRDomainsTab() {
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none"
+            className="px-3.5 py-2 bg-[#F4F7FE] rounded-[14px] text-xs font-bold text-[#1B2559] outline-none cursor-pointer"
           >
             <option value="all">Semua Tipe</option>
             <option value="vcard">vCard</option>
@@ -349,49 +392,39 @@ export default function AdminQRDomainsTab() {
             type="button"
             onClick={() => void fetchDomains()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg text-sm font-medium text-gray-700 transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#422AFB] hover:bg-[#3311DB] rounded-[14px] text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </button>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+      {/* Table Card */}
+      <div className="bg-white rounded-[20px] shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] overflow-hidden">
         {loading ? (
-          <div className="py-16 flex flex-col items-center justify-center text-gray-500 gap-2">
-            <Loader2 className="w-7 h-7 animate-spin text-blue-600" />
-            <p className="text-sm">Memuat daftar domain &amp; data QR...</p>
+          <div className="py-16 flex flex-col items-center justify-center text-[#A3AED0] gap-2">
+            <Loader2 className="w-7 h-7 animate-spin text-[#422AFB]" />
+            <p className="text-sm font-medium">Memuat daftar domain &amp; data QR...</p>
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="py-16 text-center text-gray-500 space-y-2">
-            <QrCode className="w-10 h-10 text-gray-300 mx-auto" />
-            <p className="text-sm font-medium">Tidak ada domain QR yang cocok.</p>
+          <div className="py-16 text-center text-[#A3AED0] space-y-2">
+            <QrCode className="w-10 h-10 text-[#A3AED0]/50 mx-auto" />
+            <p className="text-sm font-semibold text-[#707EAE]">Tidak ada domain QR yang cocok.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Domain / Subdomain
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Data Utama
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Pemilik Akun
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Status &amp; Scan
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Aksi
-                  </th>
+            <table className="min-w-full text-sm text-left">
+              <thead>
+                <tr className="border-b border-[#E9EDF7] text-[11px] font-bold uppercase tracking-wider text-[#A3AED0]">
+                  <th className="px-6 py-4">Domain / Subdomain</th>
+                  <th className="px-4 py-4">Data Utama</th>
+                  <th className="px-4 py-4">Pemilik Akun</th>
+                  <th className="px-4 py-4">Status &amp; Scan</th>
+                  <th className="px-6 py-4 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <tbody className="divide-y divide-[#E9EDF7]">
                 {filteredItems.map((item) => {
                   const s = item.content_summary || {};
                   const primaryLine =
@@ -408,14 +441,14 @@ export default function AdminQRDomainsTab() {
                         : String(s.url || item.destination_url || "-");
 
                   return (
-                    <tr key={item.id} className="hover:bg-gray-50/80 transition-colors">
-                      <td className="px-4 py-3.5 align-top">
+                    <tr key={item.id} className="hover:bg-[#F4F7FE]/60 transition-colors">
+                      <td className="px-6 py-4 align-top">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <a
                             href={item.live_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-mono font-bold text-blue-600 hover:underline inline-flex items-center gap-1 break-all"
+                            className="font-mono font-bold text-[#422AFB] hover:underline inline-flex items-center gap-1 break-all"
                           >
                             <Globe className="w-3.5 h-3.5 shrink-0" />
                             <span>
@@ -427,54 +460,56 @@ export default function AdminQRDomainsTab() {
                             type="button"
                             onClick={() => handleCopy(item.live_url)}
                             title="Salin URL"
-                            className="p-1 text-gray-400 hover:text-gray-700 rounded cursor-pointer"
+                            className="p-1 text-[#A3AED0] hover:text-[#1B2559] rounded cursor-pointer"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-gray-100 text-gray-700">
+                        <div className="flex items-center gap-1.5 mt-1.5">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#F4F7FE] text-[#1B2559]">
                             {item.qr_type}
                           </span>
                           {item.public_domain === "narainstitute.net" && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E9E3FF] text-[#422AFB]">
                               Partner Nara
                             </span>
                           )}
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 align-top max-w-xs">
-                        <p className="font-semibold text-gray-900 truncate">{primaryLine}</p>
-                        <p className="text-xs text-gray-500 truncate mt-0.5">{secondaryLine || "-"}</p>
+                      <td className="px-4 py-4 align-top max-w-xs">
+                        <p className="font-bold text-[#1B2559] truncate">{primaryLine}</p>
+                        <p className="text-xs text-[#707EAE] truncate mt-0.5">{secondaryLine || "-"}</p>
                       </td>
 
-                      <td className="px-4 py-3.5 align-top">
-                        <p className="font-medium text-gray-900 text-xs sm:text-sm">
+                      <td className="px-4 py-4 align-top">
+                        <p className="font-semibold text-[#1B2559] text-xs sm:text-sm">
                           {item.owner_name}
                         </p>
-                        <p className="text-xs text-gray-500 font-mono">{item.owner_email}</p>
+                        <p className="text-xs text-[#A3AED0] font-mono">{item.owner_email}</p>
                       </td>
 
-                      <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                      <td className="px-4 py-4 align-top whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
                             item.is_active
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-gray-100 text-gray-600"
+                              ? "bg-[#E6FAF5] text-[#01B574]"
+                              : "bg-[#F4F7FE] text-[#A3AED0]"
                           }`}
                         >
                           {item.is_active ? "Aktif" : "Nonaktif"}
                         </span>
-                        <p className="text-xs text-gray-500 mt-1">{item.scan_count} scan</p>
+                        <p className="text-xs font-semibold text-[#707EAE] mt-1 tabular-nums">
+                          {item.scan_count} scan
+                        </p>
                       </td>
 
-                      <td className="px-4 py-3.5 align-top text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
+                      <td className="px-6 py-4 align-top text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-2 text-[#422AFB] bg-[#F4F7FE] hover:bg-[#E9E3FF] rounded-[10px] transition-colors cursor-pointer"
                             title="Edit Domain & Data Utama"
                           >
                             <Pencil className="w-4 h-4" />
@@ -482,7 +517,7 @@ export default function AdminQRDomainsTab() {
                           <button
                             type="button"
                             onClick={() => void handleDelete(item)}
-                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-2 text-[#EE5D50] bg-[#FEEFEE] hover:bg-[#EE5D50] hover:text-white rounded-[10px] transition-colors cursor-pointer"
                             title="Hapus Permanen"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -500,21 +535,21 @@ export default function AdminQRDomainsTab() {
 
       {/* Edit Modal */}
       {editingItem && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-[#1B2559]/35 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-[24px] border border-[#E9EDF7] shadow-[14px_17px_40px_4px_rgba(112,144,176,0.22)] w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E9EDF7] flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-bold text-gray-900">
+                <h3 className="text-lg font-bold text-[#1B2559]">
                   Edit Domain &amp; Data Utama ({editingItem.qr_type.toUpperCase()})
                 </h3>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-[#707EAE]">
                   Pemilik: {editingItem.owner_name} ({editingItem.owner_email})
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingItem(null)}
-                className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg cursor-pointer"
+                className="p-1.5 text-[#A3AED0] hover:text-[#1B2559] rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -523,7 +558,7 @@ export default function AdminQRDomainsTab() {
             <form onSubmit={handleSaveEdit} className="overflow-y-auto p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-bold text-[#1B2559] mb-1">
                     Subdomain
                   </label>
                   <input
@@ -531,17 +566,17 @@ export default function AdminQRDomainsTab() {
                     required
                     value={editSlug}
                     onChange={(e) => setEditSlug(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full px-3.5 py-2.5 bg-[#F4F7FE] border border-[#E9EDF7] rounded-[14px] text-sm font-mono text-[#1B2559] focus:ring-2 focus:ring-[#422AFB] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-bold text-[#1B2559] mb-1">
                     Domain Induk
                   </label>
                   <select
                     value={editDomain}
                     onChange={(e) => setEditDomain(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full px-3.5 py-2.5 bg-[#F4F7FE] border border-[#E9EDF7] rounded-[14px] text-sm font-mono text-[#1B2559] focus:ring-2 focus:ring-[#422AFB] outline-none"
                   >
                     {availableDomains.map((d) => (
                       <option key={d} value={d}>
@@ -554,7 +589,7 @@ export default function AdminQRDomainsTab() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-bold text-[#1B2559] mb-1">
                     Judul QR
                   </label>
                   <input
@@ -562,22 +597,22 @@ export default function AdminQRDomainsTab() {
                     required
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full px-3.5 py-2.5 bg-[#F4F7FE] border border-[#E9EDF7] rounded-[14px] text-sm text-[#1B2559] focus:ring-2 focus:ring-[#422AFB] outline-none"
                   />
                 </div>
-                <label className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg bg-gray-50 cursor-pointer">
+                <label className="flex items-center gap-2 px-3.5 py-2.5 border border-[#E9EDF7] rounded-[14px] bg-[#F4F7FE] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={editActive}
                     onChange={(e) => setEditActive(e.target.checked)}
-                    className="rounded text-blue-600"
+                    className="rounded text-[#422AFB]"
                   />
-                  <span className="text-xs font-semibold text-gray-700">Domain Aktif</span>
+                  <span className="text-xs font-bold text-[#1B2559]">Domain Aktif</span>
                 </label>
               </div>
 
-              <hr className="border-gray-200" />
-              <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+              <hr className="border-[#E9EDF7]" />
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#A3AED0]">
                 Data Utama Konten
               </p>
 
@@ -594,7 +629,7 @@ export default function AdminQRDomainsTab() {
                     ["address", "Alamat"],
                   ].map(([key, label]) => (
                     <div key={key}>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-bold text-[#1B2559] mb-1">
                         {label}
                       </label>
                       <input
@@ -603,12 +638,12 @@ export default function AdminQRDomainsTab() {
                         onChange={(e) =>
                           setEditFields((prev) => ({ ...prev, [key]: e.target.value }))
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                        className="w-full px-3.5 py-2 bg-[#F4F7FE] border border-[#E9EDF7] rounded-[14px] text-sm text-[#1B2559] focus:ring-2 focus:ring-[#422AFB] outline-none"
                       />
                     </div>
                   ))}
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    <label className="block text-xs font-bold text-[#1B2559] mb-1">
                       Bio / Ringkasan
                     </label>
                     <textarea
@@ -617,7 +652,7 @@ export default function AdminQRDomainsTab() {
                       onChange={(e) =>
                         setEditFields((prev) => ({ ...prev, bio: e.target.value }))
                       }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="w-full px-3.5 py-2 bg-[#F4F7FE] border border-[#E9EDF7] rounded-[14px] text-sm text-[#1B2559] focus:ring-2 focus:ring-[#422AFB] outline-none"
                     />
                   </div>
                 </div>
@@ -634,7 +669,7 @@ export default function AdminQRDomainsTab() {
                     ["address", "Alamat"],
                   ].map(([key, label]) => (
                     <div key={key}>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-bold text-[#1B2559] mb-1">
                         {label}
                       </label>
                       <input
@@ -643,7 +678,7 @@ export default function AdminQRDomainsTab() {
                         onChange={(e) =>
                           setEditFields((prev) => ({ ...prev, [key]: e.target.value }))
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                        className="w-full px-3.5 py-2 bg-[#F4F7FE] border border-[#E9EDF7] rounded-[14px] text-sm text-[#1B2559] focus:ring-2 focus:ring-[#422AFB] outline-none"
                       />
                     </div>
                   ))}
@@ -652,7 +687,7 @@ export default function AdminQRDomainsTab() {
 
               {editingItem.qr_type === "url" && (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-bold text-[#1B2559] mb-1">
                     URL Tujuan
                   </label>
                   <input
@@ -662,23 +697,23 @@ export default function AdminQRDomainsTab() {
                     onChange={(e) =>
                       setEditFields((prev) => ({ ...prev, url: e.target.value }))
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full px-3.5 py-2 bg-[#F4F7FE] border border-[#E9EDF7] rounded-[14px] text-sm font-mono text-[#1B2559] focus:ring-2 focus:ring-[#422AFB] outline-none"
                   />
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-200">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E9EDF7]">
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  className="px-4 py-2.5 rounded-[14px] border border-[#E9EDF7] text-xs font-bold text-[#707EAE] hover:bg-[#F4F7FE] cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[14px] bg-[#422AFB] hover:bg-[#3311DB] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
                 >
                   {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                   Simpan Perubahan

@@ -1,4 +1,5 @@
 import { supabase, deleteImage } from "./supabase";
+import { runBulkDelete, type BulkDeleteResult } from "./bulkDelete";
 import type { CVData, Experience, Education, Bootcamp, Award } from "../types";
 import type { CreativeManagementData } from "../types/creativeManagement";
 import {
@@ -306,49 +307,49 @@ export async function getResumeById(
             showPortfolioUnderline: pi?.show_portfolio_underline ?? true,
             address: pi?.address || "",
             summary: pi?.summary || "",
-            education: (eduRes.data || []).map((e: any): Education => ({
-                id: e.id,
-                level: e.level,
-                field: e.field,
-                institution: e.institution,
-                city: e.city,
-                startDate: e.start_date,
-                endDate: e.end_date,
-                isCurrentStudy: e.is_current_study,
-                gpa: e.gpa,
-                maxGpa: e.max_gpa,
-                description: e.description,
+            education: (eduRes.data || []).map((e): Education => ({
+                id: String(e.id),
+                level: String(e.level || ""),
+                field: String(e.field || ""),
+                institution: String(e.institution || ""),
+                city: String(e.city || ""),
+                startDate: String(e.start_date || ""),
+                endDate: String(e.end_date || ""),
+                isCurrentStudy: Boolean(e.is_current_study),
+                gpa: e.gpa ? String(e.gpa) : "",
+                maxGpa: e.max_gpa ? String(e.max_gpa) : "",
+                description: e.description ? String(e.description) : "",
             })),
-            experiences: (expRes.data || []).map((e: any): Experience => ({
-                id: e.id,
-                company: e.company,
-                position: e.position,
-                employmentType: e.employment_type,
-                location: e.location,
-                startDate: e.start_date,
-                endDate: e.end_date,
-                isCurrentJob: e.is_current_job,
-                description: e.description,
+            experiences: (expRes.data || []).map((e): Experience => ({
+                id: String(e.id),
+                company: String(e.company || ""),
+                position: String(e.position || ""),
+                employmentType: String(e.employment_type || ""),
+                location: String(e.location || ""),
+                startDate: String(e.start_date || ""),
+                endDate: String(e.end_date || ""),
+                isCurrentJob: Boolean(e.is_current_job),
+                description: String(e.description || ""),
             })),
-            bootcamps: (bootRes.data || []).map((e: any): Bootcamp => ({
-                id: e.id,
-                name: e.name,
-                institution: e.institution,
-                location: e.location,
-                startDate: e.start_date,
-                endDate: e.end_date,
-                description: e.description,
+            bootcamps: (bootRes.data || []).map((e): Bootcamp => ({
+                id: String(e.id),
+                name: String(e.name || ""),
+                institution: String(e.institution || ""),
+                location: String(e.location || ""),
+                startDate: String(e.start_date || ""),
+                endDate: String(e.end_date || ""),
+                description: e.description ? String(e.description) : "",
             })),
             skills: {
                 softSkills: skills?.soft_skills || "",
                 hardSkills: skills?.hard_skills || "",
                 softwareSkills: skills?.software_skills || "",
             },
-            awards: (awRes.data || []).map((a: any): Award => ({
-                id: a.id,
-                title: a.title,
-                institution: a.institution,
-                year: a.year,
+            awards: (awRes.data || []).map((a): Award => ({
+                id: String(a.id),
+                title: String(a.title || ""),
+                institution: String(a.institution || ""),
+                year: String(a.year || ""),
             })),
             hobbies: resume.hobbies || "",
         };
@@ -392,6 +393,13 @@ export async function deleteResume(id: string): Promise<{ error: Error | null }>
         .eq("user_id", user.id);
 
     return { error };
+}
+
+/**
+ * Menghapus beberapa CV/Portfolio sekaligus beserta aset foto & gambarnya di Storage.
+ */
+export async function deleteResumesBulk(ids: string[]): Promise<BulkDeleteResult> {
+    return runBulkDelete(ids, (id) => id, (id) => deleteResume(id));
 }
 
 // ─── Creative Management: Save Resume ────────────────────────

@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { User, Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { getPartnerAccountMeta } from "../lib/qrHelpers";
 import type { PartnerAccountMeta } from "../lib/qrHelpers";
+import { syncUserDeviceInfo } from "../lib/downloadCredit";
 
 interface AuthContextType {
     user: User | null;
@@ -88,6 +89,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         [user]
     );
     const isPartnerAccount = Boolean(partnerMeta?.isPartner);
+    const syncedDeviceUserIdRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (!user?.id) {
+            syncedDeviceUserIdRef.current = null;
+            return;
+        }
+        if (syncedDeviceUserIdRef.current === user.id) return;
+        syncedDeviceUserIdRef.current = user.id;
+        void syncUserDeviceInfo();
+    }, [user?.id]);
 
     // Blokir logout manual jika user sedang memakai akun terkelola Partner (mis. Nara Institute)
     const signOut = async (): Promise<{ blocked?: boolean }> => {

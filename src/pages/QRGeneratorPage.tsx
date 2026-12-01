@@ -71,8 +71,10 @@ import {
   verifyQRPartnerToken,
 } from '../lib/qrService';
 import type { SlugAvailabilityStatus } from '../components/qr-generator/QRDomainSelectorCard';
-import { getRemainingDownloads } from '../lib/downloadCredit';
+import { getRemainingDownloads, precheckDownloadQuota } from '../lib/downloadCredit';
 import type { DownloadCreditInfo } from '../lib/downloadCredit';
+import { buildQrDownloadHashes } from '../lib/downloadHash';
+import { showReDownloadRateLimitAlert } from '../lib/downloadAlerts';
 import { useAuth } from '../contexts/AuthContext';
 import {
   showConfirm,
@@ -1136,9 +1138,21 @@ export default function QRGeneratorPage() {
     }
 
     if (needsCustomDomainCharge && !options?.skipCreditCharge) {
+      const { recordHash: customDomainHash } = buildQrDownloadHashes({
+        shortCode: data.short_code,
+        publicDomain: data.public_domain || targetDomain,
+        qrType: data.qr_type,
+        content: data.content_data,
+        style: {
+          ...DEFAULT_QR_STYLE,
+          ...data.style_options,
+        } as unknown as Record<string, unknown>,
+        requiresPassword: data.requires_password,
+      });
       const { credit } = await consumeQRDownloadCredit(
         `Custom Domain (${activeSlug}.${targetDomain})`,
-        CUSTOM_DOMAIN_CREDIT_COST
+        CUSTOM_DOMAIN_CREDIT_COST,
+        customDomainHash
       );
       setCreditInfo(credit);
     }
@@ -1169,7 +1183,10 @@ export default function QRGeneratorPage() {
     }
 
     setContent(normalizedContent);
-    setStyle(styleToSave);
+    setStyle({
+      ...styleToSave,
+      logoDataUrl: data.style_options?.logoDataUrl ?? styleToSave.logoDataUrl,
+    });
     setSavedId(data.id);
     setShortCode(data.short_code);
     setPartnerCallbackUrl(callbackUrl);
@@ -1284,11 +1301,39 @@ export default function QRGeneratorPage() {
 
     setIsExporting(true);
     try {
+      const normalizedContent = normalizeContentForSave(content);
+      const paidSlugMarker =
+        selectedPublicDomain === PUBLIC_QR_DOMAIN
+          ? activeSlug
+          : `${selectedPublicDomain}:${activeSlug}`;
+      const nextStyle: QRStyleOptions = {
+        ...DEFAULT_QR_STYLE,
+        ...(needsCustomDomainCharge
+          ? { ...style, paidCustomDomainSlug: paidSlugMarker }
+          : style),
+        publicDomain: selectedPublicDomain,
+      };
+      const { precheckHash, recordHash: precheckRecordHash } = buildQrDownloadHashes({
+        shortCode: activeSlug,
+        publicDomain: selectedPublicDomain,
+        qrType: normalizedContent.type,
+        content: normalizedContent,
+        style: nextStyle as unknown as Record<string, unknown>,
+        requiresPassword: passwordOpts.enabled,
+        newPassword: passwordOpts.password,
+      });
+
       if (requiredCreditCost > 0) {
-        const preCheck = await getRemainingDownloads(true);
-        setCreditInfo(preCheck);
-        if (preCheck.remaining < requiredCreditCost) {
-          if (needsCustomDomainCharge) {
+        const preCheck = await precheckDownloadQuota(true, requiredCreditCost, precheckHash);
+        setCreditInfo({
+          count: preCheck.count,
+          max: preCheck.max,
+          remaining: preCheck.remaining,
+        });
+        if (!preCheck.allowed) {
+          if (preCheck.rateLimited) {
+            await showReDownloadRateLimitAlert(preCheck.retryAfterSeconds ?? 30);
+          } else if (needsCustomDomainCharge) {
             await showError(
               'Kredit Tidak Cukup',
               `Mengaktifkan custom domain sendiri memakan ${CUSTOM_DOMAIN_CREDIT_COST} kredit sekaligus (sisa kredit Anda: ${preCheck.remaining}/${preCheck.max}). Pilih salah satu dari 4 saran domain gratis agar tetap 1 kredit.`
@@ -1299,7 +1344,7 @@ export default function QRGeneratorPage() {
           return;
         }
 
-        if (needsCustomDomainCharge) {
+        if (needsCustomDomainCharge && !preCheck.alreadyPaid) {
           const confirmDomain = await showConfirm(
             'Gunakan 3 Kredit Sekaligus?',
             `Mengaktifkan & mengunduh QR dengan domain kustom "${activeSlug}.${selectedPublicDomain}" akan memakan ${CUSTOM_DOMAIN_CREDIT_COST} kredit sekaligus. Sisa kredit setelahnya: ${preCheck.remaining - CUSTOM_DOMAIN_CREDIT_COST}/${preCheck.max}.`,
@@ -1310,17 +1355,6 @@ export default function QRGeneratorPage() {
         }
       }
 
-      const paidSlugMarker =
-        selectedPublicDomain === PUBLIC_QR_DOMAIN
-          ? activeSlug
-          : `${selectedPublicDomain}:${activeSlug}`;
-      const nextStyle: QRStyleOptions = {
-        ...(needsCustomDomainCharge
-          ? { ...style, paidCustomDomainSlug: paidSlugMarker }
-          : style),
-        publicDomain: selectedPublicDomain,
-      };
-
       const saveResult = await handleSaveToSupabase({
         skipCreditCharge: true,
         styleOverride: nextStyle,
@@ -1328,22 +1362,6 @@ export default function QRGeneratorPage() {
       if (!saveResult.ok) return;
 
       const titleSlug = getQRDisplayTitle(content);
-      let latestCredit = creditInfo;
-      if (requiredCreditCost > 0) {
-        const { allowed, credit } = await consumeQRDownloadCredit(
-          needsCustomDomainCharge
-            ? `${titleSlug} (${activeSlug}.${selectedPublicDomain} - ${format.toUpperCase()})`
-            : `${titleSlug} (${format.toUpperCase()})`,
-          requiredCreditCost
-        );
-        latestCredit = credit;
-        setCreditInfo(credit);
-        if (!allowed) {
-          await showDownloadLimitReached(credit.count, credit.max);
-          return;
-        }
-      }
-
       const exportPayload = resolveUrlQRPayload(
         origin,
         activeSlug,
@@ -1351,11 +1369,53 @@ export default function QRGeneratorPage() {
         selectedPublicDomain
       );
       await exportQRFile(exportPayload, nextStyle, format, titleSlug);
+
+      let latestCredit = creditInfo;
+      let wasDeduplicated = false;
+      if (requiredCreditCost > 0) {
+        const savedRow = saveResult.saved;
+        const finalSavedHash = savedRow
+          ? buildQrDownloadHashes({
+              shortCode: savedRow.short_code,
+              publicDomain: savedRow.public_domain || selectedPublicDomain,
+              qrType: savedRow.qr_type,
+              content: savedRow.content_data,
+              style: {
+                ...DEFAULT_QR_STYLE,
+                ...savedRow.style_options,
+              } as unknown as Record<string, unknown>,
+              requiresPassword: savedRow.requires_password,
+            }).recordHash
+          : precheckRecordHash;
+        const hashToConsume =
+          precheckHash !== precheckRecordHash ? precheckHash : finalSavedHash;
+
+        const { allowed, deduplicated, rateLimited, retryAfterSeconds, credit } =
+          await consumeQRDownloadCredit(
+            needsCustomDomainCharge
+              ? `${titleSlug} (${activeSlug}.${selectedPublicDomain} - ${format.toUpperCase()})`
+              : `${titleSlug} (${format.toUpperCase()})`,
+            requiredCreditCost,
+            hashToConsume
+          );
+        latestCredit = credit;
+        wasDeduplicated = deduplicated;
+        setCreditInfo(credit);
+        if (!allowed) {
+          if (rateLimited) {
+            await showReDownloadRateLimitAlert(retryAfterSeconds ?? 30);
+          } else {
+            await showDownloadLimitReached(credit.count, credit.max);
+          }
+          return;
+        }
+      }
+
       setHasDownloaded(true);
       if (saveResult.callbackUrl && partnerContext) {
         const syncConfirm = await showConfirm(
           'Berhasil Disimpan & Diunduh',
-          `QR vCard (${format.toUpperCase()}) telah diunduh untuk ${saveResult.liveUrl || exportPayload}${isFreePartnerVCard ? ' (Gratis Partner • 0 Kredit)' : ''} dan disinkronkan otomatis ke ${partnerContext.orgName}. Ingin kembali ke Dashboard ${partnerContext.orgName} sekarang?`,
+          `QR vCard (${format.toUpperCase()}) telah diunduh untuk ${saveResult.liveUrl || exportPayload}${isFreePartnerVCard ? ' (Gratis Partner • 0 Kredit)' : wasDeduplicated ? ' (Unduh Ulang • 0 Kredit)' : ''} dan disinkronkan otomatis ke ${partnerContext.orgName}. Ingin kembali ke Dashboard ${partnerContext.orgName} sekarang?`,
           `Kembali ke Dashboard ${partnerContext.orgName}`,
           'Tetap di Sini'
         );
@@ -1368,7 +1428,9 @@ export default function QRGeneratorPage() {
           'Berhasil Disimpan & Diunduh',
           isFreePartnerVCard
             ? `Kode QR vCard (${format.toUpperCase()}) telah diunduh (Gratis Partner • 0 Kredit) dan tersimpan di akun Anda serta disinkronkan ke Nara Institute.`
-            : `Kode QR (${format.toUpperCase()}) telah diunduh dan tersimpan di akun Anda. Sisa kredit download: ${latestCredit?.remaining ?? '-'}/${latestCredit?.max ?? '-'}.`
+            : wasDeduplicated
+              ? `Kode QR (${format.toUpperCase()}) berhasil diunduh ulang dengan 0 Kredit karena data tidak berubah. Sisa kredit: ${latestCredit?.remaining ?? '-'}/${latestCredit?.max ?? '-'}.`
+              : `Kode QR (${format.toUpperCase()}) telah diunduh dan tersimpan di akun Anda. Sisa kredit download: ${latestCredit?.remaining ?? '-'}/${latestCredit?.max ?? '-'}.`
         );
       }
     } catch (err) {

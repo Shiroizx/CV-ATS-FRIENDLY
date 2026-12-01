@@ -11,7 +11,6 @@ import CreativeManagementBuilderPage from "./pages/CreativeManagementBuilderPage
 import PortfolioBuilderPage from "./pages/PortfolioBuilderPage";
 import DonatePage from "./pages/DonatePage";
 import ChangelogPage from "./pages/ChangelogPage";
-import SpkDssPage from "./pages/SpkDssPage";
 
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -23,6 +22,12 @@ import MyResumesPage from "./pages/MyResumesPage";
 import DownloadHistoryPage from "./pages/DownloadHistoryPage";
 import TermsPage from "./pages/TermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
+import AboutPage from "./pages/AboutPage";
+import ContactPage from "./pages/ContactPage";
+import CookiesPage from "./pages/CookiesPage";
+import CareerGuidesIndexPage from "./pages/CareerGuidesIndexPage";
+import CareerGuideDetailPage from "./pages/CareerGuideDetailPage";
+import CookieConsentBanner from "./components/CookieConsentBanner";
 import AdminRoute from "./components/AdminRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { extractQRHostTargetFromHostname } from "./lib/qrHelpers";
@@ -193,13 +198,18 @@ function App() {
           <Route path="/download-history" element={<ProtectedRoute><DownloadHistoryPage /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
           <Route path="/admin" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
-          <Route path="/spk" element={<AdminRoute><SpkDssPage /></AdminRoute>} />
           <Route path="/donate" element={<DonatePage />} />
           <Route path="/changelog" element={<ChangelogPage />} />
+          <Route path="/panduan" element={<CareerGuidesIndexPage />} />
+          <Route path="/panduan/:slug" element={<CareerGuideDetailPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/cookies" element={<CookiesPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           </Routes>
         </RouteErrorBoundary>
+        <CookieConsentBanner />
       </Router>
       <Analytics />
     </AuthProvider>

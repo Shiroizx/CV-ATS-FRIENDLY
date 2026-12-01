@@ -71,7 +71,7 @@ export default function DownloadHistoryPage() {
                 {creditInfo && (
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-8">
                         <div className="flex items-center justify-between mb-3">
-                            <span className="text-sm font-medium text-gray-700">Kredit Download Terpakai</span>
+                            <span className="text-sm font-medium text-gray-700">Kredit Download Hari Ini</span>
                             <span className="text-2xl font-bold text-gray-900">
                                 {creditInfo.count}<span className="text-gray-400 text-lg font-normal">/{creditInfo.max}</span>
                             </span>
@@ -84,11 +84,11 @@ export default function DownloadHistoryPage() {
                                             ? "bg-amber-500"
                                             : "bg-emerald-500"
                                     }`}
-                                style={{ width: `${(creditInfo.count / creditInfo.max) * 100}%` }}
+                                style={{ width: `${creditInfo.max > 0 ? Math.min(100, (creditInfo.count / creditInfo.max) * 100) : 100}%` }}
                             />
                         </div>
                         <p className="text-xs text-gray-500 mt-2">
-                            Sisa <strong>{creditInfo.remaining}</strong> kredit download tersedia
+                            Sisa <strong>{creditInfo.remaining}</strong> kredit hari ini · Reset otomatis tiap pukul 00:00 WIB
                         </p>
                     </div>
                 )}

@@ -10,7 +10,9 @@ import CreativeManagementForm from "../components/creative-management/CreativeMa
 import CreativeManagementPreview from "../components/creative-management/CreativeManagementPreview";
 import { CreativeManagementPDF } from "../components/creative-management/CreativeManagementPDF";
 import { useAuth } from "../contexts/AuthContext";
-import { checkAndRecordGuestDownload, checkAndRecordUserDownload, getRemainingDownloads } from "../lib/downloadCredit";
+import { getRemainingDownloads } from "../lib/downloadCredit";
+import { buildCvDownloadHash } from "../lib/downloadHash";
+import { authorizeBuilderDownload, finalizeBuilderDownload } from "../lib/downloadAlerts";
 import { saveCreativeManagementResume, getCreativeManagementResumeById } from "../lib/resumeService";
 
 export default function CreativeManagementBuilderPage() {
@@ -109,45 +111,14 @@ export default function CreativeManagementBuilderPage() {
   };
 
   const handleDownloadPDF = async () => {
-    // Download credit check
-    const isLoggedIn = !!user;
-    if (isLoggedIn) {
-      const result = await checkAndRecordUserDownload('creative_management', resumeName || cvData.fullName || 'Untitled');
-      if (!result.allowed) {
-        Swal.fire({
-          icon: 'error',
-          title: 'Batas Download Tercapai',
-          html: `Anda sudah menggunakan <strong>${result.count}/${result.max}</strong> kredit download. Batas maksimal telah tercapai.`,
-          confirmButtonText: 'Mengerti',
-          customClass: { popup: 'rounded-2xl', confirmButton: 'px-6 py-2 rounded-xl font-semibold bg-red-600 text-white' },
-          buttonsStyling: false,
-        });
-        return;
-      }
-      setRemainingCredits(result.max - result.count);
-    } else {
-      const result = await checkAndRecordGuestDownload();
-      if (!result.allowed) {
-        Swal.fire({
-          icon: 'warning',
-          title: 'Kredit Download Habis',
-          html: `Anda sudah menggunakan <strong>${result.count}/${result.max}</strong> download gratis. <br/><br/>Login untuk mendapatkan <strong>3 kredit ekstra</strong>!`,
-          confirmButtonText: 'Login Sekarang',
-          showCancelButton: true,
-          cancelButtonText: 'Nanti Saja',
-          customClass: {
-            popup: 'rounded-2xl',
-            confirmButton: 'px-6 py-2 rounded-xl font-semibold bg-cyan-600 text-white',
-            cancelButton: 'px-6 py-2 rounded-xl font-semibold bg-gray-200 text-gray-700',
-          },
-          buttonsStyling: false,
-        }).then((res) => {
-          if (res.isConfirmed) navigate('/login');
-        });
-        return;
-      }
-      setRemainingCredits(result.max - result.count);
-    }
+    const isLoggedIn = Boolean(user);
+    const contentHash = buildCvDownloadHash("creative_management", cvData);
+    const authCheck = await authorizeBuilderDownload({
+      isLoggedIn,
+      contentHash,
+      onNavigateLogin: () => navigate("/login"),
+    });
+    if (!authCheck.allowed) return;
 
     setIsDownloading(true);
     try {
@@ -160,12 +131,21 @@ export default function CreativeManagementBuilderPage() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
+
+      const recorded = await finalizeBuilderDownload({
+        isLoggedIn,
+        templateType: "creative_management",
+        labelName: resumeName || cvData.fullName || "Untitled",
+        contentHash,
+        formatLabel: "PDF Creative Management",
+      });
+      setRemainingCredits(Math.max(0, recorded.max - recorded.count));
     } catch (error) {
       console.error("Error generating PDF:", error);
       Swal.fire({
         icon: 'error',
         title: 'Gagal!',
-        text: 'Gagal membuat PDF. Silakan coba lagi.',
+        text: 'Gagal membuat PDF. Silakan coba lagi. Kredit download Anda tidak dikurangi.',
         confirmButtonText: 'OK',
         customClass: { confirmButton: 'px-6 py-3 rounded-xl font-semibold bg-red-600 text-white' },
         buttonsStyling: false,

@@ -1,7 +1,16 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { CVData, Experience } from "../../types";
 import { employmentTypes } from "../../types";
-import { Briefcase, Plus, Trash2, ChevronDown } from "lucide-react";
+import { Briefcase, Plus, Trash2, ChevronDown, Sparkles, Loader2 } from "lucide-react";
+import Swal from "sweetalert2";
 import RichTextEditor from "../ui/RichTextEditor";
+import { useAuth } from "../../contexts/AuthContext";
+import {
+  buildAiCvContext,
+  checkAiExperiencePrerequisites,
+  runGuardedAiRequest,
+} from "../../lib/aiCvService";
 
 interface ExperienceFormProps {
   data: CVData;
@@ -9,6 +18,51 @@ interface ExperienceFormProps {
 }
 
 export default function ExperienceForm({ data, onUpdate }: ExperienceFormProps) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [aiLoadingId, setAiLoadingId] = useState<string | null>(null);
+
+  const handleImproveExperience = async (exp: Experience) => {
+    if (aiLoadingId) return;
+
+    const prereq = checkAiExperiencePrerequisites(data, exp);
+    if (!prereq.ready) {
+      Swal.fire({
+        icon: "info",
+        title: "Lengkapi Data Terlebih Dahulu",
+        html: `Agar AI dapat menyusun poin pengalaman sesuai keahlian Anda, silakan isi terlebih dahulu:<br/><br/><strong>${prereq.missing.join(
+          ", "
+        )}</strong>`,
+        confirmButtonText: "Siap, Saya Isi Dulu",
+        customClass: {
+          popup: "rounded-2xl",
+          confirmButton: "px-5 py-2 rounded-xl bg-blue-600 text-white font-semibold",
+        },
+        buttonsStyling: false,
+      });
+      return;
+    }
+
+    setAiLoadingId(exp.id);
+    try {
+      const result = await runGuardedAiRequest({
+        params: {
+          mode: "experience",
+          currentText: exp.description,
+          context: buildAiCvContext(data, exp),
+        },
+        isLoggedIn: Boolean(user),
+        userId: user?.id,
+        onRequireLogin: () => navigate("/login", { state: { from: "/builder" } }),
+      });
+
+      if (result) {
+        updateExperience(exp.id, "description", result.text);
+      }
+    } finally {
+      setAiLoadingId(null);
+    }
+  };
   const addExperience = () => {
     const newExp: Experience = {
       id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2),
@@ -153,8 +207,27 @@ export default function ExperienceForm({ data, onUpdate }: ExperienceFormProps) 
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Deskripsi Pekerjaan</label>
-                  <RichTextEditor value={exp.description} onChange={(value) => updateExperience(exp.id, "description", value)} placeholder="Jelaskan tanggung jawab dan pencapaian Anda..." />
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-sm font-medium text-gray-700">Deskripsi Pekerjaan</label>
+                    <button
+                      type="button"
+                      onClick={() => handleImproveExperience(exp)}
+                      disabled={aiLoadingId === exp.id}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                        checkAiExperiencePrerequisites(data, exp).ready
+                          ? "bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
+                          : "bg-gray-50 hover:bg-gray-100 text-gray-600 border-gray-200"
+                      }`}
+                    >
+                      {aiLoadingId === exp.id ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3 h-3" />
+                      )}
+                      <span>{aiLoadingId === exp.id ? "Merapikan..." : "Rapikan dengan AI"}</span>
+                    </button>
+                  </div>
+                  <RichTextEditor value={exp.description} onChange={(value) => updateExperience(exp.id, "description", value)} placeholder="Tulis dulu tugas atau pencapaian Anda di sini, lalu klik 'Rapikan dengan AI' bila ingin dibuat lebih rapi..." />
                 </div>
               </div>
             </div>
