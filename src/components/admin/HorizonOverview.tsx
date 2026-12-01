@@ -1,18 +1,31 @@
 import { useMemo, useState } from 'react';
 import {
+  Activity,
   AlertCircle,
   BarChart3,
+  Bot,
   Calendar,
   CheckCircle2,
+  Eye,
   FileStack,
   Globe,
+  MapPin,
   MoreHorizontal,
   Plus,
   QrCode,
+  ShieldAlert,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Users,
 } from 'lucide-react';
+import {
+  computeVisitorDailySeries,
+  computeVisitorMetrics,
+  matchesVisitorFilter,
+  VISITOR_CLASSIFICATION_BADGES,
+  type VisitorSessionRow,
+} from '../../lib/visitorDetection';
 import type {
   AdminDashboardMetrics,
   AdminTabId,
@@ -26,6 +39,8 @@ interface HorizonOverviewProps {
   metrics: AdminDashboardMetrics;
   users: AppUser[];
   guests: GuestDownload[];
+  visitors: VisitorSessionRow[];
+  needsVisitorSqlSetup?: boolean;
   qrStats: QrDomainSummaryStats | null;
   limits: { user: number; guest: number };
   aiLimits: { user: number; guest: number };
@@ -254,17 +269,37 @@ export default function HorizonOverview({
   metrics,
   users,
   guests,
+  visitors,
+  needsVisitorSqlSetup = false,
   qrStats,
   limits,
   aiLimits,
   onNavigateTab,
   onCreateUser,
 }: HorizonOverviewProps) {
+  const [visitorFilter, setVisitorFilter] = useState<'all' | 'humans' | 'bots'>('all');
+
   const maxStackedVal = Math.max(
     1,
     ...metrics.series7d.map((d) => d.userDl + d.guestDl + d.totalAi)
   );
   const maxDeviceVal = Math.max(1, ...metrics.deviceBars.map((b) => b.count));
+
+  const visitorSummary = useMemo(() => computeVisitorMetrics(visitors), [visitors]);
+  const visitorSeries7d = useMemo(() => computeVisitorDailySeries(visitors, 7), [visitors]);
+  const maxVisitorDayVal = useMemo(() => {
+    const vals = visitorSeries7d.map((day) => {
+      if (visitorFilter === 'humans') return day.humanUsers + day.humanGuests;
+      if (visitorFilter === 'bots') return day.bots;
+      return day.total;
+    });
+    return Math.max(1, ...vals);
+  }, [visitorSeries7d, visitorFilter]);
+
+  const filteredOverviewVisitors = useMemo(
+    () => visitors.filter((row) => matchesVisitorFilter(row, visitorFilter)).slice(0, 5),
+    [visitors, visitorFilter]
+  );
 
   const recentUsers = users.slice(0, 5);
   const recentGuests = guests.slice(0, 5);
@@ -488,7 +523,309 @@ export default function HorizonOverview({
         </div>
       </div>
 
-      {/* Row 3: CheckTable (Recent Users) + DailyTraffic (Devices) + PieCard (User vs Guest) */}
+      {/* Row 3: Analisis Visitor (User & Guest Asli vs Bot & Crawler) */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        {/* Left: 7-Day Human vs Bot Stacked Traffic Chart + Interactive Filter */}
+        <div className={HORIZON_CARD}>
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg sm:text-[20px] font-bold text-[#1B2559] leading-tight">
+                  Analisis Visitor (Asli vs Bot)
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#E6FAF5] text-[#01B574] text-[11px] font-bold">
+                  {visitorSummary.humanRatePct}% Asli
+                </span>
+              </div>
+              <p className="text-xs text-[#A3AED0] mt-0.5">
+                Pelacakan sesi 7 hari terakhir (termasuk guest tanpa download)
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="inline-flex p-1 rounded-full bg-[#F4F7FE] gap-0.5">
+                {(
+                  [
+                    { id: 'all', label: 'Semua' },
+                    { id: 'humans', label: 'Asli' },
+                    { id: 'bots', label: 'Bot' },
+                  ] as const
+                ).map((opt) => {
+                  const active = visitorFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setVisitorFilter(opt.id)}
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                        active
+                          ? opt.id === 'bots'
+                            ? 'bg-[#EE5D50] text-white'
+                            : opt.id === 'humans'
+                              ? 'bg-[#01B574] text-white'
+                              : 'bg-[#4318FF] text-white'
+                          : 'text-[#707EAE] hover:text-[#1B2559]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab('visitors')}
+                title="Buka tab lengkap Visitor & Bots"
+                className="w-[34px] h-[34px] rounded-[10px] bg-[#F4F7FE] hover:bg-[#E9EDF7] text-[#422AFB] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {needsVisitorSqlSetup ? (
+            <div className="rounded-[16px] bg-[#FFF6DA] border border-[#FFB547]/40 p-4 flex items-start gap-3 text-xs text-[#1B2559]">
+              <ShieldAlert className="w-4 h-4 text-[#B7791F] shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Tabel visitor belum aktif di Supabase</p>
+                <p className="text-[#707EAE] mt-0.5">
+                  Jalankan <code className="font-mono bg-white px-1 rounded">sql/sql_visitor_tracking.sql</code> untuk mengaktifkan grafik &amp; filter bot real-time.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row gap-5 items-stretch">
+              <div className="sm:w-44 shrink-0 flex flex-col justify-between">
+                <div>
+                  <p className="text-[32px] font-bold text-[#1B2559] leading-none tabular-nums">
+                    {visitorFilter === 'humans'
+                      ? visitorSummary.humanTotal
+                      : visitorFilter === 'bots'
+                        ? visitorSummary.botTotal
+                        : visitorSummary.totalSessions}
+                  </p>
+                  <p className="text-xs font-medium text-[#A3AED0] mt-1.5">
+                    {visitorFilter === 'humans'
+                      ? 'Sesi Pengunjung Asli'
+                      : visitorFilter === 'bots'
+                        ? 'Sesi Bot & Suspek'
+                        : `Total Sesi (${visitorSummary.totalPageViews} views)`}
+                  </p>
+                </div>
+
+                <div className="space-y-2 mt-4 text-xs">
+                  <div className="flex items-center justify-between text-[#1B2559]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#707EAE]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#4318FF]" />
+                      User Asli
+                    </span>
+                    <span className="font-bold tabular-nums">{visitorSummary.humanUsers}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#1B2559]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#707EAE]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#01B574]" />
+                      Guest Asli
+                    </span>
+                    <span className="font-bold tabular-nums">{visitorSummary.humanGuests}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#1B2559]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#707EAE]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#EE5D50]" />
+                      Bot / Suspek
+                    </span>
+                    <span className="font-bold tabular-nums text-[#EE5D50]">
+                      {visitorSummary.botTotal}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex-1 min-w-0 h-[185px] flex items-end justify-between gap-2 sm:gap-3 pt-4">
+                {visitorSeries7d.map((day) => {
+                  const visibleHumans =
+                    visitorFilter === 'bots' ? 0 : day.humanUsers + day.humanGuests;
+                  const visibleBots = visitorFilter === 'humans' ? 0 : day.bots;
+                  const visibleTotal = visibleHumans + visibleBots;
+                  const barPct =
+                    visibleTotal > 0
+                      ? Math.max(16, Math.round((visibleTotal / maxVisitorDayVal) * 100))
+                      : 10;
+
+                  const userPct = visibleTotal > 0 ? (day.humanUsers / visibleTotal) * 100 : 0;
+                  const guestPct = visibleTotal > 0 ? (day.humanGuests / visibleTotal) * 100 : 0;
+                  const botPct =
+                    visibleTotal > 0 ? Math.max(0, 100 - (visitorFilter === 'bots' ? 0 : userPct + guestPct)) : 0;
+
+                  return (
+                    <div
+                      key={day.dateKey}
+                      className="flex-1 flex flex-col items-center h-full justify-end group relative"
+                    >
+                      <div className="hidden group-hover:flex flex-col items-center absolute -top-2 z-20 pointer-events-none bg-[#1B2559] text-white text-[10px] font-semibold px-2.5 py-1.5 rounded-lg whitespace-nowrap shadow-lg">
+                        <span>
+                          User {day.humanUsers} · Guest {day.humanGuests} · Bot {day.bots}
+                        </span>
+                      </div>
+                      <div className="w-3 sm:w-4 h-[140px] rounded-full bg-[#EFF4FB] flex flex-col justify-end overflow-hidden">
+                        <div
+                          className="w-full rounded-full overflow-hidden flex flex-col justify-end transition-all duration-300"
+                          style={{ height: `${barPct}%` }}
+                        >
+                          {visibleTotal === 0 ? (
+                            <div className="w-full h-full bg-[#E1E9F8]" />
+                          ) : (
+                            <>
+                              {visitorFilter !== 'humans' && botPct > 0 && (
+                                <div
+                                  className="w-full bg-[#EE5D50]"
+                                  style={{ height: `${botPct}%` }}
+                                />
+                              )}
+                              {visitorFilter !== 'bots' && guestPct > 0 && (
+                                <div
+                                  className="w-full bg-[#01B574]"
+                                  style={{ height: `${guestPct}%` }}
+                                />
+                              )}
+                              {visitorFilter !== 'bots' && userPct > 0 && (
+                                <div
+                                  className="w-full bg-[#4318FF]"
+                                  style={{ height: `${userPct}%` }}
+                                />
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-medium text-[#A3AED0] mt-2">
+                        {day.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Top Paths + Recent Live Visitor Feed (Filtered Asli / Bot) */}
+        <div className={`${HORIZON_CARD} px-0 overflow-hidden flex flex-col justify-between`}>
+          <div>
+            <div className="px-6 flex items-center justify-between gap-3 mb-3">
+              <div>
+                <h2 className="text-lg sm:text-[20px] font-bold text-[#1B2559]">
+                  Pengunjung Terbaru
+                </h2>
+                <p className="text-xs text-[#A3AED0] mt-0.5">
+                  Filter aktif:{' '}
+                  <strong className="text-[#1B2559]">
+                    {visitorFilter === 'humans'
+                      ? 'Hanya User & Guest Asli'
+                      : visitorFilter === 'bots'
+                        ? 'Bot & Crawler Saja'
+                        : 'Semua Traffic'}
+                  </strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('visitors')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[12px] bg-[#F4F7FE] hover:bg-[#E9EDF7] text-[#422AFB] text-xs font-bold transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Kelola Visitor
+              </button>
+            </div>
+
+            {visitorSummary.topPaths.length > 0 && (
+              <div className="px-6 pb-3 flex flex-wrap gap-1.5">
+                {visitorSummary.topPaths.slice(0, 4).map((p) => (
+                  <span
+                    key={p.path}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F4F7FE] text-[11px] font-mono font-semibold text-[#1B2559]"
+                  >
+                    <span>{p.path}</span>
+                    <span className="text-[#01B574] font-bold">{p.humanSessions}</span>
+                    {p.botSessions > 0 && (
+                      <span className="text-[#EE5D50] font-bold">/ {p.botSessions}b</span>
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-y border-[#E9EDF7] text-[11px] font-bold uppercase tracking-wider text-[#A3AED0]">
+                    <th className="px-6 py-2.5">Status</th>
+                    <th className="px-4 py-2.5">Identitas</th>
+                    <th className="px-4 py-2.5">Halaman</th>
+                    <th className="px-6 py-2.5 text-right">Aktif</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredOverviewVisitors.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-6 py-8 text-center text-xs text-[#A3AED0]">
+                        {needsVisitorSqlSetup
+                          ? 'Belum ada data (aktifkan migrasi SQL visitor terlebih dahulu).'
+                          : 'Belum ada sesi visitor pada filter ini.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredOverviewVisitors.map((row) => {
+                      const visual = VISITOR_CLASSIFICATION_BADGES[row.classification];
+                      return (
+                        <tr
+                          key={row.id}
+                          onClick={() => onNavigateTab('visitors')}
+                          className="hover:bg-[#F4F7FE]/60 transition-colors cursor-pointer"
+                        >
+                          <td className="px-6 py-2.5 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${visual.badgeClass}`}
+                            >
+                              {row.is_bot ? <Bot className="w-3 h-3" /> : <Users className="w-3 h-3" />}
+                              {visual.label}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <div className="font-semibold text-xs text-[#1B2559] truncate max-w-[160px]">
+                              {row.user_email || row.ip_address || 'unknown'}
+                            </div>
+                            {(row.city || row.country) && (
+                              <div className="inline-flex items-center gap-0.5 text-[10px] text-[#707EAE]">
+                                <MapPin className="w-2.5 h-2.5" />
+                                {[row.city, row.country].filter(Boolean).join(', ')}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <div className="inline-flex items-center gap-1 font-mono text-xs text-[#1B2559] truncate max-w-[130px]">
+                              <Eye className="w-3 h-3 text-[#422AFB] shrink-0" />
+                              <span className="truncate">{row.last_path || '/'}</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-2.5 text-right text-xs font-semibold text-[#707EAE] whitespace-nowrap">
+                            {new Date(row.last_seen_at).toLocaleTimeString('id-ID', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 4: CheckTable (Recent Users) + DailyTraffic (Devices) + PieCard (User vs Guest) */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         {/* Check Table Style: Recent Users */}
         <div className={`${HORIZON_CARD} px-0 overflow-hidden`}>
@@ -812,6 +1149,14 @@ export default function HorizonOverview({
             >
               <Plus className="w-4 h-4" />
               Tambah User
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('visitors')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[16px] bg-[#E6FAF5] hover:bg-[#D5F5EC] text-[#018A58] text-sm font-semibold transition-colors cursor-pointer"
+            >
+              <Activity className="w-4 h-4" />
+              Visitor ({visitorSummary.humanTotal} Asli · {visitorSummary.botTotal} Bot)
             </button>
             <button
               type="button"

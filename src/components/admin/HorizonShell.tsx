@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Activity,
   ArrowLeft,
   Bell,
   Globe,
@@ -42,6 +43,7 @@ const MENU_ITEMS: SidebarMenuItem[] = [
   { id: 'overview', label: 'Main Dashboard', icon: Home },
   { id: 'users', label: 'Registered Users', icon: Users },
   { id: 'guests', label: 'Guest Downloads', icon: Globe },
+  { id: 'visitors', label: 'Visitor & Bots', icon: Activity },
   { id: 'domains', label: 'QR & Domains', icon: QrCode },
   { id: 'settings', label: 'App Settings', icon: Settings },
 ];
@@ -50,6 +52,7 @@ const TAB_TITLES: Record<AdminTabId, string> = {
   overview: 'Main Dashboard',
   users: 'Registered Users',
   guests: 'Guest Downloads',
+  visitors: 'Visitor & Bot Traffic',
   domains: 'QR & Domains',
   settings: 'App Settings',
 };
@@ -58,6 +61,7 @@ const SEARCH_PLACEHOLDERS: Record<AdminTabId, string> = {
   overview: 'Cari user, email, atau IP...',
   users: 'Cari email, nama, atau device...',
   guests: 'Cari IP, fingerprint, atau device...',
+  visitors: 'Cari IP, email, path, negara, atau alasan bot...',
   domains: 'Cari di tab QR & Domains...',
   settings: 'Cari di daftar users / guests...',
 };

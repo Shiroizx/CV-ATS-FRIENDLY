@@ -1,4 +1,5 @@
 import { createSupabaseAdmin } from './_partnerAuth.js';
+import { logPreviewBotVisit } from './_visitorServer.js';
 
 const ROOT_DOMAINS = ['narainstitute.net', 'freebuildcv.tech'];
 const RESERVED_HOSTS = new Set(['www', 'api', 'app', 'admin', 'mail', 'cpanel']);
@@ -83,6 +84,16 @@ export async function GET(request: Request): Promise<Response> {
   const slug = hostTarget?.slug || querySlug;
   const domain = hostTarget?.domain || 'freebuildcv.tech';
 
+  const supabaseAdmin = createSupabaseAdmin();
+  if (supabaseAdmin) {
+    const loggedPath = slug
+      ? hostTarget
+        ? `/q/${slug}.${domain}`
+        : `/q/${slug}`
+      : reqUrl.pathname || '/';
+    void logPreviewBotVisit(supabaseAdmin, request, loggedPath);
+  }
+
   // Jika bukan subdomain QR / /q/:slug (mis. www.freebuildcv.tech), tampilkan OG default FreeBuild CV
   if (!slug) {
     const html = buildHtml({
@@ -104,7 +115,6 @@ export async function GET(request: Request): Promise<Response> {
     ? `https://${slug}.${domain}`
     : `https://www.freebuildcv.tech/q/${encodeURIComponent(slug)}`;
 
-  const supabaseAdmin = createSupabaseAdmin();
   if (!supabaseAdmin) {
     const fallbackHtml = buildHtml({
       title: `${slug} — Kartu Nama Digital`,

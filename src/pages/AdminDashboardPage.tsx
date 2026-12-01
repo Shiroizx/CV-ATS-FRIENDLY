@@ -8,9 +8,6 @@ import {
     Globe,
     RefreshCw,
     Settings,
-    Smartphone,
-    Monitor,
-    Tablet,
     SlidersHorizontal,
     Loader2,
     Sparkles,
@@ -29,9 +26,15 @@ import {
     DEFAULT_USER_AI_DAILY_LIMIT,
     getAiLimits,
 } from "../lib/aiQuota";
+import {
+    matchesVisitorFilter,
+    type VisitorSessionRow,
+} from "../lib/visitorDetection";
 import AdminQRDomainsTab from "../components/AdminQRDomainsTab";
 import HorizonShell from "../components/admin/HorizonShell";
 import HorizonOverview from "../components/admin/HorizonOverview";
+import AdminVisitorsTab from "../components/admin/AdminVisitorsTab";
+import DeviceBadge from "../components/admin/DeviceBadge";
 import {
     computeAdminDashboardMetrics,
     type AdminTabId,
@@ -48,47 +51,13 @@ function escapeAttr(val: string): string {
         .replace(/>/g, "&gt;");
 }
 
-function DeviceBadge({
-    model,
-    os,
-    browser,
-    type,
-}: {
-    model?: string;
-    os?: string;
-    browser?: string;
-    type?: string;
-}) {
-    if (!model && !os && !browser) {
-        return <span className="text-xs text-[#A3AED0] italic">Belum tercatat</span>;
-    }
-
-    const Icon = type === "mobile" ? Smartphone : type === "tablet" ? Tablet : Monitor;
-    const sub = [os, browser].filter(Boolean).join(" · ");
-
-    return (
-        <div className="flex items-start gap-2.5 max-w-[230px]">
-            <div className="w-7 h-7 rounded-lg bg-[#F4F7FE] text-[#422AFB] flex items-center justify-center shrink-0 mt-0.5">
-                <Icon className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0">
-                <div className="text-xs font-bold text-[#1B2559] truncate" title={model || "Unknown"}>
-                    {model || "Perangkat Tidak Diketahui"}
-                </div>
-                {sub && (
-                    <div className="text-[11px] font-medium text-[#A3AED0] truncate" title={sub}>
-                        {sub}
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-}
-
 export default function AdminDashboardPage() {
     const { user: authUser } = useAuth();
     const [users, setUsers] = useState<AppUser[]>([]);
     const [guests, setGuests] = useState<GuestDownload[]>([]);
+    const [visitors, setVisitors] = useState<VisitorSessionRow[]>([]);
+    const [visitorDays, setVisitorDays] = useState<number>(7);
+    const [needsVisitorSqlSetup, setNeedsVisitorSqlSetup] = useState(false);
     const [qrStats, setQrStats] = useState<QrDomainSummaryStats | null>(null);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
@@ -205,6 +174,33 @@ export default function AdminDashboardPage() {
         }
     }, []);
 
+    const fetchVisitors = useCallback(async (daysParam = visitorDays, quiet = false) => {
+        try {
+            if (!quiet) setLoading(true);
+            const { data, error } = await supabase.rpc("get_visitor_logs", { p_days: daysParam });
+            if (error) {
+                if (
+                    error.message.includes("Could not find the function") ||
+                    error.message.includes("does not exist")
+                ) {
+                    setNeedsVisitorSqlSetup(true);
+                    setVisitors([]);
+                    return;
+                }
+                throw error;
+            }
+            setNeedsVisitorSqlSetup(false);
+            setVisitors((data || []) as VisitorSessionRow[]);
+        } catch (error: unknown) {
+            console.error("Error fetching visitor logs:", error);
+            if (!quiet) {
+                Swal.fire("Error", "Gagal mengambil data telemetry visitor", "error");
+            }
+        } finally {
+            if (!quiet) setLoading(false);
+        }
+    }, [visitorDays]);
+
     const refreshAllOverview = useCallback(async () => {
         setLoading(true);
         try {
@@ -212,11 +208,12 @@ export default function AdminDashboardPage() {
                 fetchUsers(true),
                 fetchGuests(true),
                 fetchQrSummaryQuiet(),
+                fetchVisitors(visitorDays, true),
             ]);
         } finally {
             setLoading(false);
         }
-    }, [fetchUsers, fetchGuests, fetchQrSummaryQuiet]);
+    }, [fetchUsers, fetchGuests, fetchQrSummaryQuiet, fetchVisitors, visitorDays]);
 
     useEffect(() => {
         document.title = "Admin Dashboard - FreeBuild CV";
@@ -226,12 +223,19 @@ export default function AdminDashboardPage() {
             void fetchUsers();
         } else if (activeTab === "guests") {
             void fetchGuests();
+        } else if (activeTab === "visitors") {
+            void fetchVisitors(visitorDays);
         } else if (activeTab === "settings") {
             void fetchSettings();
         }
-    }, [activeTab, refreshAllOverview, fetchUsers, fetchGuests, fetchSettings]);
+    }, [activeTab, refreshAllOverview, fetchUsers, fetchGuests, fetchVisitors, visitorDays, fetchSettings]);
 
     const q = searchQuery.trim().toLowerCase();
+
+    const filteredOverviewVisitors = useMemo(
+        () => visitors.filter((row) => matchesVisitorFilter(row, "all", q)),
+        [visitors, q]
+    );
 
     const filteredUsers = useMemo(
         () =>
@@ -643,6 +647,7 @@ export default function AdminDashboardPage() {
         if (activeTab === "overview") void refreshAllOverview();
         else if (activeTab === "users") void fetchUsers();
         else if (activeTab === "guests") void fetchGuests();
+        else if (activeTab === "visitors") void fetchVisitors(visitorDays);
         else if (activeTab === "settings") void fetchSettings();
     };
 
@@ -690,6 +695,8 @@ export default function AdminDashboardPage() {
                     metrics={metrics}
                     users={filteredUsers}
                     guests={filteredGuests}
+                    visitors={filteredOverviewVisitors}
+                    needsVisitorSqlSetup={needsVisitorSqlSetup}
                     qrStats={qrStats}
                     limits={limits}
                     aiLimits={aiLimits}
@@ -698,6 +705,16 @@ export default function AdminDashboardPage() {
                         setSearchQuery("");
                     }}
                     onCreateUser={handleCreateUser}
+                />
+            ) : activeTab === "visitors" ? (
+                <AdminVisitorsTab
+                    rows={visitors}
+                    loading={loading}
+                    days={visitorDays}
+                    searchQuery={searchQuery}
+                    needsSqlSetup={needsVisitorSqlSetup}
+                    onDaysChange={(nextDays) => setVisitorDays(nextDays)}
+                    onRefresh={() => void fetchVisitors(visitorDays)}
                 />
             ) : activeTab === "domains" ? (
                 <AdminQRDomainsTab

@@ -28,6 +28,7 @@ import CookiesPage from "./pages/CookiesPage";
 import CareerGuidesIndexPage from "./pages/CareerGuidesIndexPage";
 import CareerGuideDetailPage from "./pages/CareerGuideDetailPage";
 import CookieConsentBanner from "./components/CookieConsentBanner";
+import VisitorTracker from "./components/VisitorTracker";
 import AdminRoute from "./components/AdminRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { extractQRHostTargetFromHostname } from "./lib/qrHelpers";
@@ -122,6 +123,7 @@ function App() {
     return (
       <AuthProvider>
         <Router>
+          <VisitorTracker overridePath={`/q/${qrHostTarget.shortCode}`} />
           <RouteErrorBoundary>
             <Suspense fallback={<div className="min-h-screen bg-[#f7f9fc]" />}>
               <PublicQRViewerPage
@@ -139,6 +141,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
+        <VisitorTracker />
         <Navbar />
         <RouteErrorBoundary>
           <Routes>

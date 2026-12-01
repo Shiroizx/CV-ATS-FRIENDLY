@@ -1,6 +1,6 @@
 import { getJakartaDateString } from '../../lib/deviceInfo.ts';
 
-export type AdminTabId = 'overview' | 'users' | 'guests' | 'domains' | 'settings';
+export type AdminTabId = 'overview' | 'users' | 'guests' | 'visitors' | 'domains' | 'settings';
 
 export interface AppUser {
   id: string;
