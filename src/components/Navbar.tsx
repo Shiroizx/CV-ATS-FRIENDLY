@@ -9,14 +9,12 @@ import {
     Download,
     FileText,
     FolderKanban,
-    Heart,
-    HelpCircle,
     Home,
     LogIn,
     LogOut,
     Menu,
     QrCode,
-    ScrollText,
+    ScanSearch,
     Settings,
     ShieldAlert,
     Sparkles,
@@ -367,13 +365,11 @@ export default function Navbar() {
     const navLinks: { id: string; label: string; icon: LucideIcon }[] = [
         { id: 'hero', label: 'Home', icon: Home },
         { id: 'templates', label: 'Template', icon: FileText },
-        { id: 'faq', label: 'FAQ', icon: HelpCircle },
-        { id: 'donate', label: 'Donate', icon: Heart },
-        { id: 'changelog', label: 'Changelog', icon: ScrollText },
     ];
 
     const routeLinks: { to: string; label: string; icon: LucideIcon }[] = [
         { to: '/panduan', label: 'Panduan', icon: BookOpen },
+        { to: '/cek-cv', label: 'Cek CV', icon: ScanSearch },
         { to: '/qr-generator', label: 'QR Generator', icon: QrCode },
     ];
 

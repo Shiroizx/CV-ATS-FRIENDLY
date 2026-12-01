@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { CVData } from "../../types";
-import { CheckCircle2, Circle, FileText, Loader2, Sparkles } from "lucide-react";
+import { CheckCircle2, Circle, FileText, Sparkles } from "lucide-react";
 import Swal from "sweetalert2";
 import RichTextEditor from "../ui/RichTextEditor";
 import { useAuth } from "../../contexts/AuthContext";
+import {
+  AiButtonProgressContent,
+  AiInlineProgressStrip,
+} from "../AiProgressLoading";
+import { CV_SUMMARY_PROGRESS_STEPS } from "../../lib/aiProgressSteps";
 import {
   buildAiCvContext,
   checkAiSummaryPrerequisites,
@@ -24,13 +29,15 @@ interface SummaryFormProps {
 export default function SummaryForm({ data, onUpdate }: SummaryFormProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [aiLoading, setAiLoading] = useState(false);
   const [aiQuota, setAiQuota] = useState<AiQuotaInfo | null>(null);
   const prereq = checkAiSummaryPrerequisites(data);
 
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
-    void getRemainingAiQuota(Boolean(user)).then((info) => {
+    void getRemainingAiQuota(true).then((info) => {
       if (!cancelled) setAiQuota(info);
     });
 
@@ -45,8 +52,17 @@ export default function SummaryForm({ data, onUpdate }: SummaryFormProps) {
     };
   }, [user]);
 
+  const redirectToLogin = () => {
+    navigate("/login", { state: { from: `${location.pathname}${location.search}` } });
+  };
+
   const handleGenerateAi = async () => {
     if (aiLoading) return;
+
+    if (!user) {
+      redirectToLogin();
+      return;
+    }
 
     if (!prereq.ready) {
       Swal.fire({
@@ -74,8 +90,8 @@ export default function SummaryForm({ data, onUpdate }: SummaryFormProps) {
           context: buildAiCvContext(data),
         },
         isLoggedIn: Boolean(user),
-        userId: user?.id,
-        onRequireLogin: () => navigate("/login", { state: { from: "/builder" } }),
+        userId: user.id,
+        onRequireLogin: redirectToLogin,
       });
 
       if (result) {
@@ -86,6 +102,8 @@ export default function SummaryForm({ data, onUpdate }: SummaryFormProps) {
       setAiLoading(false);
     }
   };
+
+  const visibleQuota = user ? aiQuota : null;
 
   return (
     <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
@@ -98,21 +116,27 @@ export default function SummaryForm({ data, onUpdate }: SummaryFormProps) {
           type="button"
           onClick={handleGenerateAi}
           disabled={aiLoading}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 self-start sm:self-auto ${
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-75 self-start sm:self-auto max-w-full ${
             prereq.ready
               ? "bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
               : "bg-gray-50 hover:bg-gray-100 text-gray-600 border-gray-200"
           }`}
         >
-          {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-          <span>{aiLoading ? "Merangkum..." : "Rangkum Otomatis dengan AI"}</span>
+          {aiLoading ? (
+            <AiButtonProgressContent active={aiLoading} steps={CV_SUMMARY_PROGRESS_STEPS} />
+          ) : (
+            <>
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>Rangkum Otomatis dengan AI</span>
+            </>
+          )}
         </button>
       </div>
       <p className="text-xs text-gray-500 mb-3">
         Tulis gambaran singkat tentang diri kamu, atau biarkan AI merangkumnya setelah data di bawah terisi.
       </p>
 
-      {/* Indikator Syarat Data & Sisa Kuota AI */}
+      {/* Indikator Syarat Data & Sisa Kuota AI (Kredit hanya tampil saat user login) */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-gray-500 font-medium">Syarat AI:</span>
@@ -148,18 +172,20 @@ export default function SummaryForm({ data, onUpdate }: SummaryFormProps) {
           </span>
         </div>
 
-        {aiQuota && (
+        {visibleQuota && (
           <span
             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-medium ${
-              aiQuota.remaining === 0
+              visibleQuota.remaining === 0
                 ? "bg-red-50 text-red-700 border-red-200"
                 : "bg-indigo-50 text-indigo-700 border-indigo-200"
             }`}
           >
-            Kredit AI Hari Ini: {aiQuota.count}/{aiQuota.max}
+            Kredit AI Hari Ini: {visibleQuota.count}/{visibleQuota.max}
           </span>
         )}
       </div>
+
+      <AiInlineProgressStrip active={aiLoading} steps={CV_SUMMARY_PROGRESS_STEPS} />
 
       <RichTextEditor
         value={data.summary}

@@ -1,3 +1,5 @@
+import { createSupabaseAdmin } from './_partnerAuth.js';
+
 interface AiCvContext {
   fullName?: string;
   position?: string;
@@ -12,9 +14,14 @@ interface AiCvContext {
 }
 
 interface AiCvRequestBody {
-  mode?: 'summary' | 'experience';
+  mode?: 'summary' | 'experience' | 'review';
   currentText?: string;
   context?: AiCvContext;
+  cvText?: string;
+  targetRole?: string;
+  pageCount?: number;
+  fileName?: string;
+  hasScrambledStreamOrder?: boolean;
 }
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -47,13 +54,6 @@ function checkServerAiRateLimit(clientKey: string): { allowed: boolean; retryAft
   return { allowed: true, retryAfterSeconds: 0 };
 }
 
-function getClientRateLimitKey(request: Request): string {
-  const explicitKey = request.headers.get('x-ai-client-key')?.trim();
-  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  const realIp = request.headers.get('x-real-ip')?.trim();
-  return explicitKey || forwarded || realIp || 'global-anon';
-}
-
 function stripHtmlTags(raw: string): string {
   return raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -61,9 +61,113 @@ function stripHtmlTags(raw: string): string {
 function cleanModelOutput(raw: string): string {
   return raw
     .replace(/^```html\s*/i, '')
+    .replace(/^```json\s*/i, '')
     .replace(/^```\s*/i, '')
     .replace(/```\s*$/i, '')
     .trim();
+}
+
+function parseReviewJsonFromModel(raw: string): Record<string, unknown> | null {
+  const cleaned = cleanModelOutput(raw);
+  let candidate = cleaned;
+  if (!candidate.startsWith('{')) {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      candidate = cleaned.slice(start, end + 1);
+    }
+  }
+  try {
+    const parsed = JSON.parse(candidate) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.executiveSummary !== 'string' || !obj.executiveSummary.trim()) return null;
+    return obj;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyLoggedInReviewCaller(
+  request: Request
+): Promise<{ userId: string } | { errorResponse: Response }> {
+  const authHeader = request.headers.get('authorization') || '';
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!bearer) {
+    return {
+      errorResponse: new Response(
+        JSON.stringify({
+          error: 'Silakan login terlebih dahulu untuk menggunakan fitur Cek CV AI.',
+          requiresAuth: true,
+        }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } }
+      ),
+    };
+  }
+
+  const supabaseAdmin = createSupabaseAdmin();
+  if (supabaseAdmin) {
+    const { data, error } = await supabaseAdmin.auth.getUser(bearer);
+    if (error || !data?.user?.id) {
+      return {
+        errorResponse: new Response(
+          JSON.stringify({
+            error: 'Sesi login Anda tidak valid atau sudah berakhir. Silakan login kembali.',
+            requiresAuth: true,
+          }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } }
+        ),
+      };
+    }
+    return { userId: data.user.id };
+  }
+
+  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const anonKey = (
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+  if (supabaseUrl && anonKey) {
+    try {
+      const authRes = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`, {
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${bearer}`,
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!authRes.ok) {
+        return {
+          errorResponse: new Response(
+            JSON.stringify({
+              error: 'Sesi login Anda tidak valid atau sudah berakhir. Silakan login kembali.',
+              requiresAuth: true,
+            }),
+            { status: 401, headers: { 'Content-Type': 'application/json' } }
+          ),
+        };
+      }
+      const userJson = (await authRes.json()) as { id?: string };
+      if (userJson?.id) {
+        return { userId: userJson.id };
+      }
+    } catch {
+      return {
+        errorResponse: new Response(
+          JSON.stringify({ error: 'Gagal memverifikasi sesi login di server.' }),
+          { status: 503, headers: { 'Content-Type': 'application/json' } }
+        ),
+      };
+    }
+  }
+
+  return {
+    errorResponse: new Response(
+      JSON.stringify({ error: 'Konfigurasi autentikasi server belum lengkap.' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    ),
+  };
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -88,7 +192,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const mode = body.mode;
-  if (mode !== 'summary' && mode !== 'experience') {
+  if (mode !== 'summary' && mode !== 'experience' && mode !== 'review') {
     return new Response(JSON.stringify({ error: 'Mode AI tidak valid.' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
@@ -97,9 +201,29 @@ export async function POST(request: Request): Promise<Response> {
 
   const cleanInput = stripHtmlTags(body.currentText || '').slice(0, 1500);
   const ctx = body.context || {};
+  const cleanReviewText = (body.cvText || '').split('\0').join('').trim().slice(0, 16000);
+  const targetRole = (body.targetRole || '').trim().slice(0, 120);
+  const pageCount = typeof body.pageCount === 'number' && body.pageCount > 0 ? Math.min(20, Math.round(body.pageCount)) : 1;
 
-  // Validasi sisi server agar AI hanya berjalan setelah data pelamar terisi
-  if (mode === 'summary') {
+  // Semua fitur AI (summary, experience, dan review) mewajibkan akun yang sudah login
+  const authCheck = await verifyLoggedInReviewCaller(request);
+  if ('errorResponse' in authCheck) {
+    return authCheck.errorResponse;
+  }
+  const verifiedUserKey = `user:${authCheck.userId}`;
+
+  // Validasi sisi server agar AI hanya berjalan setelah syarat tiap mode terpenuhi
+  if (mode === 'review') {
+    if (cleanReviewText.length < 80) {
+      return new Response(
+        JSON.stringify({
+          error:
+            'Teks PDF yang terbaca terlalu sedikit atau file berupa gambar scan. Pastikan file PDF memiliki teks asli minimal 80 karakter.',
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+  } else if (mode === 'summary') {
     const missing: string[] = [];
     if (!ctx.fullName?.trim()) missing.push('Nama Lengkap');
     if (!ctx.education?.trim()) missing.push('Pendidikan');
@@ -129,8 +253,8 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
-  // Rate limit sisi server: maksimal 3 permintaan per menit per client
-  const rateCheck = checkServerAiRateLimit(getClientRateLimitKey(request));
+  // Rate limit sisi server: maksimal 3 permintaan per menit per akun user terverifikasi
+  const rateCheck = checkServerAiRateLimit(verifiedUserKey);
   if (!rateCheck.allowed) {
     return new Response(
       JSON.stringify({
@@ -143,7 +267,52 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const prompt =
-    mode === 'summary'
+    mode === 'review'
+      ? `Kamu adalah rekruter senior dan spesialis sistem ATS (Applicant Tracking System) lintas bidang yang objektif, inklusif, tajam, dan bebas kata-kata klise AI.
+Pelamar di platform ini berasal dari BERBAGAI latar belakang di Indonesia maupun luar negeri — mulai dari Hukum/Legal, Logistik/Supply Chain, Sales/Marketing, Manajemen, Administrasi/Perkantoran, Accounting/Finance, Tenaga Pendidikan (Guru/Dosen), Kesehatan/Jasmani-Rohani, Keagamaan/Sosial, Psikologi, Konsultan, HR/People, Manufaktur, Kreatif, IT, hingga pelajar SMA/SMK maupun peran non-korporat — dalam Bahasa Indonesia maupun Bahasa Inggris/internasional.
+Tugas: Analisis teks CV hasil ekstraksi PDF di bawah ini sesuai KONTEKS PROFESI & WILAYAH KANDIDAT (JANGAN berpatokan pada standar CV IT bila bukan pelamar IT), lalu kembalikan hasil dalam format JSON valid berbahasa Indonesia.
+
+ATURAN PENILAIAN & ANTI-BIAS PROFESI (WAJIB DIIKUTI):
+1. Teks CV di bawah SUDAH diurutkan sesuai posisi visual dari atas ke bawah halaman PDF. Nilailah posisi bagian BERDASARKAN urutan yang tampil di TEKS CV di bawah ini — JANGAN mengklaim Summary ada di bawah bila dalam TEKS CV ini posisinya sudah di atas setelah data diri.
+2. Nilai berdasarkan KONTEKS PROFESI KANDIDAT:
+   - Jangan pernah menggunakan tolok ukur CV IT untuk profesi non-IT (misalnya akuntan, staf hukum, sales, logistik, guru, tenaga keagamaan, psikolog, konsultan, admin, HR, pelatih jasmani, pekerja umum, atau siswa SMA/SMK).
+   - Ketiadaan website pribadi, GitHub, portofolio online, atau LinkedIn BUKAN kekurangan maupun masalah ATS bagi profesi non-IT maupun pelajar SMA/SMK; di kontak, cukup Email dan Nomor Telepon/WA yang valid.
+   - Jangan mengkritik ada atau tidaknya foto profil, tanggal lahir, atau status pernikahan karena standar CV Indonesia dan internasional (misal US/UK/EU/AU yang tidak memakai foto) berbeda.
+   - Akui pencapaian yang relevan dengan bidang masing-masing: misalnya target penjualan/omzet (Sales), laporan/rekonsiliasi/pajak/audit (Accounting), penanganan perkara/kontrak/regulasi (Hukum), rekrutmen/pelatihan/KPI (HR), pengelolaan gudang/pengiriman/vendor (Logistik), jumlah siswa/kurikulum (Pendidikan), asesmen/konseling (Psikologi), pembinaan komunitas/acara/jamaah (Keagamaan/Sosial).
+3. ${body.hasScrambledStreamOrder ? 'CATATAN TEKNIS PDF: Urutan objek teks internal (stream) di file PDF ini terdeteksi melompat-loncat/acak (umum pada desain Canva atau textbox mengambang). Sebutkan risiko ini secara spesifik pada bagian kelemahan/rekomendasi agar pelamar mengekspor CV dengan alur teks linear ATS, TANPA menuduh urutan visual bagian CV-nya terbalik.' : 'Alur urutan objek teks internal PDF ini sudah cukup linear.'}
+4. ATURAN KONTEKSTUAL PENDIDIKAN SMA/SMK & PENGHARGAAN (WAJIB DIIKUTI):
+   - Jika kandidat adalah siswa/lulusan SMA/SMK (belum kuliah), mencantumkan SMA/SMK adalah WAJIB dan wajar; JANGAN pernah mengkritiknya.
+   - Jika kandidat sudah mahasiswa/lulusan perguruan tinggi, JANGAN menyalahkan pencantuman SMA/SMK apabila jurusan SMK/SMA tersebut relevan dengan bidang yang dilamar ATAU memiliki prestasi/organisasi yang relevan dengan target posisi. Baru sarankan menghapus/meringkas SMA jika tidak relevan sama sekali dan CV terlalu padat.
+   - Untuk penghargaan/prestasi: cek tahunnya terhadap "Tanggal hari ini". Jika penghargaan sudah berusia LEBIH DARI 5 tahun, catat di kelemahan/saran bahwa penghargaan tersebut sudah kurang relevan karena terlalu lama (kecuali prestasi tingkat nasional/internasional yang sangat prestisius).
+5. PENILAIAN OBJEKTIF & ANTI-MENGADA-ADA:
+   - Jika struktur CV sudah rapi (1-2 halaman padat), alur stream PDF linear, kontak utama lengkap (email + telepon), ada pencapaian atau tanggung jawab jelas, serta pengalaman/skill relevan dengan bidangnya, berikan skor tinggi 90-100 (jangan menahan skor atau memaksa mencari kesalahan kecil).
+   - Jangan mempermasalahkan durasi magang, kontrak kerja, relawan, atau part-time singkat (1-3 bulan) karena hal tersebut wajar.
+   - DILARANG mengarang pengalaman, tools, atau keterampilan yang tidak tertulis di CV, dan DILARANG menyarankan kata kunci/istilah IT kepada kandidat non-IT.
+6. Gunakan gaya bahasa lugas tanpa buzzword klise AI ("holistik", "komprehensif", "revolusioner", "sangat memukau").
+7. Skema JSON WAJIB persis memiliki key berikut (tanpa teks tambahan di luar JSON):
+{
+  "score": <bilangan bulat 0-100>,
+  "grade": <pilih tepat satu: "Sangat Baik" | "Baik" | "Perlu Perbaikan" | "Kritis">,
+  "atsCompatibility": <pilih tepat satu: "Tinggi" | "Sedang" | "Rendah">,
+  "detectedRole": "<perkiraan jabatan/bidang utama kandidat sesuai isi CV, maksimal 60 karakter>",
+  "executiveSummary": "<3 sampai 4 kalimat rangkuman objektif tentang profil kandidat, tingkat kesiapan CV saat ini, dan hal paling menonjol>",
+  "strengths": ["<3 sampai 5 poin kelebihan konkret dari isi CV>"],
+  "weaknesses": ["<0 sampai 4 poin masalah nyata; KOSONGKAN [] jika CV sudah sangat kuat atau isi hanya 1-2 catatan opsional ringan>"],
+  "recommendations": ["<1 sampai 4 saran peningkatan/optimasi paling sesuai dengan profesi kandidat>"],
+  "keywordSuggestions": ["<5 sampai 8 kata kunci yang 100% relevan dengan bidang/profesi kandidat tersebut (JANGAN sarankan skill IT bila bukan posisi IT)>"]
+}
+
+Info Tambahan:
+- Tanggal hari ini (referensi waktu saat ini): ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })}
+- Target posisi yang dilamar user: ${targetRole || 'Tidak ditentukan (nilai berdasarkan peran terkuat di CV)'}
+- Jumlah halaman PDF: ${pageCount} halaman
+- Nama file: ${(body.fileName || 'cv.pdf').slice(0, 80)}
+
+TEKS CV HASIL EKSTRAKSI VISUAL PDF (ATAS KE BAWAH):
+"""
+${cleanReviewText}
+"""`
+      : mode === 'summary'
       ? `Kamu adalah editor CV profesional yang menulis ringkasan profil seperti tulisan manusia nyata, ringkas, lugas, dan bebas AI slop.
 Tugas: Susun "Ringkasan Profil (Summary)" untuk CV ATS dalam Bahasa Indonesia sepanjang 3 sampai 4 kalimat (sekitar 55–85 kata) dalam satu paragraf HTML <p>...</p>.
 
@@ -187,7 +356,10 @@ Konteks pelamar:
 - Draf deskripsi pengguna (sumber utama yang dirapikan): ${cleanInput}`;
 
   // Prioritaskan model paling hemat & batas harian Free Tier terbesar (500 RPD, 15 RPM)
-  const models = ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
+  const models =
+    mode === 'review'
+      ? ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash']
+      : ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
   let lastStatus = 500;
   let lastError = 'Gagal memanggil Gemini API.';
   let allLimitedOrBusy = true;
@@ -203,13 +375,20 @@ Konteks pelamar:
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            signal: AbortSignal.timeout(15000),
+            signal: AbortSignal.timeout(mode === 'review' ? 22000 : 15000),
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.5,
-                maxOutputTokens: 4096,
-              },
+              generationConfig:
+                mode === 'review'
+                  ? {
+                      temperature: 0.3,
+                      maxOutputTokens: 2048,
+                      responseMimeType: 'application/json',
+                    }
+                  : {
+                      temperature: 0.5,
+                      maxOutputTokens: 4096,
+                    },
             }),
           }
         );
@@ -245,6 +424,22 @@ Konteks pelamar:
         return new Response(
           JSON.stringify({ error: 'Respons AI kosong, silakan coba lagi.' }),
           { status: 502, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (mode === 'review') {
+        const parsedReview = parseReviewJsonFromModel(cleaned);
+        if (!parsedReview) {
+          lastStatus = 502;
+          lastError = 'Format rangkuman AI tidak sesuai struktur. Mencoba ulang...';
+          continue;
+        }
+        return new Response(
+          JSON.stringify({ review: parsedReview, text: cleaned, model: modelName }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }
         );
       }
 

@@ -14,7 +14,22 @@ function readRequestBody(req: NodeJS.ReadableStream): Promise<string> {
   });
 }
 
-function localApiDevPlugin(geminiApiKey: string): Plugin {
+function localApiDevPlugin(env: Record<string, string>): Plugin {
+  const syncServerEnv = () => {
+    for (const key of [
+      "GEMINI_API_KEY",
+      "SUPABASE_URL",
+      "VITE_SUPABASE_URL",
+      "SUPABASE_ANON_KEY",
+      "VITE_SUPABASE_ANON_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY",
+    ]) {
+      if (env[key] && !process.env[key]) {
+        process.env[key] = env[key];
+      }
+    }
+  };
+
   return {
     name: "local-api-dev",
     configureServer(server) {
@@ -22,14 +37,16 @@ function localApiDevPlugin(geminiApiKey: string): Plugin {
         if (req.method !== "POST") {
           return next();
         }
-        if (geminiApiKey && !process.env.GEMINI_API_KEY) {
-          process.env.GEMINI_API_KEY = geminiApiKey;
-        }
+        syncServerEnv();
         try {
           const body = await readRequestBody(req);
           const headers: Record<string, string> = {
             "Content-Type": "application/json",
           };
+          const authHeader = req.headers.authorization;
+          if (typeof authHeader === "string") {
+            headers.authorization = authHeader;
+          }
           const clientKeyHeader = req.headers["x-ai-client-key"];
           if (typeof clientKeyHeader === "string") {
             headers["x-ai-client-key"] = clientKeyHeader;
@@ -95,7 +112,7 @@ function localApiDevPlugin(geminiApiKey: string): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   return {
-    plugins: [react(), tailwindcss(), localApiDevPlugin(env.GEMINI_API_KEY || "")],
+    plugins: [react(), tailwindcss(), localApiDevPlugin(env)],
     optimizeDeps: {
       include: [
         "@react-pdf/renderer",

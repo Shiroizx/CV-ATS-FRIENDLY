@@ -35,6 +35,7 @@
     "lucide-react": "^0.562.0",
     "mermaid": "^11.14.0",
     "motion": "^12.23.26",
+    "pdfjs-dist": "^6.5.438",
     "pptxgenjs": "^4.0.1",
     "qr-code-styling": "^1.9.2",
     "react": "^19.2.0",
@@ -44,13 +45,15 @@
     "react-to-print": "^3.3.0",
     "sonner": "^2.0.7",
     "sweetalert2": "^11.26.17",
-    "tailwindcss": "^4.1.18"
+    "tailwindcss": "^4.1.18",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react-swc": "^4.2.2",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",

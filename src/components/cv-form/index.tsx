@@ -15,11 +15,18 @@ import { useAuth } from "../../contexts/AuthContext";
 interface CVFormProps {
   data: CVData;
   onChange: (data: CVData) => void;
-  onPreview: () => void;
+  onPreview?: () => void;
   onBackToHome?: () => void;
+  embedded?: boolean;
 }
 
-export default function CVForm({ data, onChange, onPreview, onBackToHome }: CVFormProps) {
+export default function CVForm({
+  data,
+  onChange,
+  onPreview,
+  onBackToHome,
+  embedded = false,
+}: CVFormProps) {
   const [formData, setFormData] = useState<CVData>(data);
   const { user } = useAuth();
 
@@ -40,31 +47,33 @@ export default function CVForm({ data, onChange, onPreview, onBackToHome }: CVFo
   };
 
   return (
-    <div className="max-w-3xl mx-auto py-8 px-4">
-      <header className="text-center mb-8">
-        {onBackToHome && (
-          <div className="flex justify-between items-center mb-6">
-            <button onClick={onBackToHome} className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
-              <ArrowLeft className="w-4 h-4" />
-              Kembali
-            </button>
-            {user?.user_metadata?.is_admin && (
-              <button
-                type="button"
-                onClick={handleFillDummy}
-                className="flex items-center gap-2 px-4 py-2 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg font-medium transition-colors text-sm"
-              >
-                <Wand2 className="w-4 h-4" />
-                Isi Data Dummy
+    <div className={embedded ? "max-w-2xl mx-auto py-5 px-4 sm:px-6" : "max-w-3xl mx-auto py-8 px-4"}>
+      {!embedded && (
+        <header className="text-center mb-8">
+          {onBackToHome && (
+            <div className="flex justify-between items-center mb-6">
+              <button onClick={onBackToHome} className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
+                <ArrowLeft className="w-4 h-4" />
+                Kembali
               </button>
-            )}
-          </div>
-        )}
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">CV ATS Builder</h1>
-        <p className="text-gray-600">Buat CV profesional untuk siswa SMA/SMK, mahasiswa, dan fresh graduate.</p>
-      </header>
+              {user?.user_metadata?.is_admin && (
+                <button
+                  type="button"
+                  onClick={handleFillDummy}
+                  className="flex items-center gap-2 px-4 py-2 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg font-medium transition-colors text-sm"
+                >
+                  <Wand2 className="w-4 h-4" />
+                  Isi Data Dummy
+                </button>
+              )}
+            </div>
+          )}
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">CV ATS Builder</h1>
+          <p className="text-gray-600">Buat CV profesional untuk siswa SMA/SMK, mahasiswa, dan fresh graduate.</p>
+        </header>
+      )}
 
-      <form className="space-y-8">
+      <form className={embedded ? "space-y-6" : "space-y-8"}>
         <PersonalInfoForm data={formData} onUpdate={updateField} />
         <SummaryForm data={formData} onUpdate={updateField} />
         <EducationForm data={formData} onUpdate={updateField} />
@@ -74,16 +83,18 @@ export default function CVForm({ data, onChange, onPreview, onBackToHome }: CVFo
         <AwardForm data={formData} onUpdate={updateField} />
         <HobbyForm data={formData} onUpdate={updateField} />
 
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={onPreview}
-            className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-xl hover:from-blue-600 hover:to-blue-700 focus:ring-4 focus:ring-blue-500/30 transition-all shadow-lg shadow-blue-500/30"
-          >
-            <Eye className="w-5 h-5" />
-            Lihat Preview CV
-          </button>
-        </div>
+        {onPreview && (
+          <div className={embedded ? "lg:hidden flex justify-center pt-2 pb-4" : "flex justify-center"}>
+            <button
+              type="button"
+              onClick={onPreview}
+              className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-xl hover:from-blue-600 hover:to-blue-700 focus:ring-4 focus:ring-blue-500/30 transition-all shadow-lg shadow-blue-500/30 cursor-pointer"
+            >
+              <Eye className="w-5 h-5" />
+              {embedded ? "Lihat Preview PDF" : "Lihat Preview CV"}
+            </button>
+          </div>
+        )}
       </form>
     </div>
   );

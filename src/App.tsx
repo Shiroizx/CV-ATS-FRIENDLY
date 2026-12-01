@@ -1,10 +1,12 @@
-import { Component, lazy, Suspense } from "react";
+import { Component, lazy, Suspense, useCallback, useState } from "react";
 import type { ComponentType, ErrorInfo, ReactNode } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
+import { AnimatePresence } from "motion/react";
 import "animate.css";
 import "sweetalert2/dist/sweetalert2.min.css";
 import Navbar from "./components/Navbar";
+import SplashScreen from "./components/SplashScreen";
 import MainPage from "./pages/MainPage";
 import CVBuilderPage from "./pages/CVBuilderPage";
 import CreativeManagementBuilderPage from "./pages/CreativeManagementBuilderPage";
@@ -112,8 +114,32 @@ const QRGeneratorPage = lazyWithRetry(() => import("./pages/QRGeneratorPage"), "
 const PublicQRViewerPage = lazyWithRetry(() => import("./pages/PublicQRViewerPage"), "qr-public");
 const MyQRCodesPage = lazyWithRetry(() => import("./pages/MyQRCodesPage"), "my-qr-codes");
 const PartnerLogoutPage = lazyWithRetry(() => import("./pages/PartnerLogoutPage"), "partner-logout");
+const CVReviewPage = lazyWithRetry(() => import("./pages/CVReviewPage"), "cv-review");
+
+const SPLASH_STORAGE_KEY = "freebuildcv_splash_seen";
+
+function shouldShowInitialSplash(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.location.pathname !== "/") return false;
+  try {
+    return window.sessionStorage.getItem(SPLASH_STORAGE_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
 
 function App() {
+  const [showSplash, setShowSplash] = useState<boolean>(() => shouldShowInitialSplash());
+
+  const handleSplashComplete = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(SPLASH_STORAGE_KEY, "1");
+    } catch {
+      // Abaikan jika sessionStorage dibatasi
+    }
+    setShowSplash(false);
+  }, []);
+
   const qrHostTarget =
     typeof window !== "undefined"
       ? extractQRHostTargetFromHostname(window.location.hostname)
@@ -140,6 +166,11 @@ function App() {
 
   return (
     <AuthProvider>
+      <AnimatePresence mode="wait">
+        {showSplash && (
+          <SplashScreen key="splash" onComplete={handleSplashComplete} />
+        )}
+      </AnimatePresence>
       <Router>
         <VisitorTracker />
         <Navbar />
@@ -153,6 +184,14 @@ function App() {
           <Route path="/cv-builder/:id?" element={<CVBuilderPage />} />
           <Route path="/builder/creative-management/:id?" element={<CreativeManagementBuilderPage />} />
           <Route path="/builder/portfolio/:id?" element={<PortfolioBuilderPage />} />
+          <Route
+            path="/cek-cv"
+            element={
+              <Suspense fallback={<div className="min-h-screen bg-[#F4F7FE]" />}>
+                <CVReviewPage />
+              </Suspense>
+            }
+          />
           <Route path="/my-resumes" element={<ProtectedRoute><MyResumesPage /></ProtectedRoute>} />
           <Route
             path="/qr-generator"

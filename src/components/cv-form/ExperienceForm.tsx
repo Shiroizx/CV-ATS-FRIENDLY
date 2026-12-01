@@ -1,11 +1,16 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { CVData, Experience } from "../../types";
 import { employmentTypes } from "../../types";
-import { Briefcase, Plus, Trash2, ChevronDown, Sparkles, Loader2 } from "lucide-react";
+import { Briefcase, Plus, Trash2, ChevronDown, Sparkles } from "lucide-react";
 import Swal from "sweetalert2";
 import RichTextEditor from "../ui/RichTextEditor";
 import { useAuth } from "../../contexts/AuthContext";
+import {
+  AiButtonProgressContent,
+  AiInlineProgressStrip,
+} from "../AiProgressLoading";
+import { CV_EXPERIENCE_PROGRESS_STEPS } from "../../lib/aiProgressSteps";
 import {
   buildAiCvContext,
   checkAiExperiencePrerequisites,
@@ -20,10 +25,20 @@ interface ExperienceFormProps {
 export default function ExperienceForm({ data, onUpdate }: ExperienceFormProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [aiLoadingId, setAiLoadingId] = useState<string | null>(null);
+
+  const redirectToLogin = () => {
+    navigate("/login", { state: { from: `${location.pathname}${location.search}` } });
+  };
 
   const handleImproveExperience = async (exp: Experience) => {
     if (aiLoadingId) return;
+
+    if (!user) {
+      redirectToLogin();
+      return;
+    }
 
     const prereq = checkAiExperiencePrerequisites(data, exp);
     if (!prereq.ready) {
@@ -52,8 +67,8 @@ export default function ExperienceForm({ data, onUpdate }: ExperienceFormProps) 
           context: buildAiCvContext(data, exp),
         },
         isLoggedIn: Boolean(user),
-        userId: user?.id,
-        onRequireLogin: () => navigate("/login", { state: { from: "/builder" } }),
+        userId: user.id,
+        onRequireLogin: redirectToLogin,
       });
 
       if (result) {
@@ -220,13 +235,22 @@ export default function ExperienceForm({ data, onUpdate }: ExperienceFormProps) 
                       }`}
                     >
                       {aiLoadingId === exp.id ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <AiButtonProgressContent
+                          active
+                          steps={CV_EXPERIENCE_PROGRESS_STEPS}
+                        />
                       ) : (
-                        <Sparkles className="w-3 h-3" />
+                        <>
+                          <Sparkles className="w-3 h-3 shrink-0" />
+                          <span>Rapikan dengan AI</span>
+                        </>
                       )}
-                      <span>{aiLoadingId === exp.id ? "Merapikan..." : "Rapikan dengan AI"}</span>
                     </button>
                   </div>
+                  <AiInlineProgressStrip
+                    active={aiLoadingId === exp.id}
+                    steps={CV_EXPERIENCE_PROGRESS_STEPS}
+                  />
                   <RichTextEditor value={exp.description} onChange={(value) => updateExperience(exp.id, "description", value)} placeholder="Tulis dulu tugas atau pencapaian Anda di sini, lalu klik 'Rapikan dengan AI' bila ingin dibuat lebih rapi..." />
                 </div>
               </div>

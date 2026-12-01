@@ -1,153 +1,327 @@
-import { useEffect, useMemo } from "react";
-import type { CVData } from "../../types";
-import { ArrowLeft, Printer } from "lucide-react";
-import { sanitizeHtml } from "../../utils/sanitizeHtml";
-import Swal from "sweetalert2";
-import PreviewHeader from "./PreviewHeader";
-import PreviewEducation from "./PreviewEducation";
-import PreviewExperience from "./PreviewExperience";
-import PreviewBootcamp from "./PreviewBootcamp";
-import PreviewSkills from "./PreviewSkills";
-import PreviewAwards from "./PreviewAwards";
-import PreviewHobby from "./PreviewHobby";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Download,
+  FileText,
+  Loader2,
+  Save,
+  SlidersHorizontal,
+} from 'lucide-react';
+import type { CVData } from '../../types';
+import {
+  CV_MARGIN_PRESETS,
+  CV_PAPER_PRESETS,
+  CV_TYPOGRAPHY_PRESETS,
+  hasCvPdfContent,
+  resolveCVPdfLayoutConfig,
+  type CVMarginPreset,
+  type CVPaperSize,
+  type CVPdfLayoutSettings,
+  type CVTypographyPreset,
+  type ResolvedCVPdfLayoutConfig,
+} from '../../lib/cvAtsPdfLayout';
+import { buildCvAtsPdfBlob } from '../../lib/cvAtsPdfExport';
+import PdfCanvasPreview from './PdfCanvasPreview';
+
+interface CvPdfFormatControlsProps {
+  config: ResolvedCVPdfLayoutConfig;
+  onChange: (next: CVPdfLayoutSettings) => void;
+  compact?: boolean;
+}
+
+/**
+ * Kontrol pemilihan ukuran kertas, margin, dan gaya font untuk output PDF CV ATS.
+ */
+export function CvPdfFormatControls({
+  config,
+  onChange,
+  compact = false,
+}: CvPdfFormatControlsProps) {
+  const pillClass = compact
+    ? 'inline-flex items-center gap-1.5 bg-zinc-50 border border-zinc-200 rounded-lg px-2 py-1 text-[11px]'
+    : 'inline-flex items-center gap-1.5 bg-zinc-50 border border-zinc-200 rounded-xl px-2.5 py-1.5 text-xs';
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-500 mr-0.5">
+        <SlidersHorizontal className="w-3.5 h-3.5 text-blue-600" />
+        Format PDF:
+      </span>
+
+      <label className={pillClass}>
+        <span className="font-semibold text-zinc-500">Kertas</span>
+        <select
+          aria-label="Pilih ukuran kertas PDF"
+          value={config.paper.id}
+          onChange={(e) =>
+            onChange({
+              ...config.settings,
+              paperSize: e.target.value as CVPaperSize,
+            })
+          }
+          className="bg-transparent font-bold text-zinc-900 outline-none cursor-pointer"
+        >
+          {Object.values(CV_PAPER_PRESETS).map((preset) => (
+            <option key={preset.id} value={preset.id}>
+              {preset.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className={pillClass}>
+        <span className="font-semibold text-zinc-500">Margin</span>
+        <select
+          aria-label="Pilih margin kertas PDF"
+          value={config.margin.id}
+          onChange={(e) =>
+            onChange({
+              ...config.settings,
+              marginPreset: e.target.value as CVMarginPreset,
+            })
+          }
+          className="bg-transparent font-bold text-zinc-900 outline-none cursor-pointer"
+        >
+          {Object.values(CV_MARGIN_PRESETS).map((preset) => (
+            <option key={preset.id} value={preset.id}>
+              {preset.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className={pillClass}>
+        <span className="font-semibold text-zinc-500">Font</span>
+        <select
+          aria-label="Pilih gaya font & ukuran PDF"
+          value={config.typography.id}
+          onChange={(e) =>
+            onChange({
+              ...config.settings,
+              typographyPreset: e.target.value as CVTypographyPreset,
+            })
+          }
+          className="bg-transparent font-bold text-zinc-900 outline-none cursor-pointer"
+        >
+          {Object.values(CV_TYPOGRAPHY_PRESETS).map((preset) => (
+            <option key={preset.id} value={preset.id}>
+              {preset.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+interface CvPdfPreviewSurfaceProps {
+  hasContent: boolean;
+  pdfBlob: Blob | null;
+  isGenerating: boolean;
+  error: string | null;
+  config: ResolvedCVPdfLayoutConfig;
+  onPageCountChange?: (pageCount: number) => void;
+}
+
+/**
+ * Permukaan pratinjau PDF (menampilkan kanvas PDF asli atau lembar kosong proporsional jika form masih kosong).
+ */
+export function CvPdfPreviewSurface({
+  hasContent,
+  pdfBlob,
+  isGenerating,
+  error,
+  config,
+  onPageCountChange,
+}: CvPdfPreviewSurfaceProps) {
+  if (!hasContent) {
+    return (
+      <div className="w-full max-w-[820px] mx-auto py-4 sm:py-5">
+        <div
+          className="w-full max-w-[740px] mx-auto bg-white rounded-xs shadow-[0_12px_36px_rgba(15,23,42,0.08)] ring-1 ring-zinc-200/90 flex flex-col items-center justify-center text-center p-8 sm:p-12"
+          style={{ aspectRatio: `${config.paper.widthMm} / ${config.paper.heightMm}` }}
+        >
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+            <FileText className="w-6 h-6" />
+          </div>
+          <p className="text-base sm:text-lg font-bold text-zinc-900">
+            Live PDF Preview Siap
+          </p>
+          <p className="text-xs sm:text-sm text-zinc-500 mt-1.5 max-w-sm leading-relaxed">
+            Mulai isi data CV di sebelah kiri untuk melihat pratinjau PDF secara langsung — tata letak dan margin 100% sama dengan file PDF unduhan.
+          </p>
+          <div className="mt-5 inline-flex flex-wrap justify-center gap-2 text-[11px] font-semibold text-zinc-600">
+            <span className="px-2.5 py-1 rounded-full bg-zinc-100">
+              {config.paper.label}
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-zinc-100">
+              Margin {config.margin.verticalMm}×{config.margin.horizontalMm} mm
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <PdfCanvasPreview
+      pdfBlob={pdfBlob}
+      isGenerating={isGenerating}
+      error={error}
+      config={config}
+      onPageCountChange={onPageCountChange}
+    />
+  );
+}
 
 interface CVPreviewProps {
   data: CVData;
+  pdfLayout: CVPdfLayoutSettings;
+  onChangePdfLayout: (next: CVPdfLayoutSettings) => void;
   onBack: () => void;
-  onPrint: () => void;
+  onDownloadPdf: (precompiledBlob?: Blob | null) => Promise<void> | void;
+  isDownloading?: boolean;
   onSave?: () => void;
   isSaving?: boolean;
   isLoggedIn?: boolean;
 }
 
-const formatDate = (dateString: string): string => {
-  if (!dateString) return "";
-  try {
-    const date = new Date(dateString);
-    const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-    return `${months[date.getMonth()]} ${date.getFullYear()}`;
-  } catch {
-    return dateString;
-  }
-};
+export default function CVPreview({
+  data,
+  pdfLayout,
+  onChangePdfLayout,
+  onBack,
+  onDownloadPdf,
+  isDownloading = false,
+  onSave,
+  isSaving,
+  isLoggedIn,
+}: CVPreviewProps) {
+  const [renderedState, setRenderedState] = useState<{
+    signature: string;
+    blob: Blob | null;
+    error: string | null;
+  }>({
+    signature: '',
+    blob: null,
+    error: null,
+  });
+  const [pageCount, setPageCount] = useState<number>(1);
+  const generationSeqRef = useRef(0);
 
-export default function CVPreview({ data, onBack, onPrint, onSave, isSaving, isLoggedIn }: CVPreviewProps) {
-  const isIOSSafari = useMemo(() => {
-    const ua = navigator.userAgent || navigator.vendor || (window as unknown as { opera?: string }).opera || "";
-    const isiOS = /iPhone|iPad|iPod/i.test(ua);
-    const isSafari = /Safari/i.test(ua) && !/Chrome/i.test(ua);
-    return isiOS && isSafari;
+  const resolvedConfig = useMemo(() => resolveCVPdfLayoutConfig(pdfLayout), [pdfLayout]);
+  const hasContent = useMemo(() => hasCvPdfContent(data), [data]);
+  const currentSignature = useMemo(
+    () => JSON.stringify({ data, pdfLayout: resolvedConfig.settings }),
+    [data, resolvedConfig.settings]
+  );
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  // Pastikan saat masuk ke halaman preview, posisi scroll di atas dan tampilkan splash sekali
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!hasContent) return;
+    const seq = generationSeqRef.current + 1;
+    generationSeqRef.current = seq;
 
-    const htmlContent = isIOSSafari
-      ? `
-        <p class="text-gray-700 mb-3">Gunakan tombol <strong>Print / Save as PDF</strong> di atas untuk menyimpan CV kamu dalam bentuk PDF.</p>
-        <p class="text-sm text-gray-600 mb-2">Untuk hasil terbaik, pastikan ukuran kertas <strong>A4</strong>, orientasi <strong>Portrait</strong>, dan Margin <strong>Default</strong>.</p>
-        <div class="mt-3 rounded-lg bg-yellow-50 border border-yellow-200 p-3 text-sm text-yellow-900">
-          📱 <strong>Pengguna iPhone/iPad:</strong> Jika ingin menyimpan CV sebagai PDF dengan hasil yang lebih maksimal, disarankan menggunakan aplikasi <strong>Chrome</strong> di iOS, atau simpan/print dari laptop/PC.
-        </div>
-      `
-      : `
-        <p class="text-gray-700 mb-2">Gunakan tombol <strong>Print / Save as PDF</strong> di atas untuk menyimpan CV kamu dalam bentuk PDF.</p>
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-900 space-y-1 my-3">
-          <p>📄 <strong>Pengaturan Cetak Terbaik:</strong></p>
-          <ul class="list-disc list-inside space-y-0.5 text-xs text-blue-800">
-            <li>Kertas: <strong>A4</strong> (Portrait)</li>
-            <li>Margin: <strong>Default</strong> (jarak atas & samping rapi di semua lembar)</li>
-            <li>Headers and footers: <strong>Jangan dicentang</strong></li>
-          </ul>
-        </div>
-      `;
+    const timerId = window.setTimeout(() => {
+      void buildCvAtsPdfBlob(data, resolvedConfig.settings)
+        .then(({ blob }) => {
+          if (generationSeqRef.current !== seq) return;
+          setRenderedState({
+            signature: currentSignature,
+            blob,
+            error: null,
+          });
+        })
+        .catch((err) => {
+          if (generationSeqRef.current !== seq) return;
+          setRenderedState((prev) => ({
+            ...prev,
+            signature: currentSignature,
+            error: err instanceof Error ? err.message : 'Gagal membuat pratinjau PDF.',
+          }));
+        });
+    }, 100);
 
-    Swal.fire({
-      icon: 'info',
-      title: 'Cara Menyimpan CV',
-      html: htmlContent,
-      confirmButtonText: 'Mengerti',
-      showClass: {
-        popup: 'animate__animated animate__fadeInDown animate__faster',
-        backdrop: 'animate__animated animate__fadeIn'
-      },
-      hideClass: {
-        popup: 'animate__animated animate__fadeOutUp animate__faster',
-        backdrop: 'animate__animated animate__fadeOut'
-      },
-      customClass: {
-        popup: 'rounded-2xl shadow-2xl',
-        title: 'text-2xl font-bold',
-        htmlContainer: 'text-left',
-        confirmButton: 'px-6 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all hover:scale-105 bg-blue-600 hover:bg-blue-700 text-white',
-      },
-      buttonsStyling: false,
-    });
-  }, [isIOSSafari]);
+    return () => window.clearTimeout(timerId);
+  }, [data, hasContent, resolvedConfig.settings, currentSignature]);
+
+  const isGenerating = hasContent && renderedState.signature !== currentSignature;
+  const pdfBlob = hasContent ? renderedState.blob : null;
+  const buildError = isGenerating ? null : renderedState.error;
 
   return (
-    <div className="min-h-screen bg-gray-100 print:bg-white relative">
-      <nav className="print:hidden sticky top-0 bg-white border-b border-gray-200 shadow-sm z-10">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:justify-between">
-          <button onClick={onBack} className="flex items-center justify-center gap-2 px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors font-medium">
-            <ArrowLeft className="w-4 h-4" />
-            Kembali ke Form
-          </button>
-          <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-            {isLoggedIn && onSave && (
+    <div className="min-h-screen bg-[#EEF2F7] relative">
+      <nav className="sticky top-0 bg-white/95 backdrop-blur-md border-b border-zinc-200 shadow-xs z-20">
+        <div className="max-w-5xl mx-auto px-4 py-3 space-y-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:justify-between">
+            <div className="flex items-center gap-2.5">
               <button
-                onClick={onSave}
-                disabled={isSaving}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium shadow-md disabled:opacity-50"
+                type="button"
+                onClick={onBack}
+                className="flex items-center justify-center gap-2 px-4 py-2 text-zinc-700 bg-zinc-100 rounded-xl hover:bg-zinc-200 transition-colors text-sm font-semibold cursor-pointer"
               >
-                <Printer className="w-5 h-5 hidden" /> {/* Just to keep spacing similar if needed */}
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>
-                {isSaving ? "Menyimpan..." : "Simpan CV"}
+                <ArrowLeft className="w-4 h-4" />
+                Kembali ke Form
               </button>
-            )}
-            <button onClick={onPrint} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-md">
-              <Printer className="w-5 h-5" />
-              Print / Save as PDF
-            </button>
+
+              <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Pratinjau 100% Sama Dengan PDF ({pageCount} Hal)
+              </span>
+            </div>
+
+            <div className="flex gap-2 w-full sm:w-auto">
+              {isLoggedIn && onSave && (
+                <button
+                  type="button"
+                  onClick={onSave}
+                  disabled={isSaving}
+                  className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors text-sm font-semibold shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  {isSaving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4" />
+                  )}
+                  {isSaving ? 'Menyimpan...' : 'Simpan CV'}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void onDownloadPdf(isGenerating ? null : pdfBlob)}
+                disabled={isDownloading}
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors text-sm font-bold shadow-md disabled:opacity-50 cursor-pointer"
+              >
+                {isDownloading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4" />
+                )}
+                {isDownloading ? 'Menyiapkan PDF...' : 'Download PDF'}
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-zinc-100">
+            <CvPdfFormatControls config={resolvedConfig} onChange={onChangePdfLayout} />
           </div>
         </div>
       </nav>
 
-      <main className="max-w-4xl mx-auto bg-white shadow-lg print:shadow-none print:max-w-none my-4 print:my-0">
-        <article className="p-8 md:p-10 print:p-0 font-serif">
-          <PreviewHeader
-            profilePhoto={data.profilePhoto}
-            fullName={data.fullName}
-            phone={data.phone}
-            email={data.email}
-            linkedin={data.linkedin}
-            showLinkedinUnderline={data.showLinkedinUnderline}
-            portfolio={data.portfolio}
-            showPortfolioUnderline={data.showPortfolioUnderline}
-            address={data.address}
-          />
-
-          {data.summary && (
-            <section className="mb-5">
-              <div className="cv-content text-sm text-black leading-relaxed text-justify" dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.summary) }} />
-            </section>
-          )}
-
-          <PreviewEducation education={data.education} formatDate={formatDate} />
-          <PreviewExperience experiences={data.experiences} formatDate={formatDate} />
-          <PreviewBootcamp bootcamps={data.bootcamps} formatDate={formatDate} />
-          <PreviewSkills skills={data.skills} />
-          <PreviewAwards awards={data.awards} />
-          <PreviewHobby hobbies={data.hobbies} />
-
-          {!data.fullName && !data.summary && data.experiences.length === 0 && data.education.length === 0 && (
-            <div className="text-center py-12 text-gray-500 print:hidden">
-              <p className="text-lg">Belum ada data CV</p>
-              <p className="text-sm mt-1">Kembali ke form untuk mengisi data CV Anda</p>
-            </div>
-          )}
-        </article>
+      <main className="px-3 sm:px-6 pb-16">
+        <CvPdfPreviewSurface
+          hasContent={hasContent}
+          pdfBlob={pdfBlob}
+          isGenerating={isGenerating}
+          error={buildError}
+          config={resolvedConfig}
+          onPageCountChange={setPageCount}
+        />
       </main>
     </div>
   );

@@ -8,7 +8,6 @@ import { X } from 'lucide-react';
 import loginAnimation from '../assets/animations/login.json';
 import { useAuth } from '../contexts/AuthContext';
 import HeroSection from '../components/home/HeroSection';
-import CapabilityTicker from '../components/home/CapabilityTicker';
 import FeaturesBentoSection from '../components/home/FeaturesBentoSection';
 import WorkflowParallaxSection from '../components/home/WorkflowParallaxSection';
 import TemplatesShowcaseSection from '../components/home/TemplatesShowcaseSection';
@@ -76,153 +75,30 @@ export default function MainPage() {
             },
           });
 
-          // 2. Hero: Animasi masuk terkoordinasi + penghitung metrik
+          // 2. Hero: Animasi masuk terkoordinasi untuk kolom kiri & kanvas 3D
           const heroTl = gsap.timeline({
-            defaults: { ease: 'power3.out', duration: 0.7 },
+            defaults: { ease: 'power3.out', duration: 0.6 },
           });
 
           heroTl
             .from('[data-hero-enter]', {
-              y: 26,
+              y: 20,
               autoAlpha: 0,
               stagger: 0.08,
               clearProps: 'transform,opacity,visibility',
             })
             .from(
-              '[data-hero-underline]',
-              {
-                scaleX: 0,
-                duration: 0.55,
-                ease: 'power2.out',
-                clearProps: 'transform',
-              },
-              '-=0.4'
-            )
-            .from(
               '[data-hero-stage]',
               {
-                scale: 0.96,
+                scale: 0.97,
                 autoAlpha: 0,
-                duration: 0.75,
+                duration: 0.7,
                 clearProps: 'transform,opacity,visibility',
               },
               '<'
             );
 
-          gsap.utils.toArray<HTMLElement>('[data-hero-counter]').forEach((el) => {
-            const target = Number(el.dataset.heroCounter ?? '0');
-            if (!Number.isFinite(target) || target === 0) return;
-            const state = { value: 0 };
-            gsap.to(state, {
-              value: target,
-              duration: 1.1,
-              delay: 0.25,
-              ease: 'power2.out',
-              onUpdate: () => {
-                el.textContent = String(Math.round(state.value));
-              },
-            });
-          });
-
-          // 3. Hero: Parallax scroll multi-lapisan
-          const heroTrigger = {
-            trigger: '[data-gsap-section="hero"]',
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 1,
-          };
-
-          gsap.fromTo(
-            '[data-hero-parallax="bg"]',
-            { y: 0 },
-            { y: isDesktop ? 76 : 36, ease: 'none', scrollTrigger: heroTrigger }
-          );
-          gsap.fromTo(
-            '[data-hero-parallax="back"]',
-            { y: 0, rotation: isDesktop ? -2 : 0 },
-            {
-              y: isDesktop ? -30 : -14,
-              rotation: isDesktop ? -5 : -2,
-              ease: 'none',
-              scrollTrigger: heroTrigger,
-            }
-          );
-          gsap.fromTo(
-            '[data-hero-parallax="card"]',
-            { y: 0 },
-            { y: isDesktop ? -52 : -22, ease: 'none', scrollTrigger: heroTrigger }
-          );
-          gsap.fromTo(
-            '[data-hero-parallax="qr"]',
-            { y: 0 },
-            { y: isDesktop ? -88 : -32, ease: 'none', scrollTrigger: heroTrigger }
-          );
-          gsap.fromTo(
-            '[data-hero-parallax="badge"]',
-            { y: 0 },
-            { y: isDesktop ? -36 : -16, ease: 'none', scrollTrigger: heroTrigger }
-          );
-
-          // Interaksi kursor halus khusus desktop memakai quickTo
-          let cleanupPointer: (() => void) | undefined;
-          const stageEl = pageRef.current?.querySelector<HTMLElement>('[data-hero-stage]');
-          const cardLayer = stageEl?.querySelector<HTMLElement>('[data-hero-parallax="card"]');
-          const qrLayer = stageEl?.querySelector<HTMLElement>('[data-hero-parallax="qr"]');
-
-          if (isDesktop && stageEl && cardLayer && qrLayer) {
-            const cardX = gsap.quickTo(cardLayer, 'x', { duration: 0.45, ease: 'power3.out' });
-            const cardRotate = gsap.quickTo(cardLayer, 'rotation', {
-              duration: 0.55,
-              ease: 'power3.out',
-            });
-            const qrX = gsap.quickTo(qrLayer, 'x', { duration: 0.5, ease: 'power3.out' });
-
-            const onPointerMove = (e: PointerEvent) => {
-              const rect = stageEl.getBoundingClientRect();
-              const normX = (e.clientX - rect.left) / rect.width - 0.5;
-              cardX(normX * 14);
-              cardRotate(normX * 1.6);
-              qrX(normX * -20);
-            };
-
-            const onPointerLeave = () => {
-              cardX(0);
-              cardRotate(0);
-              qrX(0);
-            };
-
-            stageEl.addEventListener('pointermove', onPointerMove);
-            stageEl.addEventListener('pointerleave', onPointerLeave);
-            cleanupPointer = () => {
-              stageEl.removeEventListener('pointermove', onPointerMove);
-              stageEl.removeEventListener('pointerleave', onPointerLeave);
-            };
-          }
-
-          // 4. Ticker Kapabilitas: Marquee tak terbatas + offset scroll parallax
-          gsap.to('[data-ticker-track]', {
-            xPercent: -50,
-            duration: 28,
-            ease: 'none',
-            repeat: -1,
-          });
-
-          gsap.fromTo(
-            '[data-ticker-parallax]',
-            { x: 24 },
-            {
-              x: isDesktop ? -72 : -36,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: '[data-gsap-section="ticker"]',
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: 1,
-              },
-            }
-          );
-
-          // 5. Features Bento: Parallax latar + perbedaan kedalaman kolom kiri/kanan
+          // 3. Features Bento: Parallax latar + perbedaan kedalaman kolom kiri/kanan
           gsap.fromTo(
             '[data-bento-parallax="bg"]',
             { y: 36 },
@@ -574,10 +450,6 @@ export default function MainPage() {
               ScrollTrigger.refresh();
             });
           }
-
-          return () => {
-            cleanupPointer?.();
-          };
         }
       );
 
@@ -668,10 +540,7 @@ export default function MainPage() {
         onExploreTemplates={() =>
           templatesSectionRef.current?.scrollIntoView({ behavior: 'smooth' })
         }
-        onOpenQRGenerator={() => navigate('/qr-generator')}
       />
-
-      <CapabilityTicker />
 
       <FeaturesBentoSection
         onStartBuilder={() => navigate('/builder')}

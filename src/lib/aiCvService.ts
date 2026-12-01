@@ -6,13 +6,19 @@ import {
   recordCompletedAiUsage,
   type AiQuotaInfo,
 } from './aiQuota';
-import { getDeviceFingerprint } from './downloadCredit';
 import {
   checkAiExperiencePrerequisites,
   formatEducationText,
   formatSkillsText,
   stripAiHtmlTags,
 } from './aiRules';
+import {
+  applySignalsAndCalibration,
+  parseCvReviewModelJson,
+  type CVReviewResult,
+  type CVReviewSignals,
+} from './cvPdfReview';
+import { supabase } from './supabase';
 
 export { checkAiExperiencePrerequisites, formatEducationText, formatSkillsText };
 
@@ -107,103 +113,62 @@ export function checkAiSummaryPrerequisites(data: CVData): AiPrerequisiteCheck {
 export class AiServiceError extends Error {
   rateLimited?: boolean;
   freeTierExhausted?: boolean;
+  requiresAuth?: boolean;
   retryAfterSeconds?: number;
 
   constructor(
     message: string,
-    opts?: { rateLimited?: boolean; freeTierExhausted?: boolean; retryAfterSeconds?: number }
+    opts?: {
+      rateLimited?: boolean;
+      freeTierExhausted?: boolean;
+      requiresAuth?: boolean;
+      retryAfterSeconds?: number;
+    }
   ) {
     super(message);
     this.name = 'AiServiceError';
     this.rateLimited = opts?.rateLimited;
     this.freeTierExhausted = opts?.freeTierExhausted;
+    this.requiresAuth = opts?.requiresAuth;
     this.retryAfterSeconds = opts?.retryAfterSeconds;
   }
 }
 
-export async function generateAiCvContent(
-  params: GenerateAiCvParams,
-  userId?: string | null
-): Promise<string> {
-  const clientKey = userId ? `user:${userId}` : `guest:${getDeviceFingerprint()}`;
-  const res = await fetch('/api/ai-cv', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-ai-client-key': clientKey,
-    },
-    body: JSON.stringify(params),
-  });
-
-  if (res.status === 404) {
-    throw new AiServiceError(
-      "Endpoint /api/ai-cv belum aktif. Jalankan 'npm run dev' di lokal atau deploy ke Vercel."
-    );
-  }
-
-  const data = (await res.json().catch(() => ({}))) as {
-    text?: string;
-    error?: string;
-    rateLimited?: boolean;
-    freeTierExhausted?: boolean;
-    retryAfterSeconds?: number;
-  };
-  if (!res.ok || !data.text) {
-    throw new AiServiceError(data.error || 'Gagal menghasilkan teks AI.', {
-      rateLimited: data.rateLimited,
-      freeTierExhausted: data.freeTierExhausted,
-      retryAfterSeconds: data.retryAfterSeconds,
-    });
-  }
-
-  return data.text;
-}
-
-/**
- * Menjalankan permintaan AI CV lengkap dengan pengecekan kuota harian (5/10),
- * anti-spam rate limit (3x/menit), dan penanganan batas Free Tier.
- */
-export async function runGuardedAiRequest(options: {
-  params: GenerateAiCvParams;
+async function executeGuardedAiOperation<T>(options: {
   isLoggedIn: boolean;
   userId?: string | null;
   onRequireLogin?: () => void;
-}): Promise<{ text: string; quota: AiQuotaInfo } | null> {
-  const { params, isLoggedIn, userId, onRequireLogin } = options;
+  action: (ctx: { accessToken: string; userId: string }) => Promise<T>;
+}): Promise<{ result: T; quota: AiQuotaInfo } | null> {
+  const { isLoggedIn, userId, onRequireLogin, action } = options;
 
-  const quota = await precheckAiQuota(isLoggedIn);
+  if (!isLoggedIn || !userId) {
+    onRequireLogin?.();
+    return null;
+  }
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (!session?.access_token) {
+    onRequireLogin?.();
+    return null;
+  }
+
+  const quota = await precheckAiQuota(true);
   if (!quota.allowed) {
-    if (!isLoggedIn) {
-      const res = await Swal.fire({
-        icon: 'warning',
-        title: 'Kredit AI Harian Tamu Habis',
-        html: `Anda sudah menggunakan <strong>${quota.count}/${quota.max}</strong> kredit AI gratis hari ini.<br/><br/>Login gratis untuk mendapatkan kuota AI <strong>10x/hari</strong>, atau tunggu reset otomatis setiap pukul <strong>00:00 WIB</strong>.`,
-        confirmButtonText: 'Login Sekarang',
-        showCancelButton: true,
-        cancelButtonText: 'Nanti Saja',
-        customClass: {
-          popup: 'rounded-2xl',
-          confirmButton: 'px-5 py-2 rounded-xl bg-blue-600 text-white font-semibold',
-          cancelButton: 'px-5 py-2 rounded-xl bg-zinc-200 text-zinc-700 font-semibold',
-        },
-        buttonsStyling: false,
-      });
-      if (res.isConfirmed && onRequireLogin) {
-        onRequireLogin();
-      }
-    } else {
-      await Swal.fire({
-        icon: 'error',
-        title: 'Batas Kredit AI Harian Tercapai',
-        html: `Anda sudah menggunakan <strong>${quota.count}/${quota.max}</strong> kredit AI hari ini. Kuota direset otomatis setiap pukul <strong>00:00 WIB</strong>.`,
-        confirmButtonText: 'Mengerti',
-        customClass: {
-          popup: 'rounded-2xl',
-          confirmButton: 'px-5 py-2 rounded-xl bg-red-600 text-white font-semibold',
-        },
-        buttonsStyling: false,
-      });
-    }
+    await Swal.fire({
+      icon: 'error',
+      title: 'Batas Kredit AI Harian Tercapai',
+      html: `Anda sudah menggunakan <strong>${quota.count}/${quota.max}</strong> kredit AI hari ini. Kuota direset otomatis setiap pukul <strong>00:00 WIB</strong>.`,
+      confirmButtonText: 'Mengerti',
+      customClass: {
+        popup: 'rounded-2xl',
+        confirmButton: 'px-5 py-2 rounded-xl bg-red-600 text-white font-semibold',
+      },
+      buttonsStyling: false,
+    });
     return null;
   }
 
@@ -224,10 +189,15 @@ export async function runGuardedAiRequest(options: {
   }
 
   try {
-    const text = await generateAiCvContent(params, userId);
-    const updatedQuota = await recordCompletedAiUsage(isLoggedIn);
-    return { text, quota: updatedQuota };
+    const result = await action({ accessToken: session.access_token, userId });
+    const updatedQuota = await recordCompletedAiUsage(true);
+    return { result, quota: updatedQuota };
   } catch (err) {
+    if (err instanceof AiServiceError && err.requiresAuth) {
+      onRequireLogin?.();
+      return null;
+    }
+
     if (err instanceof AiServiceError && err.freeTierExhausted) {
       await Swal.fire({
         icon: 'warning',
@@ -271,4 +241,142 @@ export async function runGuardedAiRequest(options: {
     });
     return null;
   }
+}
+
+export async function generateAiCvContent(
+  params: GenerateAiCvParams,
+  userId: string,
+  accessToken: string
+): Promise<string> {
+  const res = await fetch('/api/ai-cv', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+      'x-ai-client-key': `user:${userId}`,
+    },
+    body: JSON.stringify(params),
+  });
+
+  if (res.status === 404) {
+    throw new AiServiceError(
+      "Endpoint /api/ai-cv belum aktif. Jalankan 'npm run dev' di lokal atau deploy ke Vercel."
+    );
+  }
+
+  const data = (await res.json().catch(() => ({}))) as {
+    text?: string;
+    error?: string;
+    rateLimited?: boolean;
+    freeTierExhausted?: boolean;
+    requiresAuth?: boolean;
+    retryAfterSeconds?: number;
+  };
+  if (!res.ok || !data.text) {
+    throw new AiServiceError(data.error || 'Gagal menghasilkan teks AI.', {
+      rateLimited: data.rateLimited,
+      freeTierExhausted: data.freeTierExhausted,
+      requiresAuth: data.requiresAuth || res.status === 401,
+      retryAfterSeconds: data.retryAfterSeconds,
+    });
+  }
+
+  return data.text;
+}
+
+/**
+ * Menjalankan permintaan AI CV lengkap dengan kewajiban login, kuota harian per-user,
+ * anti-spam rate limit (3x/menit), dan penanganan batas Free Tier.
+ */
+export async function runGuardedAiRequest(options: {
+  params: GenerateAiCvParams;
+  isLoggedIn: boolean;
+  userId?: string | null;
+  onRequireLogin?: () => void;
+}): Promise<{ text: string; quota: AiQuotaInfo } | null> {
+  const executed = await executeGuardedAiOperation({
+    isLoggedIn: options.isLoggedIn,
+    userId: options.userId,
+    onRequireLogin: options.onRequireLogin,
+    action: ({ accessToken, userId }) => generateAiCvContent(options.params, userId, accessToken),
+  });
+  return executed ? { text: executed.result, quota: executed.quota } : null;
+}
+
+/**
+ * Menganalisis teks CV PDF milik user yang sudah login melalui Gemini AI Free Tier,
+ * sekaligus mencatat pemakaiannya ke kredit AI per-user (reset 00:00 WIB).
+ */
+export async function runGuardedAiCvReview(options: {
+  cvText: string;
+  targetRole?: string;
+  fileName?: string;
+  signals: CVReviewSignals;
+  isLoggedIn: boolean;
+  userId?: string | null;
+  onRequireLogin?: () => void;
+}): Promise<{ review: CVReviewResult; quota: AiQuotaInfo } | null> {
+  const { cvText, targetRole, fileName, signals, isLoggedIn, userId, onRequireLogin } = options;
+
+  const executed = await executeGuardedAiOperation({
+    isLoggedIn,
+    userId,
+    onRequireLogin,
+    action: async ({ accessToken, userId: verifiedUserId }) => {
+      const res = await fetch('/api/ai-cv', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+          'x-ai-client-key': `user:${verifiedUserId}`,
+        },
+        body: JSON.stringify({
+          mode: 'review',
+          cvText,
+          targetRole: targetRole?.trim() || '',
+          pageCount: signals.pageCount,
+          fileName: fileName || 'cv.pdf',
+          hasScrambledStreamOrder: signals.hasScrambledStreamOrder,
+        }),
+      });
+
+      if (res.status === 404) {
+        throw new AiServiceError(
+          "Endpoint /api/ai-cv belum aktif. Jalankan 'npm run dev' di lokal atau deploy ke Vercel."
+        );
+      }
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        review?: unknown;
+        text?: string;
+        error?: string;
+        rateLimited?: boolean;
+        freeTierExhausted?: boolean;
+        requiresAuth?: boolean;
+        retryAfterSeconds?: number;
+      };
+
+      if (!res.ok) {
+        throw new AiServiceError(payload.error || 'Gagal menganalisis CV PDF.', {
+          rateLimited: payload.rateLimited,
+          freeTierExhausted: payload.freeTierExhausted,
+          requiresAuth: payload.requiresAuth || res.status === 401,
+          retryAfterSeconds: payload.retryAfterSeconds,
+        });
+      }
+
+      const rawJson =
+        payload.review && typeof payload.review === 'object'
+          ? JSON.stringify(payload.review)
+          : payload.text || '';
+      const parsed = parseCvReviewModelJson(rawJson);
+      if (!parsed) {
+        throw new AiServiceError('Format rangkuman AI tidak valid, silakan coba lagi.');
+      }
+
+      return applySignalsAndCalibration(parsed, signals, targetRole);
+    },
+  });
+
+  return executed ? { review: executed.result, quota: executed.quota } : null;
 }

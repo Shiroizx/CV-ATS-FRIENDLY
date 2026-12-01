@@ -26,6 +26,7 @@ export default function LoginPage() {
             ? rawFrom
             : "/";
     const isFromQrFeature = redirectTo.startsWith("/qr-generator") || redirectTo.startsWith("/my-qr-codes");
+    const isFromCvReviewFeature = redirectTo.startsWith("/cek-cv");
 
     // Lockout countdown timer
     useEffect(() => {
@@ -220,6 +221,12 @@ export default function LoginPage() {
                         {isFromQrFeature && (
                             <div className="mb-6 rounded-xl bg-blue-50 border border-blue-200 px-4 py-3 text-sm text-blue-900">
                                 Silakan login atau daftar terlebih dahulu untuk mengunduh Kode QR Anda.
+                            </div>
+                        )}
+
+                        {isFromCvReviewFeature && (
+                            <div className="mb-6 rounded-xl bg-indigo-50 border border-indigo-200 px-4 py-3 text-sm text-indigo-900">
+                                Silakan login atau daftar terlebih dahulu untuk menggunakan fitur <strong>Cek CV AI</strong> dengan kredit AI gratis per akun.
                             </div>
                         )}
 
