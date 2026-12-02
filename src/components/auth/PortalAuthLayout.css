@@ -1,0 +1,200 @@
+.portal-auth {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ffffff;
+  color: #0b0b0f;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  --tx: 0px;
+  --ty: 0px;
+}
+
+.portal-glow {
+  position: fixed;
+  inset: -20%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      52% 48% at 78% 18%,
+      rgba(2, 238, 255, 0.22) 0%,
+      rgba(127, 160, 255, 0.14) 40%,
+      rgba(75, 100, 191, 0.04) 70%,
+      transparent 100%
+    ),
+    radial-gradient(
+      45% 42% at 22% 84%,
+      rgba(127, 160, 255, 0.14) 0%,
+      rgba(2, 238, 255, 0.08) 45%,
+      transparent 100%
+    );
+  transform: translate3d(var(--tx), var(--ty), 0);
+  transition: opacity 0.45s ease;
+}
+
+.portal-auth.is-hovering .portal-glow {
+  opacity: 1;
+  filter: saturate(1.25);
+}
+
+.portal-rings {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: max(128vmax, 1320px);
+  height: max(128vmax, 1320px);
+  transform: translate3d(calc(-50% + var(--tx)), calc(-50% + var(--ty)), 0);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.portal-rings .base {
+  fill: none;
+  stroke: rgba(15, 23, 42, 0.055);
+  stroke-width: 1;
+}
+
+.portal-rings .arc {
+  fill: none;
+  stroke: url(#portal-arc-gradient);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.55;
+  transform-origin: 1000px 1000px;
+  animation: portal-spin var(--duration, 44s) linear infinite;
+  transition: opacity 0.35s ease, stroke-width 0.35s ease;
+}
+
+.portal-rings .arc.reverse {
+  animation-direction: reverse;
+}
+
+.portal-auth.is-hovering .portal-rings .arc {
+  opacity: 0.92;
+  stroke-width: 2.2;
+}
+
+.portal-rings .wave {
+  fill: none;
+  stroke: rgba(2, 210, 235, 0.22);
+  stroke-width: 1.4;
+  transform-origin: 1000px 1000px;
+  animation: portal-wave 9s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+
+.portal-rings .wave-b {
+  animation-delay: -4.5s;
+}
+
+@keyframes portal-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes portal-wave {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(3.35);
+    opacity: 0;
+  }
+}
+
+@keyframes portal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.portal-rise {
+  animation: portal-rise 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.portal-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.portal-field:focus-within {
+  border-color: #00d2f0;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(2, 238, 255, 0.22), 0 4px 14px -4px rgba(2, 210, 235, 0.25);
+}
+
+.portal-field input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-size: 14px;
+  color: #09090b;
+}
+
+.portal-field input::placeholder {
+  color: #94a3b8;
+}
+
+.portal-primary {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  border: 0;
+  background: #02e7ff;
+  color: #08121a;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px -6px rgba(2, 214, 240, 0.55);
+  transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.portal-primary:hover:not(:disabled) {
+  background: #00d5ee;
+  box-shadow: 0 14px 30px -6px rgba(2, 214, 240, 0.7);
+}
+
+.portal-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.portal-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-rings .arc,
+  .portal-rings .wave,
+  .portal-rise {
+    animation: none !important;
+  }
+}
