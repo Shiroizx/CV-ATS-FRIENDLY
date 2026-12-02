@@ -36,9 +36,11 @@ export default function CreativeManagementForm({ data, onChange }: CreativeManag
           return;
         }
 
-        // Check file type
-        if (!file.type.startsWith("image/")) {
-          alert("File harus berupa gambar");
+        // Check file type (hanya raster aman, blokir SVG)
+        const allowedMime = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+        if (!allowedMime.includes(file.type.toLowerCase())) {
+          alert("Format foto harus PNG, JPG, atau WEBP.");
+          e.target.value = "";
           return;
         }
 

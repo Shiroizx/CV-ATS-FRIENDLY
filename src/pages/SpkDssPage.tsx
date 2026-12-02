@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { escapeCsvCell } from "../utils/sanitizeHtml";
 import { computeAhp } from "../lib/spk/ahp";
 import { computeTopsis } from "../lib/spk/topsis";
 import { computeSaw } from "../lib/spk/saw";
@@ -265,12 +266,12 @@ export default function SpkDssPage() {
     if (!tableRows.length) return;
     const header = ["Rank", "Nama", "Email", ...CRITERIA.map((c) => c.name), "Skor Akhir"];
     const csvRows = [
-      header.join(","),
+      header.map((h) => escapeCsvCell(h)).join(","),
       ...tableRows.map((r) =>
         [
           r.rank,
-          `"${r.name}"`,
-          `"${r.email}"`,
+          escapeCsvCell(r.name),
+          escapeCsvCell(r.email),
           ...r.scores.map((s) => s.toFixed(2)),
           r.finalScore.toFixed(6),
         ].join(",")

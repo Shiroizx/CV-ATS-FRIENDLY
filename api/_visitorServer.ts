@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { getTrustedClientIp } from './_security.js';
 
 export interface ServerRequestMeta {
   ip: string;
@@ -42,13 +43,7 @@ const CRAWLER_BOT_PATTERNS: Array<[RegExp, string]> = [
 ];
 
 export function extractServerRequestMeta(request: Request): ServerRequestMeta {
-  const rawForwarded = request.headers.get('x-forwarded-for') || '';
-  const firstForwarded = rawForwarded.split(',')[0]?.trim();
-  const realIp =
-    firstForwarded ||
-    request.headers.get('x-real-ip')?.trim() ||
-    request.headers.get('cf-connecting-ip')?.trim() ||
-    'unknown';
+  const realIp = getTrustedClientIp(request);
 
   const rawCity = request.headers.get('x-vercel-ip-city') || '';
   let decodedCity = '';

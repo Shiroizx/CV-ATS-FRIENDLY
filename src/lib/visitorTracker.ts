@@ -1,7 +1,6 @@
 import { supabase } from './supabase';
 import { detectDeviceInfo } from './deviceInfo';
-import { getClientIP, getDeviceFingerprint } from './downloadCredit';
-import { classifyVisitorSignals } from './visitorDetection';
+import { getDeviceFingerprint } from './downloadCredit';
 
 const SESSION_STORAGE_KEY = 'fb_visitor_session_id';
 
@@ -77,7 +76,6 @@ export async function sendVisitorBeacon(payload: VisitBeaconPayload): Promise<vo
     ]);
 
     const accessToken = sessionRes.data.session?.access_token || '';
-    const sessionUser = sessionRes.data.session?.user || null;
     const sessionId = getOrCreateVisitorSessionId();
     const fingerprint = getDeviceFingerprint();
     const envFlags = collectBrowserEnvironmentFlags();
@@ -99,64 +97,15 @@ export async function sendVisitorBeacon(payload: VisitBeaconPayload): Promise<vo
       deviceType: deviceInfo.deviceType,
     };
 
-    let needsRpcFallback = true;
-    try {
-      const res = await fetch('/api/track-visit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        },
-        body: JSON.stringify(requestBody),
-        keepalive: true,
-      });
-      if (res.ok) {
-        const json = (await res.json().catch(() => null)) as { ok?: boolean; fallbackRpc?: boolean } | null;
-        if (json?.ok && !json.fallbackRpc) {
-          needsRpcFallback = false;
-        }
-      }
-    } catch {
-      needsRpcFallback = true;
-    }
-
-    if (!needsRpcFallback) return;
-
-    const ipAddress = await getClientIP().catch(() => '');
-    const classified = classifyVisitorSignals({
-      isAuthenticated: Boolean(sessionUser),
-      userAgent: deviceInfo.userAgent,
-      acceptLanguage: envFlags.acceptLanguage,
-      webdriver: envFlags.webdriver,
-      headlessSignals: envFlags.headlessSignals,
-      interactionEvents: payload.interactionEvents,
-      activeSeconds: payload.activeSeconds,
-    });
-
-    await supabase.rpc('track_visitor_session', {
-      p_session_id: sessionId,
-      p_event_type: payload.eventType,
-      p_classification: classified.classification,
-      p_is_bot: classified.isBot,
-      p_is_human_verified: classified.isHumanVerified,
-      p_bot_score: classified.botScore,
-      p_detection_reason: classified.reason,
-      p_user_id: null,
-      p_user_email: '',
-      p_ip_address: ipAddress,
-      p_fingerprint: fingerprint,
-      p_country: '',
-      p_city: '',
-      p_path: requestBody.path,
-      p_referrer: requestBody.referrer,
-      p_interaction_events: payload.interactionEvents,
-      p_active_seconds: payload.activeSeconds,
-      p_device_model: deviceInfo.deviceModel,
-      p_device_os: deviceInfo.deviceOs,
-      p_device_browser: deviceInfo.deviceBrowser,
-      p_device_type: deviceInfo.deviceType,
-      p_user_agent: deviceInfo.userAgent,
-      p_visitor_kind: classified.visitorKind,
+    await fetch('/api/track-visit', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify(requestBody),
+      keepalive: true,
+      signal: AbortSignal.timeout(8000),
     });
   } catch {
     // Silent telemetry fallback agar tidak pernah mengganggu UX halaman

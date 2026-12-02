@@ -1,45 +1,75 @@
-// Simple client-side HTML sanitizer to reduce XSS risk.
-// NOTE: This is not as complete as libraries like DOMPurify, but cukup untuk use case CV ini.
+import DOMPurify from 'dompurify';
 
+const ALLOWED_RICH_TEXT_TAGS = [
+  'p',
+  'br',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  'ul',
+  'ol',
+  'li',
+];
+
+/**
+ * Meng-escape karakter khusus HTML untuk mencegah XSS saat menyisipkan teks biasa ke template HTML
+ * (mis. SweetAlert2 `html`).
+ */
+export function escapeHtml(raw: string): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Sanitasi HTML berbasis daftar putih ketat (allowlist) menggunakan DOMPurify
+ * untuk konten editor rich-text CV agar kebal terhadap XSS, mXSS, dan protokol `javascript:`/`data:`.
+ */
 export function sanitizeHtml(dirty: string): string {
-  if (!dirty) return "";
+  if (!dirty) return '';
+  if (typeof window === 'undefined') {
+    // Fallback aman pada lingkungan non-DOM (unit test Node)
+    return dirty
+      .replace(/<(script|style|iframe|object|embed|svg|math|form|template|noscript|link|meta)[^>]*>[\s\S]*?<\/\1>/gi, '')
+      .replace(/<[^>]+>/g, (tag) => {
+        const match = tag.match(/^<\/?\s*([a-z0-9]+)/i);
+        const name = match?.[1]?.toLowerCase() ?? '';
+        if (!ALLOWED_RICH_TEXT_TAGS.includes(name)) return '';
+        return tag.startsWith('</') ? `</${name}>` : `<${name}>`;
+      });
+  }
 
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(dirty, "text/html");
-
-  const dangerousTags = ["script", "style", "iframe", "object", "embed", "link", "meta"];
-
-  dangerousTags.forEach((tag) => {
-    const elements = doc.getElementsByTagName(tag);
-    while (elements[0]) {
-      elements[0].parentNode?.removeChild(elements[0]);
-    }
+  return DOMPurify.sanitize(dirty, {
+    ALLOWED_TAGS: ALLOWED_RICH_TEXT_TAGS,
+    ALLOWED_ATTR: [],
+    ALLOW_DATA_ATTR: false,
+    ALLOW_UNKNOWN_PROTOCOLS: false,
   });
+}
 
-  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT);
-  const nodesToClean: Element[] = [];
-  while (walker.nextNode()) {
-    const el = walker.currentNode as Element;
-    nodesToClean.push(el);
-  }
+/**
+ * Sanitasi SVG menggunakan profil SVG bawaan DOMPurify (untuk render diagram Mermaid).
+ */
+export function sanitizeSvgHtml(dirtySvg: string): string {
+  if (!dirtySvg) return '';
+  if (typeof window === 'undefined') return '';
+  return DOMPurify.sanitize(dirtySvg, {
+    USE_PROFILES: { svg: true, svgFilters: true },
+    FORBID_TAGS: ['script', 'foreignObject'],
+  });
+}
 
-  for (const el of nodesToClean) {
-    // Remove event handler attributes (onClick, onLoad, dll)
-    [...el.attributes].forEach((attr) => {
-      const name = attr.name.toLowerCase();
-      const value = attr.value.toLowerCase();
-
-      if (name.startsWith("on")) {
-        el.removeAttribute(attr.name);
-        return;
-      }
-
-      // Prevent javascript: URLs
-      if ((name === "href" || name === "src") && value.startsWith("javascript:")) {
-        el.removeAttribute(attr.name);
-      }
-    });
-  }
-
-  return doc.body.innerHTML;
+/**
+ * Menetralkan CSV Formula Injection (=, +, -, @, tab, CR) serta meng-escape tanda kutip ganda.
+ */
+export function escapeCsvCell(value: unknown): string {
+  const raw = String(value ?? '');
+  const trimmedStart = raw.replace(/^\s+/, '');
+  const neutralized = /^[=+\-@\t\r]/.test(trimmedStart) ? `'${raw}` : raw;
+  return `"${neutralized.replace(/"/g, '""')}"`;
 }

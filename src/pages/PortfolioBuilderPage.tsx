@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Swal from "sweetalert2";
 import { useAuth } from "../contexts/AuthContext";
+import { isAdminUser } from "../lib/authRole";
 import { dummyPortfolioDeckData } from "../lib/dummyData";
 import { buildPortfolioDownloadHash } from "../lib/downloadHash";
 import { authorizeBuilderDownload, finalizeBuilderDownload } from "../lib/downloadAlerts";
@@ -512,7 +513,7 @@ export default function PortfolioBuilderPage() {
 
                 {/* Actions */}
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                    {user?.user_metadata?.is_admin && (
+                    {isAdminUser(user) && (
                         <button
                             type="button"
                             onClick={handleFillDummy}

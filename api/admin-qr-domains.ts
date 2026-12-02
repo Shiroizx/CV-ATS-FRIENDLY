@@ -4,6 +4,16 @@ import {
   notifyNaraWebhook,
   removeQRStorageImages,
 } from './_partnerAuth.js';
+import {
+  applyAdminQRContentPatch,
+  extractQRContentSummary,
+} from './_qrContentMapper.js';
+import {
+  checkDistributedRateLimit,
+  getTrustedClientIp,
+  isAdminAppUser,
+  readJsonBodyWithLimit,
+} from './_security.js';
 
 const RESERVED_SUBDOMAINS = new Set([
   'www', 'api', 'app', 'admin', 'auth', 'login', 'register', 'cdn',
@@ -30,43 +40,6 @@ function isValidSubdomain(slug: string): boolean {
   return !RESERVED_SUBDOMAINS.has(slug);
 }
 
-function sanitizeContentSummary(
-  qrType: string,
-  contentData: Record<string, unknown> | null | undefined
-): Record<string, unknown> {
-  const c = contentData || {};
-  if (qrType === 'vcard') {
-    return {
-      fullName: typeof c.fullName === 'string' ? c.fullName : '',
-      title: typeof c.title === 'string' ? c.title : '',
-      company: typeof c.company === 'string' ? c.company : '',
-      email: typeof c.email === 'string' ? c.email : '',
-      phone: typeof c.phone === 'string' ? c.phone : '',
-      whatsapp: typeof c.whatsapp === 'string' ? c.whatsapp : '',
-      website: typeof c.website === 'string' ? c.website : '',
-      address: typeof c.address === 'string' ? c.address : '',
-      bio: typeof c.bio === 'string' ? c.bio : '',
-      designStyle: typeof c.designStyle === 'string' ? c.designStyle : 'default',
-      hasAvatar: typeof c.avatarDataUrl === 'string' && c.avatarDataUrl.length > 0,
-      hasBanner: typeof c.bannerDataUrl === 'string' && c.bannerDataUrl.length > 0,
-    };
-  }
-  if (qrType === 'business') {
-    return {
-      companyName: typeof c.companyName === 'string' ? c.companyName : '',
-      tagline: typeof c.tagline === 'string' ? c.tagline : '',
-      phone: typeof c.phone === 'string' ? c.phone : '',
-      email: typeof c.email === 'string' ? c.email : '',
-      website: typeof c.website === 'string' ? c.website : '',
-      address: typeof c.address === 'string' ? c.address : '',
-      designStyle: typeof c.designStyle === 'string' ? c.designStyle : 'default',
-    };
-  }
-  return {
-    url: typeof c.url === 'string' ? c.url : '',
-  };
-}
-
 async function requireAdminCaller(request: Request) {
   const authHeader = request.headers.get('authorization') || '';
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
@@ -89,9 +62,25 @@ async function requireAdminCaller(request: Request) {
     return { error: jsonResponse({ ok: false, error: 'Sesi admin tidak valid.' }, 401) };
   }
 
-  const meta = (authData.user.user_metadata || {}) as Record<string, unknown>;
-  if (meta.is_admin !== true) {
+  // Otorisasi Admin ketat hanya dari app_metadata (server-only), bukan user_metadata
+  if (!isAdminAppUser(authData.user)) {
     return { error: jsonResponse({ ok: false, error: 'Akses ditolak: khusus Admin FreeBuild CV.' }, 403) };
+  }
+
+  const rl = await checkDistributedRateLimit({
+    namespace: 'admin_qr',
+    key: `${authData.user.id}:${getTrustedClientIp(request)}`,
+    max: request.method === 'GET' ? 60 : 30,
+    windowSec: 60,
+    supabaseAdmin,
+  });
+  if (!rl.allowed) {
+    return {
+      error: jsonResponse(
+        { ok: false, error: `Terlalu banyak permintaan admin. Coba lagi dalam ${rl.retryAfterSeconds} detik.` },
+        429
+      ),
+    };
   }
 
   return { supabaseAdmin, caller: authData.user };
@@ -159,7 +148,7 @@ export async function GET(request: Request): Promise<Response> {
           typeof (row.content_data as Record<string, unknown> | null)?.url === 'string'
             ? String((row.content_data as Record<string, unknown>).url)
             : null,
-        content_summary: sanitizeContentSummary(
+        content_summary: extractQRContentSummary(
           row.qr_type,
           row.content_data as Record<string, unknown> | null
         ),
@@ -207,7 +196,9 @@ export async function PATCH(request: Request): Promise<Response> {
     if ('error' in auth && auth.error) return auth.error;
     const { supabaseAdmin } = auth;
 
-    const body = (await request.json().catch(() => null)) as AdminPatchBody | null;
+    const parsedBody = await readJsonBodyWithLimit<AdminPatchBody & Record<string, unknown>>(request, 32768);
+    if (!parsedBody.ok) return parsedBody.response;
+    const body = parsedBody.data;
     const id = (body?.id || '').trim();
     if (!id) {
       return jsonResponse({ ok: false, error: 'ID QR wajib diisi.' }, 400);
@@ -241,16 +232,16 @@ export async function PATCH(request: Request): Promise<Response> {
       );
     }
 
-    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(nextDomain)) {
+    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(nextDomain)) {
       return jsonResponse({ ok: false, error: 'Format domain induk tidak valid.' }, 400);
     }
 
-    // Cek bentrok subdomain di domain yang sama
+    // Cek bentrok subdomain di domain yang sama dengan pencocokan eksak
     const { data: conflict } = await supabaseAdmin
       .from('qr_codes')
       .select('id')
-      .ilike('short_code', nextSlug)
-      .ilike('public_domain', nextDomain)
+      .eq('short_code', nextSlug)
+      .eq('public_domain', nextDomain)
       .neq('id', id)
       .limit(1)
       .maybeSingle();
@@ -262,36 +253,35 @@ export async function PATCH(request: Request): Promise<Response> {
       );
     }
 
-    const existingContent = (existing.content_data || {}) as Record<string, unknown>;
-    const mergedContent: Record<string, unknown> = { ...existingContent };
-    const patch = body?.content_patch || {};
+    const rawPatch = body?.content_patch;
+    const sanitizedPatch: Record<string, string> | undefined =
+      rawPatch && typeof rawPatch === 'object'
+        ? Object.fromEntries(
+            Object.entries(rawPatch)
+              .filter(([, v]) => typeof v === 'string')
+              .map(([k, v]) => {
+                const trimmed = v.trim().slice(0, 2000);
+                if (
+                  (k === 'url' || k === 'website') &&
+                  /^\s*(?:javascript|vbscript|data):/i.test(trimmed)
+                ) {
+                  return [k, ''];
+                }
+                return [k, trimmed];
+              })
+          )
+        : undefined;
 
-    if (existing.qr_type === 'vcard') {
-      const allowedKeys = [
-        'fullName', 'title', 'company', 'email', 'phone',
-        'whatsapp', 'website', 'address', 'bio',
-      ];
-      for (const key of allowedKeys) {
-        if (typeof patch[key] === 'string') {
-          mergedContent[key] = patch[key].trim();
-        }
-      }
-    } else if (existing.qr_type === 'business') {
-      const allowedKeys = ['companyName', 'tagline', 'phone', 'email', 'website', 'address'];
-      for (const key of allowedKeys) {
-        if (typeof patch[key] === 'string') {
-          mergedContent[key] = patch[key].trim();
-        }
-      }
-    } else if (existing.qr_type === 'url') {
-      if (typeof patch.url === 'string') {
-        mergedContent.url = patch.url.trim();
-      }
-    }
+    const existingContent = (existing.content_data || {}) as Record<string, unknown>;
+    const mergedContent = applyAdminQRContentPatch(
+      existing.qr_type,
+      existingContent,
+      sanitizedPatch
+    );
 
     const nextTitle =
       typeof body?.title === 'string' && body.title.trim()
-        ? body.title.trim()
+        ? body.title.trim().slice(0, 200)
         : existing.title;
     const nextIsActive =
       typeof body?.is_active === 'boolean' ? body.is_active : Boolean(existing.is_active);
@@ -350,8 +340,9 @@ export async function DELETE(request: Request): Promise<Response> {
     if ('error' in auth && auth.error) return auth.error;
     const { supabaseAdmin } = auth;
 
-    const body = (await request.json().catch(() => null)) as { id?: string } | null;
-    const id = (body?.id || '').trim();
+    const parsedBody = await readJsonBodyWithLimit<{ id?: string }>(request, 4096);
+    if (!parsedBody.ok) return parsedBody.response;
+    const id = (parsedBody.data?.id || '').trim();
     if (!id) {
       return jsonResponse({ ok: false, error: 'ID QR wajib diisi.' }, 400);
     }

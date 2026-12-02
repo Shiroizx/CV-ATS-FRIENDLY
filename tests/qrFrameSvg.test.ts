@@ -54,3 +54,24 @@ test('composeFramedSvg composes all framed types safely with escaped CTA text', 
     assert.equal(backdrop.layout.height, res.height);
   }
 });
+
+test('ticket frame renders transparent SVG path notches without opaque white circles', () => {
+  const backdrop = composeFrameBackdropSvg({
+    ...DEFAULT_QR_STYLE,
+    frameType: 'ticket',
+    frameBgTransparent: true,
+    frameColor: '#111827',
+  });
+  assert.match(backdrop.svg, /<path d="[^"]*A 14 14 0 0 0/);
+  assert.match(backdrop.svg, /fill="none"/);
+  assert.doesNotMatch(backdrop.svg, /<circle[^>]*fill="#FFFFFF"/i);
+
+  const composed = composeFramedSvg(MOCK_QR_SVG, {
+    ...DEFAULT_QR_STYLE,
+    frameType: 'ticket',
+    frameBgTransparent: true,
+    frameColor: '#111827',
+  });
+  assert.match(composed.svg, /<path d="[^"]*A 14 14 0 0 0/);
+  assert.doesNotMatch(composed.svg, /<circle[^>]*fill="#FFFFFF"/i);
+});

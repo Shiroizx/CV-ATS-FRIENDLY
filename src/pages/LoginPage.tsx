@@ -7,6 +7,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { checkRateLimit, resetRateLimit, sanitizeInput } from "../lib/rateLimiter";
 import { motion, AnimatePresence } from "motion/react";
 import GoogleSignInButton from "../components/GoogleSignInButton";
+import TurnstileWidget from "../components/TurnstileWidget";
+import { isTurnstileConfigured } from "../lib/turnstileConfig";
 
 export default function LoginPage() {
     const [loginIdentifier, setLoginIdentifier] = useState("");
@@ -15,14 +17,25 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [lockoutSeconds, setLockoutSeconds] = useState(0);
     const [honeypot, setHoneypot] = useState("");
+    const [captchaToken, setCaptchaToken] = useState("");
+    const [captchaResetKey, setCaptchaResetKey] = useState(0);
+    const formRenderedAtRef = useRef(0);
     const lastSubmitRef = useRef(0);
     const navigate = useNavigate();
     const location = useLocation();
     const { user } = useAuth();
+    const turnstileActive = isTurnstileConfigured();
+
+    useEffect(() => {
+        formRenderedAtRef.current = Date.now();
+    }, []);
 
     const rawFrom = (location.state as { from?: string } | null)?.from;
     const redirectTo =
-        typeof rawFrom === "string" && rawFrom.startsWith("/") && !rawFrom.startsWith("//")
+        typeof rawFrom === "string" &&
+        rawFrom.startsWith("/") &&
+        !rawFrom.startsWith("//") &&
+        !rawFrom.includes("\\")
             ? rawFrom
             : "/";
     const isFromQrFeature = redirectTo.startsWith("/qr-generator") || redirectTo.startsWith("/my-qr-codes");
@@ -53,18 +66,72 @@ export default function LoginPage() {
         }
     }, [user, navigate, redirectTo]);
 
+    const handleForgotPassword = async () => {
+        const { value: resetEmail } = await Swal.fire({
+            title: "Reset Kata Sandi",
+            input: "email",
+            inputLabel: "Masukkan email akun Anda",
+            inputPlaceholder: "nama@example.com",
+            showCancelButton: true,
+            confirmButtonText: "Kirim Tautan Reset",
+            cancelButtonText: "Batal",
+            customClass: {
+                popup: "rounded-2xl",
+                confirmButton: "px-5 py-2 rounded-xl font-semibold bg-zinc-900 text-white",
+                cancelButton: "px-5 py-2 rounded-xl font-semibold bg-zinc-200 text-zinc-700",
+            },
+            buttonsStyling: false,
+            inputValidator: (v) => {
+                if (!v || !v.includes("@")) return "Masukkan alamat email yang valid.";
+                return null;
+            },
+        });
+        if (!resetEmail) return;
+
+        await supabase.auth.resetPasswordForEmail(sanitizeInput(resetEmail).toLowerCase(), {
+            redirectTo: `${window.location.origin}/settings`,
+            ...(captchaToken ? { captchaToken } : {}),
+        });
+        // Pesan generik agar tidak membocorkan apakah email terdaftar atau tidak
+        await Swal.fire({
+            icon: "info",
+            title: "Permintaan Diterima",
+            text: "Jika email tersebut terdaftar di FreeBuild CV, tautan reset kata sandi telah dikirim ke kotak masuk Anda.",
+            confirmButtonText: "Mengerti",
+            customClass: {
+                popup: "rounded-2xl",
+                confirmButton: "px-6 py-2 rounded-xl font-semibold bg-zinc-900 text-white",
+            },
+            buttonsStyling: false,
+        });
+    };
+
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // Honeypot trap — bots will fill hidden fields
-        if (honeypot) return;
+        // Honeypot & timing trap
+        if (honeypot || (formRenderedAtRef.current > 0 && Date.now() - formRenderedAtRef.current < 800)) {
+            return;
+        }
+
+        if (turnstileActive && !captchaToken) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Verifikasi Keamanan Diperlukan',
+                text: 'Silakan selesaikan verifikasi anti-bot (Turnstile) sebelum masuk.',
+                confirmButtonText: 'Mengerti',
+                customClass: { popup: 'rounded-2xl', confirmButton: 'px-6 py-2 rounded-xl font-semibold bg-zinc-900 text-white' },
+                buttonsStyling: false
+            });
+            return;
+        }
 
         // Debounce — prevent rapid double-submit (min 1.5s between attempts)
         const now = Date.now();
         if (now - lastSubmitRef.current < 1500) return;
         lastSubmitRef.current = now;
 
-        // Rate limit check
+        // Rate limit check (lapis UX lokal; rate limit otoritatif juga ditegakkan di /api/auth-login)
         const rl = checkRateLimit('login', 5, 5 * 60 * 1000, 2 * 60 * 1000);
         if (rl.isLimited) {
             setLockoutSeconds(rl.remainingSeconds);
@@ -80,69 +147,18 @@ export default function LoginPage() {
         }
 
         setLoading(true);
-
-        // Sanitize inputs
-        const cleanIdentifier = sanitizeInput(loginIdentifier);
-
-        let finalEmail = cleanIdentifier;
-
-        // If it doesn't look like an email, assume it's a username
-        if (!cleanIdentifier.includes('@')) {
-            try {
-                const { data, error: rpcError } = await supabase.rpc('get_email_by_username', {
-                    p_username: cleanIdentifier.toLowerCase()
-                });
-
-                if (rpcError) throw rpcError;
-
-                if (!data) {
-                    rl.record(); // count as failed attempt
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Login Gagal',
-                        text: 'Username tidak ditemukan.',
-                        confirmButtonText: 'Coba Lagi',
-                        customClass: {
-                            popup: 'rounded-2xl',
-                            confirmButton: 'px-6 py-2 rounded-xl font-semibold bg-zinc-900 text-white',
-                        },
-                        buttonsStyling: false
-                    });
-                    setLoading(false);
-                    return;
-                }
-
-                finalEmail = data;
-            } catch (err: unknown) {
-                console.error("Error fetching email by username:", err);
-                rl.record();
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Terjadi Kesalahan',
-                    text: 'Gagal memverifikasi username. Pastikan fungsi database sudah ditambahkan atau coba gunakan email.',
-                    confirmButtonText: 'Tutup',
-                    customClass: {
-                        popup: 'rounded-2xl',
-                        confirmButton: 'px-6 py-2 rounded-xl font-semibold bg-red-600 text-white',
-                    },
-                    buttonsStyling: false
-                });
-                setLoading(false);
-                return;
+        const cleanIdentifier = sanitizeInput(loginIdentifier).slice(0, 160);
+        const failLogin = (message: string, serverRetrySecs?: number) => {
+            rl.record();
+            setCaptchaToken("");
+            setCaptchaResetKey((k) => k + 1);
+            if (serverRetrySecs && serverRetrySecs > 0) {
+                setLockoutSeconds(serverRetrySecs);
             }
-        }
-
-        const { error } = await supabase.auth.signInWithPassword({
-            email: finalEmail,
-            password,
-        });
-
-        if (error) {
-            rl.record(); // count failed login
             Swal.fire({
                 icon: 'error',
                 title: 'Login Gagal',
-                text: error.message,
+                text: message,
                 confirmButtonText: 'Coba Lagi',
                 customClass: {
                     popup: 'rounded-2xl',
@@ -151,8 +167,81 @@ export default function LoginPage() {
                 buttonsStyling: false
             });
             setLoading(false);
+        };
+
+        // 1. Jalur utama aman via /api/auth-login (rate limit server + honeypot + Turnstile + anti enumerasi email)
+        let useClientFallback = false;
+        try {
+            const apiRes = await fetch('/api/auth-login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({
+                    identifier: cleanIdentifier,
+                    password,
+                    captchaToken: captchaToken || undefined,
+                    hp_ref_code: honeypot,
+                    formRenderedAt: formRenderedAtRef.current,
+                }),
+                signal: AbortSignal.timeout(12000),
+            });
+
+            if (apiRes.status === 404 || apiRes.status === 503) {
+                useClientFallback = true;
+            } else {
+                const payload = (await apiRes.json().catch(() => null)) as {
+                    ok?: boolean;
+                    fallbackClientAuth?: boolean;
+                    error?: string;
+                    retryAfterSeconds?: number;
+                    session?: { access_token: string; refresh_token: string };
+                } | null;
+
+                if (payload?.fallbackClientAuth) {
+                    useClientFallback = true;
+                } else if (!apiRes.ok || !payload?.ok || !payload.session) {
+                    failLogin(
+                        payload?.error || 'Email/username atau kata sandi tidak valid.',
+                        payload?.retryAfterSeconds
+                    );
+                    return;
+                } else {
+                    const { error: sessErr } = await supabase.auth.setSession(payload.session);
+                    if (sessErr) {
+                        failLogin('Gagal mengaktifkan sesi login. Silakan coba lagi.');
+                        return;
+                    }
+                    resetRateLimit('login');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil Login',
+                        timer: 1500,
+                        showConfirmButton: false,
+                        customClass: { popup: 'rounded-2xl' }
+                    });
+                    navigate(redirectTo, { replace: true });
+                    return;
+                }
+            }
+        } catch {
+            useClientFallback = true;
+        }
+
+        // 2. Fallback langsung ke Supabase Auth hanya bila endpoint lokal tidak aktif (wajib alamat email agar tidak membocorkan username)
+        if (!useClientFallback || !cleanIdentifier.includes('@')) {
+            failLogin('Email/username atau kata sandi tidak valid.');
+            return;
+        }
+
+        const { error } = await supabase.auth.signInWithPassword({
+            email: cleanIdentifier.toLowerCase(),
+            password,
+            options: captchaToken ? { captchaToken } : undefined,
+        });
+
+        if (error) {
+            failLogin('Email/username atau kata sandi tidak valid.');
         } else {
-            resetRateLimit('login'); // success → clear counter
+            resetRateLimit('login');
             Swal.fire({
                 icon: 'success',
                 title: 'Berhasil Login',
@@ -244,8 +333,8 @@ export default function LoginPage() {
                         <form onSubmit={handleLogin} autoComplete="off" className="space-y-5">
                             {/* Honeypot */}
                             <div className="absolute opacity-0 pointer-events-none h-0 w-0 overflow-hidden" aria-hidden="true" tabIndex={-1}>
-                                <label htmlFor="website">Website</label>
-                                <input type="text" id="website" name="website" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} tabIndex={-1} autoComplete="off" />
+                                <label htmlFor="hp_ref_code_login">Reference Code</label>
+                                <input type="text" id="hp_ref_code_login" name="hp_ref_code" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} tabIndex={-1} autoComplete="new-password" />
                             </div>
 
                             <AnimatePresence>
@@ -270,6 +359,7 @@ export default function LoginPage() {
                                     type="text"
                                     id="loginIdentifier"
                                     required
+                                    maxLength={160}
                                     value={loginIdentifier}
                                     onChange={(e) => setLoginIdentifier(e.target.value)}
                                     placeholder="nama@example.com"
@@ -286,6 +376,7 @@ export default function LoginPage() {
                                         type={showPassword ? "text" : "password"}
                                         id="password"
                                         required
+                                        maxLength={128}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="••••••••"
@@ -310,14 +401,25 @@ export default function LoginPage() {
                                     />
                                     <span className="text-sm text-zinc-600 group-hover:text-zinc-900 transition-colors">Ingat saya</span>
                                 </label>
-                                <button type="button" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
+                                <button
+                                    type="button"
+                                    onClick={() => void handleForgotPassword()}
+                                    className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors cursor-pointer"
+                                >
                                     Lupa password?
                                 </button>
                             </div>
 
+                            <TurnstileWidget
+                                onVerify={(token) => setCaptchaToken(token)}
+                                onExpire={() => setCaptchaToken("")}
+                                onError={() => setCaptchaToken("")}
+                                resetKey={captchaResetKey}
+                            />
+
                             <motion.button
                                 type="submit"
-                                disabled={loading || lockoutSeconds > 0}
+                                disabled={loading || lockoutSeconds > 0 || (turnstileActive && !captchaToken)}
                                 className="w-full py-3 px-4 rounded-xl text-white font-medium flex items-center justify-center gap-2 transition-colors bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-zinc-900"
                                 whileTap={!loading && !lockoutSeconds ? { scale: 0.98 } : {}}
                             >

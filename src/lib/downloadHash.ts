@@ -193,6 +193,30 @@ export function buildQrDownloadHashes(params: QrHashParams): {
   return { precheckHash, recordHash };
 }
 
+/**
+ * Memilih hash yang dicatat ke riwayat kuota setelah unduhan QR berhasil:
+ * - Jika `newPassword` kosong, selalu pakai `finalSavedHash` (mengikuti URL gambar & state terbaru).
+ * - Jika `newPassword` baru diisi pada QR yang `finalSavedHash`-nya belum tercatat hari ini,
+ *   catat `finalSavedHash` agar unduhan format lain (mis. SVG setelah PNG) tetap 0 kredit.
+ * - Jika `finalSavedHash` sudah tercatat hari ini dan pengguna mengganti password lagi,
+ *   catat `precheckHash` (berisi digest sandi baru) agar perubahan password tetap dihitung.
+ */
+export function resolveQrConsumeHash(params: {
+  precheckHash: string;
+  precheckRecordHash: string;
+  finalSavedHash: string;
+  downloadedHashes?: readonly string[] | null;
+}): string {
+  const hasNewPassword = params.precheckHash !== params.precheckRecordHash;
+  if (!hasNewPassword) {
+    return params.finalSavedHash;
+  }
+  const alreadyRecordedBase = Boolean(
+    params.downloadedHashes?.includes(params.finalSavedHash)
+  );
+  return alreadyRecordedBase ? params.precheckHash : params.finalSavedHash;
+}
+
 function readReDownloadTimestamps(): number[] {
   if (typeof localStorage === 'undefined') return [];
   try {

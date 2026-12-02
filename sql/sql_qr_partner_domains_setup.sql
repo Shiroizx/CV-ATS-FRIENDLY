@@ -283,7 +283,36 @@ $$;
 REVOKE ALL ON FUNCTION public.get_my_allowed_qr_domains(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_my_allowed_qr_domains(text) TO anon, authenticated;
 
--- 6. Perbarui RPC cek ketersediaan slug per domain
+-- 6. Helper validasi format & daftar terlarang subdomain QR + RPC cek ketersediaan slug per domain
+CREATE OR REPLACE FUNCTION public.is_valid_qr_subdomain_slug(p_slug text)
+RETURNS boolean
+LANGUAGE plpgsql
+IMMUTABLE
+AS $$
+DECLARE
+    v_clean text;
+BEGIN
+    v_clean := lower(trim(COALESCE(p_slug, '')));
+    IF length(v_clean) < 3 OR length(v_clean) > 32 THEN
+        RETURN false;
+    END IF;
+    IF v_clean !~ '^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$' THEN
+        RETURN false;
+    END IF;
+    IF v_clean = ANY (ARRAY[
+        'www', 'api', 'app', 'admin', 'auth', 'login', 'register', 'cdn',
+        'static', 'assets', 'mail', 'smtp', 'imap', 'pop', 'ftp', 'ns1', 'ns2',
+        'vercel', 'supabase', 'freebuildcv', 'dashboard', 'settings', 'builder',
+        'qr', 'q', 'help', 'support', 'status', 'blog', 'docs', 'cpanel',
+        'webmail', 'whm', 'autodiscover', 'autoconfig', 'cpcalendars',
+        'cpcontacts', 'webdisk', 'exam', 'assessment', 'portal', 'client'
+    ]) THEN
+        RETURN false;
+    END IF;
+    RETURN true;
+END;
+$$;
+
 DROP FUNCTION IF EXISTS public.check_qr_slug_available(text, uuid);
 DROP FUNCTION IF EXISTS public.check_qr_slug_available(text, uuid, text);
 
@@ -304,7 +333,7 @@ BEGIN
     v_clean := lower(trim(COALESCE(p_slug, '')));
     v_domain := lower(trim(COALESCE(NULLIF(trim(p_public_domain), ''), 'freebuildcv.tech')));
 
-    IF length(v_clean) < 3 THEN
+    IF NOT public.is_valid_qr_subdomain_slug(v_clean) THEN
         RETURN false;
     END IF;
 
@@ -319,7 +348,52 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.check_qr_slug_available(text, uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.check_qr_slug_available(text, uuid, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.check_qr_slug_available(text, uuid, text) TO anon, authenticated;
+
+DROP FUNCTION IF EXISTS public.check_qr_slugs_available(text[], uuid, text);
+
+CREATE OR REPLACE FUNCTION public.check_qr_slugs_available(
+    p_slugs text[],
+    p_exclude_id uuid DEFAULT NULL,
+    p_public_domain text DEFAULT 'freebuildcv.tech'
+)
+RETURNS TABLE (
+    slug text,
+    available boolean
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+    v_domain text;
+BEGIN
+    v_domain := lower(trim(COALESCE(NULLIF(trim(p_public_domain), ''), 'freebuildcv.tech')));
+
+    RETURN QUERY
+    SELECT
+        s.clean_slug AS slug,
+        (
+            public.is_valid_qr_subdomain_slug(s.clean_slug)
+            AND NOT EXISTS (
+                SELECT 1
+                FROM public.qr_codes qr
+                WHERE lower(qr.short_code) = s.clean_slug
+                  AND lower(qr.public_domain) = v_domain
+                  AND (p_exclude_id IS NULL OR qr.id <> p_exclude_id)
+            )
+        ) AS available
+    FROM (
+        SELECT DISTINCT lower(trim(raw_slug)) AS clean_slug
+        FROM unnest(COALESCE(p_slugs, ARRAY[]::text[])) AS raw_slug
+        WHERE trim(COALESCE(raw_slug, '')) <> ''
+        LIMIT 20
+    ) s;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.check_qr_slugs_available(text[], uuid, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.check_qr_slugs_available(text[], uuid, text) TO anon, authenticated;
 
 -- 7. Perbarui RPC save_user_qr dengan validasi domain partner & keunikan (short_code, public_domain)
 DROP FUNCTION IF EXISTS public.save_user_qr(uuid, text, text, text, jsonb, jsonb, boolean, text);
@@ -452,22 +526,26 @@ BEGIN
             RAISE EXCEPTION 'Akses ditolak: Anda harus membuka builder melalui dashboard resmi % atau masuk dengan email resmi untuk menggunakan domain %.', v_partner.org_name, v_domain;
         END IF;
     ELSE
-        v_final_org := COALESCE(NULLIF(trim(p_org_slug), ''), v_existing_org);
-        v_final_ext_ref := COALESCE(NULLIF(trim(p_external_owner_ref), ''), v_existing_ext_ref);
+        -- Domain standar tidak boleh memalsukan metadata organisasi partner
+        v_final_org := NULL;
+        v_final_ext_ref := NULL;
     END IF;
 
     IF p_id IS NOT NULL THEN
         IF NOT p_password_enabled THEN
             v_new_hash := NULL;
         ELSIF p_new_password IS NOT NULL AND length(trim(p_new_password)) > 0 THEN
+            IF length(trim(p_new_password)) < 6 THEN
+                RAISE EXCEPTION 'Kata sandi QR minimal 6 karakter.';
+            END IF;
             v_new_hash := crypt(p_new_password, gen_salt('bf'));
         ELSE
             v_new_hash := v_existing_hash;
         END IF;
 
         IF p_short_code IS NOT NULL AND length(trim(p_short_code)) > 0 THEN
-            IF length(trim(p_short_code)) < 3 THEN
-                RAISE EXCEPTION 'Nama domain / short_code minimal 3 karakter.';
+            IF NOT public.is_valid_qr_subdomain_slug(p_short_code) THEN
+                RAISE EXCEPTION 'Nama subdomain "%" tidak valid atau dicadangkan oleh sistem.', lower(trim(p_short_code));
             END IF;
             IF EXISTS (
                 SELECT 1 FROM public.qr_codes qr2
@@ -481,7 +559,7 @@ BEGIN
 
         UPDATE public.qr_codes qr
         SET
-            short_code = COALESCE(NULLIF(trim(p_short_code), ''), qr.short_code),
+            short_code = COALESCE(NULLIF(lower(trim(p_short_code)), ''), qr.short_code),
             public_domain = v_domain,
             org_slug = v_final_org,
             external_owner_ref = v_final_ext_ref,
@@ -494,8 +572,8 @@ BEGIN
         WHERE qr.id = p_id AND qr.user_id = v_user_id
         RETURNING qr.id INTO v_saved_id;
     ELSE
-        IF p_short_code IS NULL OR length(trim(p_short_code)) < 3 THEN
-            RAISE EXCEPTION 'Nama domain / short_code tidak valid (minimal 3 karakter).';
+        IF NOT public.is_valid_qr_subdomain_slug(p_short_code) THEN
+            RAISE EXCEPTION 'Nama subdomain "%" tidak valid atau dicadangkan oleh sistem.', lower(trim(COALESCE(p_short_code, '')));
         END IF;
 
         IF EXISTS (
@@ -507,6 +585,9 @@ BEGIN
         END IF;
 
         IF p_password_enabled AND p_new_password IS NOT NULL AND length(trim(p_new_password)) > 0 THEN
+            IF length(trim(p_new_password)) < 6 THEN
+                RAISE EXCEPTION 'Kata sandi QR minimal 6 karakter.';
+            END IF;
             v_new_hash := crypt(p_new_password, gen_salt('bf'));
         ELSE
             v_new_hash := NULL;

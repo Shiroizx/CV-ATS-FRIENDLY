@@ -4,9 +4,11 @@ import { ArrowLeft, Eye, EyeOff, ShieldAlert, Loader2 } from "lucide-react";
 import Swal from "sweetalert2";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
-import { checkRateLimit, resetRateLimit, sanitizeInput } from "../lib/rateLimiter";
+import { checkRateLimit, sanitizeInput } from "../lib/rateLimiter";
 import { motion, AnimatePresence } from "motion/react";
 import GoogleSignInButton from "../components/GoogleSignInButton";
+import TurnstileWidget from "../components/TurnstileWidget";
+import { isTurnstileConfigured } from "../lib/turnstileConfig";
 
 export default function RegisterPage() {
     const [email, setEmail] = useState("");
@@ -19,15 +21,26 @@ export default function RegisterPage() {
     const [loading, setLoading] = useState(false);
     const [lockoutSeconds, setLockoutSeconds] = useState(0);
     const [honeypot, setHoneypot] = useState("");
+    const [captchaToken, setCaptchaToken] = useState("");
+    const [captchaResetKey, setCaptchaResetKey] = useState(0);
+    const formRenderedAtRef = useRef(0);
     const lastSubmitRef = useRef(0);
     const navigate = useNavigate();
     const location = useLocation();
     const { user } = useAuth();
     const isRegistering = useRef(false);
+    const turnstileActive = isTurnstileConfigured();
+
+    useEffect(() => {
+        formRenderedAtRef.current = Date.now();
+    }, []);
 
     const rawFrom = (location.state as { from?: string } | null)?.from;
     const redirectTo =
-        typeof rawFrom === "string" && rawFrom.startsWith("/") && !rawFrom.startsWith("//")
+        typeof rawFrom === "string" &&
+        rawFrom.startsWith("/") &&
+        !rawFrom.startsWith("//") &&
+        !rawFrom.includes("\\")
             ? rawFrom
             : "";
     const isFromQrFeature = redirectTo.startsWith("/qr-generator") || redirectTo.startsWith("/my-qr-codes");
@@ -63,8 +76,25 @@ export default function RegisterPage() {
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // Honeypot trap
-        if (honeypot) return;
+        // Honeypot & timing trap
+        if (honeypot || (formRenderedAtRef.current > 0 && Date.now() - formRenderedAtRef.current < 1200)) {
+            return;
+        }
+
+        if (turnstileActive && !captchaToken) {
+            Swal.fire({
+                icon: "warning",
+                title: "Verifikasi Keamanan Diperlukan",
+                text: "Silakan selesaikan verifikasi anti-bot (Turnstile) sebelum mendaftar.",
+                confirmButtonText: "Mengerti",
+                customClass: {
+                    popup: "rounded-2xl",
+                    confirmButton: "px-6 py-2 rounded-xl font-semibold bg-zinc-900 text-white",
+                },
+                buttonsStyling: false,
+            });
+            return;
+        }
 
         // Debounce (min 2s between register attempts)
         const now = Date.now();
@@ -162,6 +192,7 @@ export default function RegisterPage() {
             email: cleanEmail,
             password,
             options: {
+                ...(captchaToken ? { captchaToken } : {}),
                 data: {
                     username: cleanUsername,
                 },
@@ -171,6 +202,8 @@ export default function RegisterPage() {
 
         if (error) {
             isRegistering.current = false;
+            setCaptchaToken("");
+            setCaptchaResetKey((k) => k + 1);
             Swal.fire({
                 icon: "error",
                 title: "Pendaftaran Gagal",
@@ -184,7 +217,7 @@ export default function RegisterPage() {
             });
             setLoading(false);
         } else {
-            resetRateLimit("register"); // success → clear counter
+            // Jangan reset rate-limit pendaftaran setelah sukses agar mencegah pembuatan akun massal
             await supabase.auth.signOut();
 
             Swal.fire({
@@ -278,8 +311,8 @@ export default function RegisterPage() {
                         <form onSubmit={handleRegister} autoComplete="off" className="space-y-4">
                             {/* Honeypot */}
                             <div className="absolute opacity-0 pointer-events-none h-0 w-0 overflow-hidden" aria-hidden="true" tabIndex={-1}>
-                                <label htmlFor="company">Company</label>
-                                <input type="text" id="company" name="company" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} tabIndex={-1} autoComplete="off" />
+                                <label htmlFor="hp_ref_code_reg">Reference Code</label>
+                                <input type="text" id="hp_ref_code_reg" name="hp_ref_code" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} tabIndex={-1} autoComplete="new-password" />
                             </div>
 
                             <AnimatePresence>
@@ -302,6 +335,7 @@ export default function RegisterPage() {
                                     type="email"
                                     id="email"
                                     required
+                                    maxLength={160}
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="nama@example.com"
@@ -315,6 +349,7 @@ export default function RegisterPage() {
                                     type="text"
                                     id="username"
                                     required
+                                    maxLength={40}
                                     value={username}
                                     onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
                                     placeholder="johndoe"
@@ -331,6 +366,7 @@ export default function RegisterPage() {
                                             type={showPassword ? "text" : "password"}
                                             id="password"
                                             required
+                                            maxLength={128}
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
                                             placeholder="Min. 8 karakter"
@@ -354,6 +390,7 @@ export default function RegisterPage() {
                                             type={showConfirmPassword ? "text" : "password"}
                                             id="confirmPassword"
                                             required
+                                            maxLength={128}
                                             value={confirmPassword}
                                             onChange={(e) => setConfirmPassword(e.target.value)}
                                             placeholder="Ulangi password"
@@ -403,9 +440,17 @@ export default function RegisterPage() {
                                 </label>
                             </div>
 
+                            <TurnstileWidget
+                                onVerify={(token) => setCaptchaToken(token)}
+                                onExpire={() => setCaptchaToken("")}
+                                onError={() => setCaptchaToken("")}
+                                resetKey={captchaResetKey}
+                                className="pt-1"
+                            />
+
                             <motion.button
                                 type="submit"
-                                disabled={loading || !termsAccepted || lockoutSeconds > 0}
+                                disabled={loading || !termsAccepted || lockoutSeconds > 0 || (turnstileActive && !captchaToken)}
                                 className="w-full py-3 px-4 rounded-xl text-white font-medium flex items-center justify-center gap-2 transition-colors bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-zinc-900"
                                 whileTap={!loading && !lockoutSeconds && termsAccepted ? { scale: 0.98 } : {}}
                             >

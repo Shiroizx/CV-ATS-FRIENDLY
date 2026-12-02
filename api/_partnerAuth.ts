@@ -68,6 +68,15 @@ export function createSupabaseAdmin(): SupabaseClient | null {
       autoRefreshToken: false,
       persistSession: false,
     },
+    global: {
+      fetch: (input, init) => {
+        const timeoutSignal = AbortSignal.timeout(10000);
+        const mergedSignal = init?.signal
+          ? AbortSignal.any([init.signal, timeoutSignal])
+          : timeoutSignal;
+        return fetch(input, { ...init, signal: mergedSignal });
+      },
+    },
   });
 }
 
@@ -76,7 +85,8 @@ export function createSupabaseAdmin(): SupabaseClient | null {
  */
 export function verifyPartnerJwt(
   token: string,
-  secretOverride?: string
+  secretOverride?: string,
+  expectedAction?: 'launch' | 'partner_logout' | 'delete_qr'
 ): { valid: true; payload: PartnerJwtPayload } | { valid: false; error: string } {
   const secret = (secretOverride ?? getPartnerSecret()).trim();
   if (secret.length < 16) {
@@ -87,12 +97,26 @@ export function verifyPartnerJwt(
   }
 
   const trimmed = (token || '').trim();
+  if (trimmed.length > 4096) {
+    return { valid: false, error: 'Ukuran token partner melebihi batas.' };
+  }
   const parts = trimmed.split('.');
   if (parts.length !== 3) {
     return { valid: false, error: 'Format token partner tidak valid.' };
   }
 
   const [headerB64, payloadB64, sigB64] = parts;
+
+  let header: { alg?: string; typ?: string };
+  try {
+    header = JSON.parse(base64UrlDecodeToString(headerB64)) as { alg?: string; typ?: string };
+  } catch {
+    return { valid: false, error: 'Header token partner rusak.' };
+  }
+  if (header.alg !== 'HS256') {
+    return { valid: false, error: 'Algoritma token partner tidak didukung.' };
+  }
+
   const expectedSig = base64UrlEncode(
     crypto
       .createHmac('sha256', secret)
@@ -120,8 +144,28 @@ export function verifyPartnerJwt(
       error: 'Sesi tautan partner sudah kedaluwarsa. Buka ulang tombol dari Dashboard Nara.',
     };
   }
+  if (typeof payload.iat === 'number' && payload.iat > now + 300) {
+    return { valid: false, error: 'Waktu terbit token partner tidak valid.' };
+  }
+  if (expectedAction && payload.action && payload.action !== expectedAction) {
+    return { valid: false, error: 'Jenis aksi token partner tidak sesuai.' };
+  }
 
   return { valid: true, payload };
+}
+
+export function verifyWebhookTimestamp(
+  timestampHeader: string | null,
+  maxSkewSeconds = 300
+): boolean {
+  if (!timestampHeader || !timestampHeader.trim()) {
+    // Jika env mewajibkan timestamp ketat, tolak header kosong; default tetap kompatibel mundur
+    return process.env.REQUIRE_WEBHOOK_TIMESTAMP !== 'true';
+  }
+  const ts = Number(timestampHeader.trim());
+  if (!Number.isFinite(ts) || ts <= 0) return false;
+  const nowSec = Math.floor(Date.now() / 1000);
+  return Math.abs(nowSec - ts) <= maxSkewSeconds;
 }
 
 export function signWebhookBody(rawBody: string, secretOverride?: string): string {
@@ -264,8 +308,9 @@ export function jsonResponse(
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }

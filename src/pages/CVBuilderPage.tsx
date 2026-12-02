@@ -21,6 +21,7 @@ import { initialCVData } from "../types";
 import CVForm from "../components/cv-form";
 import { CvPdfFormatControls, CvPdfPreviewSurface } from "../components/cv-preview";
 import { useAuth } from "../contexts/AuthContext";
+import { isAdminUser } from "../lib/authRole";
 import { dummyCVData } from "../lib/dummyData";
 import { buildCvDownloadHash } from "../lib/downloadHash";
 import { authorizeBuilderDownload, finalizeBuilderDownload } from "../lib/downloadAlerts";
@@ -328,7 +329,7 @@ export default function CVBuilderPage() {
 
           {/* Right: Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {user?.user_metadata?.is_admin && (
+            {isAdminUser(user) && (
               <button
                 type="button"
                 onClick={handleFillDummy}

@@ -138,7 +138,7 @@ async function executeGuardedAiOperation<T>(options: {
   isLoggedIn: boolean;
   userId?: string | null;
   onRequireLogin?: () => void;
-  action: (ctx: { accessToken: string; userId: string }) => Promise<T>;
+  action: (ctx: { accessToken: string; userId: string }) => Promise<{ data: T; serverQuotaConsumed: boolean }>;
 }): Promise<{ result: T; quota: AiQuotaInfo } | null> {
   const { isLoggedIn, userId, onRequireLogin, action } = options;
 
@@ -189,8 +189,14 @@ async function executeGuardedAiOperation<T>(options: {
   }
 
   try {
-    const result = await action({ accessToken: session.access_token, userId });
-    const updatedQuota = await recordCompletedAiUsage(true);
+    const { data: result, serverQuotaConsumed } = await action({
+      accessToken: session.access_token,
+      userId,
+    });
+    // Jika server (/api/ai-cv) sudah memotong kuota harian secara atomik, cukup segarkan tampilan kuota
+    const updatedQuota = serverQuotaConsumed
+      ? await precheckAiQuota(true)
+      : await recordCompletedAiUsage(true);
     return { result, quota: updatedQuota };
   } catch (err) {
     if (err instanceof AiServiceError && err.requiresAuth) {
@@ -247,7 +253,7 @@ export async function generateAiCvContent(
   params: GenerateAiCvParams,
   userId: string,
   accessToken: string
-): Promise<string> {
+): Promise<{ data: string; serverQuotaConsumed: boolean }> {
   const res = await fetch('/api/ai-cv', {
     method: 'POST',
     headers: {
@@ -256,6 +262,7 @@ export async function generateAiCvContent(
       'x-ai-client-key': `user:${userId}`,
     },
     body: JSON.stringify(params),
+    signal: AbortSignal.timeout(40000),
   });
 
   if (res.status === 404) {
@@ -271,6 +278,7 @@ export async function generateAiCvContent(
     freeTierExhausted?: boolean;
     requiresAuth?: boolean;
     retryAfterSeconds?: number;
+    serverQuotaConsumed?: boolean;
   };
   if (!res.ok || !data.text) {
     throw new AiServiceError(data.error || 'Gagal menghasilkan teks AI.', {
@@ -281,7 +289,7 @@ export async function generateAiCvContent(
     });
   }
 
-  return data.text;
+  return { data: data.text, serverQuotaConsumed: Boolean(data.serverQuotaConsumed) };
 }
 
 /**
@@ -338,6 +346,7 @@ export async function runGuardedAiCvReview(options: {
           fileName: fileName || 'cv.pdf',
           hasScrambledStreamOrder: signals.hasScrambledStreamOrder,
         }),
+        signal: AbortSignal.timeout(45000),
       });
 
       if (res.status === 404) {
@@ -354,6 +363,7 @@ export async function runGuardedAiCvReview(options: {
         freeTierExhausted?: boolean;
         requiresAuth?: boolean;
         retryAfterSeconds?: number;
+        serverQuotaConsumed?: boolean;
       };
 
       if (!res.ok) {
@@ -374,7 +384,10 @@ export async function runGuardedAiCvReview(options: {
         throw new AiServiceError('Format rangkuman AI tidak valid, silakan coba lagi.');
       }
 
-      return applySignalsAndCalibration(parsed, signals, targetRole);
+      return {
+        data: applySignalsAndCalibration(parsed, signals, targetRole),
+        serverQuotaConsumed: Boolean(payload.serverQuotaConsumed),
+      };
     },
   });
 

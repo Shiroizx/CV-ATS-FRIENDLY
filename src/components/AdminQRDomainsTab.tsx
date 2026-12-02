@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Swal from "sweetalert2";
 import { supabase } from "../lib/supabase";
+import { escapeHtml } from "../utils/sanitizeHtml";
 import type { QrDomainSummaryStats } from "./admin/adminTypes";
 
 export interface AdminQRDomainItem {
@@ -158,23 +159,23 @@ export default function AdminQRDomainsTab({
     if (item.qr_type === "vcard") {
       setEditFields({
         fullName: String(summary.fullName || ""),
-        title: String(summary.title || ""),
+        profession: String(summary.profession || summary.title || ""),
         company: String(summary.company || ""),
         email: String(summary.email || ""),
         phone: String(summary.phone || ""),
-        whatsapp: String(summary.whatsapp || ""),
         website: String(summary.website || ""),
         address: String(summary.address || ""),
-        bio: String(summary.bio || ""),
+        summary: String(summary.summary || summary.bio || ""),
       });
     } else if (item.qr_type === "business") {
       setEditFields({
         companyName: String(summary.companyName || ""),
-        tagline: String(summary.tagline || ""),
+        headline: String(summary.headline || summary.tagline || ""),
         phone: String(summary.phone || ""),
         email: String(summary.email || ""),
         website: String(summary.website || ""),
         address: String(summary.address || ""),
+        summary: String(summary.summary || ""),
       });
     } else {
       setEditFields({
@@ -238,11 +239,14 @@ export default function AdminQRDomainsTab({
 
   const handleDelete = async (item: AdminQRDomainItem) => {
     const isPartner = item.public_domain === "narainstitute.net";
+    const safeUrl = escapeHtml(item.live_url);
+    const safeOwnerName = escapeHtml(item.owner_name);
+    const safeOwnerEmail = escapeHtml(item.owner_email);
     const { isConfirmed } = await Swal.fire({
       title: "Hapus Domain & Data QR?",
       html: `<div style="text-align:left;font-size:13px;line-height:1.6">
         <p>Anda akan menghapus permanen:</p>
-        <p style="margin-top:6px"><strong>${item.live_url}</strong><br/>Pemilik: ${item.owner_name} (${item.owner_email})</p>
+        <p style="margin-top:6px"><strong>${safeUrl}</strong><br/>Pemilik: ${safeOwnerName} (${safeOwnerEmail})</p>
         <p style="margin-top:8px;color:#b91c1c">Alamat domain akan langsung nonaktif, gambar terkait ikut terhapus, dan nama subdomain kembali bisa dipakai.${
           isPartner ? " Data di Dashboard Nara Institute juga akan ikut dibersihkan otomatis." : ""
         }</p>
@@ -435,9 +439,9 @@ export default function AdminQRDomainsTab({
                         : item.title;
                   const secondaryLine =
                     item.qr_type === "vcard"
-                      ? [s.title, s.company, s.phone || s.email].filter(Boolean).join(" • ")
+                      ? [s.profession || s.title, s.company, s.phone || s.email].filter(Boolean).join(" • ")
                       : item.qr_type === "business"
-                        ? [s.tagline, s.phone || s.email].filter(Boolean).join(" • ")
+                        ? [s.headline || s.tagline, s.phone || s.email].filter(Boolean).join(" • ")
                         : String(s.url || item.destination_url || "-");
 
                   return (
@@ -620,15 +624,14 @@ export default function AdminQRDomainsTab({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
                     ["fullName", "Nama Lengkap"],
-                    ["title", "Jabatan / Posisi"],
+                    ["profession", "Jabatan / Profesi"],
                     ["company", "Perusahaan"],
                     ["email", "Email"],
                     ["phone", "Telepon"],
-                    ["whatsapp", "WhatsApp"],
                     ["website", "Website"],
                     ["address", "Alamat"],
                   ].map(([key, label]) => (
-                    <div key={key}>
+                    <div key={key} className={key === "address" ? "sm:col-span-2" : ""}>
                       <label className="block text-xs font-bold text-[#1B2559] mb-1">
                         {label}
                       </label>
@@ -648,9 +651,9 @@ export default function AdminQRDomainsTab({
                     </label>
                     <textarea
                       rows={2}
-                      value={editFields.bio || ""}
+                      value={editFields.summary || ""}
                       onChange={(e) =>
-                        setEditFields((prev) => ({ ...prev, bio: e.target.value }))
+                        setEditFields((prev) => ({ ...prev, summary: e.target.value }))
                       }
                       className="w-full px-3.5 py-2 bg-[#F4F7FE] border border-[#E9EDF7] rounded-[14px] text-sm text-[#1B2559] focus:ring-2 focus:ring-[#422AFB] outline-none"
                     />
@@ -662,7 +665,7 @@ export default function AdminQRDomainsTab({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
                     ["companyName", "Nama Bisnis"],
-                    ["tagline", "Tagline"],
+                    ["headline", "Headline / Tagline"],
                     ["phone", "Telepon"],
                     ["email", "Email"],
                     ["website", "Website"],
@@ -682,6 +685,19 @@ export default function AdminQRDomainsTab({
                       />
                     </div>
                   ))}
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-[#1B2559] mb-1">
+                      Deskripsi Bisnis
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editFields.summary || ""}
+                      onChange={(e) =>
+                        setEditFields((prev) => ({ ...prev, summary: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2 bg-[#F4F7FE] border border-[#E9EDF7] rounded-[14px] text-sm text-[#1B2559] focus:ring-2 focus:ring-[#422AFB] outline-none"
+                    />
+                  </div>
                 </div>
               )}
 

@@ -3,12 +3,14 @@ import type { User, Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { getPartnerAccountMeta } from "../lib/qrHelpers";
 import type { PartnerAccountMeta } from "../lib/qrHelpers";
+import { getTrustedPartnerMetaSource, isAdminUser } from "../lib/authRole";
 import { syncUserDeviceInfo } from "../lib/downloadCredit";
 
 interface AuthContextType {
     user: User | null;
     session: Session | null;
     loading: boolean;
+    isAdmin: boolean;
     isPartnerAccount: boolean;
     partnerMeta: PartnerAccountMeta | null;
     signOut: () => Promise<{ blocked?: boolean }>;
@@ -19,6 +21,7 @@ const AuthContext = createContext<AuthContextType>({
     user: null,
     session: null,
     loading: true,
+    isAdmin: false,
     isPartnerAccount: false,
     partnerMeta: null,
     signOut: async () => ({}),
@@ -84,8 +87,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         };
     }, []);
 
+    const isAdmin = useMemo(() => isAdminUser(user), [user]);
     const partnerMeta = useMemo(
-        () => getPartnerAccountMeta(user?.user_metadata as Record<string, unknown> | undefined),
+        () => getPartnerAccountMeta(getTrustedPartnerMetaSource(user)),
         [user]
     );
     const isPartnerAccount = Boolean(partnerMeta?.isPartner);
@@ -121,6 +125,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 user,
                 session,
                 loading,
+                isAdmin,
                 isPartnerAccount,
                 partnerMeta,
                 signOut,

@@ -9,18 +9,40 @@ if (!supabaseUrl || !supabaseKey) {
 
 export const supabase = createClient(supabaseUrl, supabaseKey);
 
+const ALLOWED_UPLOAD_IMAGE_MIME: Record<string, string> = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+    "image/webp": "webp",
+};
+
+const MAX_UPLOAD_IMAGE_BYTES = 5 * 1024 * 1024;
+
 /**
  * Upload an image file to Supabase Storage and return the public URL.
- * Images are stored in the "portfolio-images" bucket.
+ * Hanya mengizinkan gambar raster aman (PNG, JPG, WEBP) maksimal 5 MB (menolak SVG).
  */
 export async function uploadImage(file: File): Promise<string> {
-    const ext = file.name.split(".").pop() || "png";
+    const mime = (file.type || "").toLowerCase();
+    const ext = ALLOWED_UPLOAD_IMAGE_MIME[mime];
+    if (!ext) {
+        throw new Error("Format gambar tidak didukung. Gunakan PNG, JPG, atau WEBP.");
+    }
+    if (file.size > MAX_UPLOAD_IMAGE_BYTES) {
+        throw new Error("Ukuran gambar maksimal 5 MB.");
+    }
+
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
+    const ownerPrefix = user?.id ? `${user.id}/uploads` : "uploads";
     const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const filePath = `uploads/${fileName}`;
+    const filePath = `${ownerPrefix}/${fileName}`;
 
     const { error } = await supabase.storage
         .from("portfolio-images")
         .upload(filePath, file, {
+            contentType: mime === "image/jpg" ? "image/jpeg" : mime,
             cacheControl: "3600",
             upsert: false,
         });

@@ -11,6 +11,7 @@ import SkillsForm from "./SkillsForm";
 import AwardForm from "./AwardForm";
 import HobbyForm from "./HobbyForm";
 import { useAuth } from "../../contexts/AuthContext";
+import { isAdminUser } from "../../lib/authRole";
 
 interface CVFormProps {
   data: CVData;
@@ -56,7 +57,7 @@ export default function CVForm({
                 <ArrowLeft className="w-4 h-4" />
                 Kembali
               </button>
-              {user?.user_metadata?.is_admin && (
+              {isAdminUser(user) && (
                 <button
                   type="button"
                   onClick={handleFillDummy}

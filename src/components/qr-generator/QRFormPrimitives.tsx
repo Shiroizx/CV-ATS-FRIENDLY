@@ -85,10 +85,12 @@ export function SubAccordion({
 export function ColorHexPicker({
   label,
   value,
+  disabled = false,
   onChange,
 }: {
   label: string;
   value: string;
+  disabled?: boolean;
   onChange: (hex: string) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -110,10 +112,15 @@ export function ColorHexPicker({
       <label className="block text-xs sm:text-sm font-bold text-zinc-800 mb-2">
         {label}
       </label>
-      <div className="flex items-center justify-between bg-white border border-zinc-200 rounded-xl px-3.5 py-2.5 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/15 transition-all">
+      <div
+        className={`flex items-center justify-between bg-white border border-zinc-200 rounded-xl px-3.5 py-2.5 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/15 transition-all ${
+          disabled ? 'opacity-50 pointer-events-none' : ''
+        }`}
+      >
         <input
           type="text"
           value={displayedValue}
+          disabled={disabled}
           maxLength={7}
           onChange={(e) => {
             const raw = e.target.value.toUpperCase();
@@ -134,6 +141,7 @@ export function ColorHexPicker({
           <input
             type="color"
             value={safeHex}
+            disabled={disabled}
             onChange={(e) => {
               setDraft(null);
               onChange(e.target.value.toUpperCase());

@@ -217,7 +217,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.check_qr_slug_available(text, uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.check_qr_slug_available(text, uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.check_qr_slug_available(text, uuid) TO anon, authenticated;
 
 -- 4. RPC untuk membaca QR publik saat dipindai kamera HP (tidak membocorkan URL jika terkunci sandi)
 CREATE OR REPLACE FUNCTION public.get_public_qr(p_short_code text)

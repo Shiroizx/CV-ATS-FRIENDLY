@@ -740,14 +740,14 @@ export function generateVCardVcfString(vcard: VCardContent): string {
   }
 
   for (const phone of vcard.phones) {
-    const cleanPhone = phone.number.trim();
+    const cleanPhone = phone.number.replace(/[\r\n]+/g, ' ').trim();
     if (cleanPhone) {
       lines.push(`TEL;TYPE=${mapPhoneTypeToVcf(phone.label)}:${cleanPhone}`);
     }
   }
 
   for (const email of vcard.emails) {
-    const cleanEmail = email.email.trim();
+    const cleanEmail = email.email.replace(/[\r\n]+/g, '').trim();
     if (cleanEmail) {
       lines.push(`EMAIL;TYPE=${mapEmailTypeToVcf(email.label)}:${cleanEmail}`);
     }
@@ -785,8 +785,11 @@ export function generateVCardVcfString(vcard: VCardContent): string {
 
   for (const social of vcard.socials) {
     const safeSocial = sanitizeExternalUrl(social.url);
+    const safePlatform = String(social.platform || 'OTHER')
+      .replace(/[^A-Za-z0-9_-]/g, '')
+      .slice(0, 32) || 'OTHER';
     if (safeSocial !== '#') {
-      lines.push(`X-SOCIALPROFILE;TYPE=${social.platform}:${safeSocial}`);
+      lines.push(`X-SOCIALPROFILE;TYPE=${safePlatform}:${safeSocial}`);
     }
   }
 
@@ -1268,7 +1271,11 @@ export function isAllowedPartnerReturnUrl(
     if (parsed.protocol === 'https:') {
       return host === normDomain || host.endsWith(`.${normDomain}`);
     }
+    const isProdBuild = Boolean(
+      (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD
+    );
     if (
+      !isProdBuild &&
       parsed.protocol === 'http:' &&
       (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.test'))
     ) {

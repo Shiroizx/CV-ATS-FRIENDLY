@@ -8,18 +8,35 @@ interface RichTextEditorProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  maxLength?: number;
 }
 
-export default function RichTextEditor({ value, onChange, placeholder }: RichTextEditorProps) {
+export default function RichTextEditor({
+  value,
+  onChange,
+  placeholder,
+  maxLength = 5000,
+}: RichTextEditorProps) {
+  const safeInitial = sanitizeHtml(value || "");
   const editor = useEditor({
-    extensions: [StarterKit],
-    content: value,
+    extensions: [
+      StarterKit.configure({
+        link: false,
+      }),
+    ],
+    content: safeInitial,
     editorProps: {
       attributes: {
         class: "focus:outline-none min-h-[80px] px-3 py-2 text-sm text-gray-800",
       },
     },
     onUpdate: ({ editor }) => {
+      const plain = editor.getText();
+      if (plain.length > maxLength) {
+        const truncated = sanitizeHtml(value || "");
+        editor.commands.setContent(truncated, { emitUpdate: false });
+        return;
+      }
       const html = editor.getHTML();
       onChange(sanitizeHtml(html));
     },
@@ -27,10 +44,11 @@ export default function RichTextEditor({ value, onChange, placeholder }: RichTex
 
   useEffect(() => {
     if (!editor) return;
+    const safeVal = sanitizeHtml(value || "");
     const currentHtml = editor.getHTML();
-    const isBothEmpty = editor.isEmpty && (!value || value === "<p></p>");
-    if (!isBothEmpty && value !== currentHtml) {
-      editor.commands.setContent(value || "");
+    const isBothEmpty = editor.isEmpty && (!safeVal || safeVal === "<p></p>");
+    if (!isBothEmpty && safeVal !== currentHtml) {
+      editor.commands.setContent(safeVal, { emitUpdate: false });
     }
   }, [value, editor]);
 

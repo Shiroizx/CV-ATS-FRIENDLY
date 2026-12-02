@@ -29,14 +29,19 @@ async function uploadProfilePhoto(
     // base64Data format: "data:image/png;base64,iVBOR..."
     if (!base64Data || !base64Data.startsWith("data:image")) return "";
 
-    const match = base64Data.match(/^data:image\/(\w+);base64,(.+)$/);
+    const match = base64Data.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
     if (!match) return "";
 
-    const ext = match[1];
+    const rawMime = match[1].toLowerCase();
+    const ext = rawMime === "jpeg" || rawMime === "jpg" ? "jpg" : rawMime;
+    const normalizedMime = rawMime === "jpg" ? "jpeg" : rawMime;
     const raw = match[2];
 
     // Convert base64 to Uint8Array
     const byteString = atob(raw);
+    if (byteString.length > 5 * 1024 * 1024) {
+        throw new Error("Ukuran foto profil maksimal 5 MB.");
+    }
     const bytes = new Uint8Array(byteString.length);
     for (let i = 0; i < byteString.length; i++) {
         bytes[i] = byteString.charCodeAt(i);
@@ -47,7 +52,7 @@ async function uploadProfilePhoto(
     const { error } = await supabase.storage
         .from("profile-photos")
         .upload(filePath, bytes, {
-            contentType: `image/${ext}`,
+            contentType: `image/${normalizedMime}`,
             upsert: true,
         });
 
@@ -86,6 +91,8 @@ export async function saveResume(
         return { data: null, error: new Error("User must be logged in to save.") };
 
     try {
+        const safeResumeName = (resumeName || "CV Saya").trim().slice(0, 200);
+        const safeHobbies = (cvData.hobbies || "").slice(0, 1000);
         let resumeId = existingId;
 
         // ── Parent row ──────────────────────────────────────
@@ -93,8 +100,8 @@ export async function saveResume(
             const { error } = await supabase
                 .from("user_resumes")
                 .update({
-                    resume_name: resumeName,
-                    hobbies: cvData.hobbies,
+                    resume_name: safeResumeName,
+                    hobbies: safeHobbies,
                     updated_at: new Date().toISOString(),
                 })
                 .eq("id", existingId)
@@ -105,9 +112,9 @@ export async function saveResume(
                 .from("user_resumes")
                 .insert({
                     user_id: user.id,
-                    template_type: templateType,
-                    resume_name: resumeName,
-                    hobbies: cvData.hobbies,
+                    template_type: templateType.slice(0, 64),
+                    resume_name: safeResumeName,
+                    hobbies: safeHobbies,
                 })
                 .select()
                 .single();
@@ -457,6 +464,9 @@ export async function saveCreativeManagementResume(
             ...cmData,
             profilePhoto: profilePhotoUrl,
         };
+        if (new TextEncoder().encode(JSON.stringify(dataToStore)).length > 262144) {
+            throw new Error("Ukuran data CV melebihi batas maksimum 256 KB. Ringkas teks atau kompres foto Anda.");
+        }
 
         const { error: cmErr } = await supabase
             .from("user_resumes")
@@ -524,16 +534,20 @@ async function uploadPortfolioImage(
 ): Promise<string> {
     if (!base64Data || !base64Data.startsWith("data:image")) return "";
 
-    const match = base64Data.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/);
+    const match = base64Data.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
     if (!match) {
-        throw new Error("Format data gambar tidak valid untuk diunggah.");
+        throw new Error("Format gambar tidak diizinkan (hanya PNG, JPG, atau WEBP).");
     }
 
     const rawMimeSub = match[1].toLowerCase();
-    const ext = rawMimeSub === "svg+xml" ? "svg" : rawMimeSub === "jpeg" ? "jpg" : rawMimeSub;
+    const ext = rawMimeSub === "jpeg" || rawMimeSub === "jpg" ? "jpg" : rawMimeSub;
+    const normalizedMime = rawMimeSub === "jpg" ? "jpeg" : rawMimeSub;
     const raw = match[2];
 
     const byteString = atob(raw);
+    if (byteString.length > 5 * 1024 * 1024) {
+        throw new Error("Ukuran gambar portofolio maksimal 5 MB.");
+    }
     const bytes = new Uint8Array(byteString.length);
     for (let i = 0; i < byteString.length; i++) {
         bytes[i] = byteString.charCodeAt(i);
@@ -544,7 +558,7 @@ async function uploadPortfolioImage(
     const { error } = await supabase.storage
         .from("portfolio-images")
         .upload(filePath, bytes, {
-            contentType: `image/${rawMimeSub}`,
+            contentType: `image/${normalizedMime}`,
             upsert: false,
         });
 
@@ -660,6 +674,10 @@ export async function savePortfolioResume(
             },
             projects: processedProjects,
         };
+
+        if (new TextEncoder().encode(JSON.stringify(dataToStore)).length > 524288) {
+            throw new Error("Ukuran data portofolio melebihi batas maksimum 512 KB. Ringkas teks atau kurangi jumlah slide.");
+        }
 
         const { error: pdErr } = await supabase
             .from("user_resumes")

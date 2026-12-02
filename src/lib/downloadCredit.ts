@@ -691,6 +691,7 @@ export async function precheckDownloadQuota(
     count: number;
     max: number;
     remaining: number;
+    downloadedHashes?: string[];
     rateLimited?: boolean;
     retryAfterSeconds?: number;
 }> {
@@ -708,6 +709,7 @@ export async function precheckDownloadQuota(
                 count: info.count,
                 max: info.max,
                 remaining: info.remaining,
+                downloadedHashes: info.downloadedHashes,
                 rateLimited: true,
                 retryAfterSeconds: rl.retryAfterSeconds,
             };
@@ -718,6 +720,7 @@ export async function precheckDownloadQuota(
             count: info.count,
             max: info.max,
             remaining: info.remaining,
+            downloadedHashes: info.downloadedHashes,
         };
     }
 
@@ -727,6 +730,7 @@ export async function precheckDownloadQuota(
         count: info.count,
         max: info.max,
         remaining: info.remaining,
+        downloadedHashes: info.downloadedHashes,
     };
 }
 

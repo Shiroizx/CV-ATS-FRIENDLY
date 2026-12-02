@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import mermaid from "mermaid";
+import { sanitizeSvgHtml } from "../../utils/sanitizeHtml";
 
 interface MermaidBlockProps {
   diagram: string;
@@ -10,7 +11,7 @@ export default function MermaidBlock({ diagram }: MermaidBlockProps) {
   const id = useMemo(() => `mmd-${crypto.randomUUID()}`, []);
 
   useEffect(() => {
-    mermaid.initialize({ startOnLoad: false });
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
   }, []);
 
   useEffect(() => {
@@ -22,10 +23,14 @@ export default function MermaidBlock({ diagram }: MermaidBlockProps) {
       try {
         const { svg } = await mermaid.render(id, diagram);
         if (cancelled) return;
-        el.innerHTML = svg;
-      } catch (e) {
+        el.innerHTML = sanitizeSvgHtml(svg);
+      } catch {
         if (cancelled) return;
-        el.innerHTML = `<pre style="white-space:pre-wrap">${diagram.replaceAll("<", "&lt;")}</pre>`;
+        el.textContent = "";
+        const pre = document.createElement("pre");
+        pre.style.whiteSpace = "pre-wrap";
+        pre.textContent = diagram;
+        el.appendChild(pre);
       }
     })();
 

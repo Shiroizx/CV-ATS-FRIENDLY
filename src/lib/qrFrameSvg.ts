@@ -124,7 +124,7 @@ function buildFrameParts(style: QRStyleOptions): {
     case 'ticket':
       return {
         layout,
-        beforeQr: `<rect x="14" y="14" width="312" height="392" rx="16" fill="${cardBg}" stroke="${fColor}" stroke-width="7"/><circle cx="14" cy="326" r="14" fill="#FFFFFF" stroke="${fColor}" stroke-width="5"/><circle cx="326" cy="326" r="14" fill="#FFFFFF" stroke="${fColor}" stroke-width="5"/><line x1="36" y1="326" x2="304" y2="326" stroke="${fColor}" stroke-width="3" stroke-dasharray="8 6"/>`,
+        beforeQr: `<path d="M 30 14 H 310 A 16 16 0 0 1 326 30 V 312 A 14 14 0 0 0 326 340 V 390 A 16 16 0 0 1 310 406 H 30 A 16 16 0 0 1 14 390 V 340 A 14 14 0 0 0 14 312 V 30 A 16 16 0 0 1 30 14 Z" fill="${cardBg}" stroke="${fColor}" stroke-width="7" stroke-linejoin="round"/><line x1="36" y1="326" x2="304" y2="326" stroke="${fColor}" stroke-width="3" stroke-dasharray="8 6"/>`,
         afterQr: `<rect x="34" y="340" width="272" height="50" rx="10" fill="${fColor}"/><text x="170" y="373" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="800" fill="${fText}">${cta}</text>`,
       };
     case 'ribbon':

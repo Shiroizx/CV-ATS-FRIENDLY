@@ -107,8 +107,29 @@ export default function SettingsPage() {
             }
         }
 
-        // Handle Password Change
+        // Handle Password Change (wajib re-autentikasi password saat ini untuk akun email/password)
         if (newPassword && !hasError) {
+            const appMeta = (user?.app_metadata || {}) as { provider?: string; providers?: string[] };
+            const hasEmailPasswordProvider =
+                appMeta.provider === 'email' ||
+                (Array.isArray(appMeta.providers) && appMeta.providers.includes('email'));
+
+            if (hasEmailPasswordProvider && !currentPassword) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Verifikasi Diperlukan',
+                    text: 'Masukkan password saat ini untuk mengonfirmasi perubahan password.',
+                    confirmButtonText: 'Mengerti',
+                    buttonsStyling: false,
+                    customClass: {
+                        popup: 'rounded-2xl',
+                        confirmButton: 'px-6 py-2 rounded-xl font-semibold bg-blue-600 text-white',
+                    }
+                });
+                setIsLoading(false);
+                return;
+            }
+
             if (newPassword !== confirmPassword) {
                 Swal.fire({
                     icon: 'warning',
@@ -139,6 +160,28 @@ export default function SettingsPage() {
                 });
                 setIsLoading(false);
                 return;
+            }
+
+            if (hasEmailPasswordProvider && user?.email) {
+                const { error: reauthError } = await supabase.auth.signInWithPassword({
+                    email: user.email,
+                    password: currentPassword,
+                });
+                if (reauthError) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Password Saat Ini Salah',
+                        text: 'Konfirmasi password saat ini gagal. Periksa kembali password lama Anda.',
+                        confirmButtonText: 'Coba Lagi',
+                        buttonsStyling: false,
+                        customClass: {
+                            popup: 'rounded-2xl',
+                            confirmButton: 'px-6 py-2 rounded-xl font-semibold bg-red-500 text-white',
+                        }
+                    });
+                    setIsLoading(false);
+                    return;
+                }
             }
 
             const { error } = await supabase.auth.updateUser({
@@ -280,16 +323,18 @@ export default function SettingsPage() {
                                     Ubah Password
                                 </h2>
                                 <div className="space-y-4">
-                                    {/* Backend requirement doesn't need current password for Supabase updateUser, but kept for UI completeness if needed later */}
-                                    <div className="hidden">
-                                        <label htmlFor="current-password" className="block text-sm font-medium text-gray-600 mb-1.5">Password Saat Ini</label>
+                                    <div>
+                                        <label htmlFor="current-password" className="block text-sm font-medium text-gray-600 mb-1.5">
+                                            Password Saat Ini <span className="text-xs text-gray-400">(wajib untuk akun email/password)</span>
+                                        </label>
                                         <div className="relative">
                                             <input
                                                 type={showCurrentPassword ? "text" : "password"}
                                                 id="current-password"
+                                                maxLength={128}
                                                 value={currentPassword}
                                                 onChange={(e) => setCurrentPassword(e.target.value)}
-                                                placeholder="••••••••"
+                                                placeholder="Masukkan password saat ini"
                                                 className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition-all pr-12"
                                             />
                                             <button
@@ -308,6 +353,7 @@ export default function SettingsPage() {
                                             <input
                                                 type={showNewPassword ? "text" : "password"}
                                                 id="new-password"
+                                                maxLength={128}
                                                 value={newPassword}
                                                 onChange={handlePasswordChange}
                                                 placeholder="••••••••"

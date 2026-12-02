@@ -1,5 +1,10 @@
 import { createSupabaseAdmin, jsonResponse } from './_partnerAuth.js';
 import {
+  checkDistributedRateLimit,
+  isTrustedRequestOrigin,
+  readJsonBodyWithLimit,
+} from './_security.js';
+import {
   evaluateServerBotSignals,
   extractServerRequestMeta,
   recordAndCountIpBurst,
@@ -22,19 +27,37 @@ interface TrackVisitBody {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  let body: TrackVisitBody = {};
-  try {
-    body = (await request.json()) as TrackVisitBody;
-  } catch {
-    return jsonResponse({ ok: false, error: 'Payload JSON tidak valid.' }, 400);
+  // Tolak permintaan lintas-origin tidak sah (anti-CSRF/flooding dari domain luar)
+  if (!isTrustedRequestOrigin(request)) {
+    return jsonResponse({ ok: false, error: 'Origin tidak diizinkan.' }, 403);
   }
 
   const supabaseAdmin = createSupabaseAdmin();
   if (!supabaseAdmin) {
-    return jsonResponse({ ok: false, fallbackRpc: true, reason: 'missing_service_role' }, 200);
+    return jsonResponse({ ok: false, skipped: true, reason: 'missing_service_role' }, 200);
   }
 
   const meta = extractServerRequestMeta(request);
+
+  // Rate limit terdistribusi SEBELUM parsing body / cek auth / tulis DB
+  const rl = await checkDistributedRateLimit({
+    namespace: 'track_visit',
+    key: meta.ip,
+    max: 30,
+    windowSec: 60,
+    supabaseAdmin,
+  });
+  if (!rl.allowed) {
+    return jsonResponse(
+      { ok: false, error: 'Terlalu banyak permintaan pelacakan.' },
+      429
+    );
+  }
+
+  const parsed = await readJsonBodyWithLimit<TrackVisitBody & Record<string, unknown>>(request, 8192);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
+
   const burstCount = recordAndCountIpBurst(meta.ip);
 
   let verifiedUserId: string | null = null;
@@ -42,7 +65,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const authHeader = request.headers.get('authorization') || '';
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  if (bearer) {
+  if (bearer && bearer.length <= 4096) {
     try {
       const { data: userData } = await supabaseAdmin.auth.getUser(bearer);
       if (userData?.user) {
@@ -66,10 +89,20 @@ export async function POST(request: Request): Promise<Response> {
     isPreviewEndpoint: false,
   });
 
+  // Cegah write amplification DB saat bot terkonfirmasi mengirim burst tinggi
+  if (result.isBot && burstCount > 5) {
+    return jsonResponse({
+      ok: true,
+      classification: result.classification,
+      isBot: true,
+      throttled: true,
+    });
+  }
+
   const safeSessionId =
     typeof body.sessionId === 'string' && body.sessionId.trim()
       ? body.sessionId.trim().slice(0, 120)
-      : `srv_${Date.now()}`;
+      : `srv_${meta.ip.replace(/[^a-z0-9]/gi, '').slice(0, 24)}_${Math.floor(Date.now() / 60000)}`;
 
   const eventType =
     body.eventType === 'verify_human' || body.eventType === 'heartbeat'
@@ -92,8 +125,8 @@ export async function POST(request: Request): Promise<Response> {
     p_city: meta.city,
     p_path: typeof body.path === 'string' && body.path ? body.path.slice(0, 200) : '/',
     p_referrer: typeof body.referrer === 'string' ? body.referrer.slice(0, 240) : '',
-    p_interaction_events: Math.max(0, Math.floor(body.interactionEvents ?? 0)),
-    p_active_seconds: Math.max(0, Math.floor(body.activeSeconds ?? 0)),
+    p_interaction_events: Math.max(0, Math.min(10000, Math.floor(body.interactionEvents ?? 0))),
+    p_active_seconds: Math.max(0, Math.min(86400, Math.floor(body.activeSeconds ?? 0))),
     p_device_model: typeof body.deviceModel === 'string' ? body.deviceModel.slice(0, 120) : '',
     p_device_os: typeof body.deviceOs === 'string' ? body.deviceOs.slice(0, 60) : '',
     p_device_browser: typeof body.deviceBrowser === 'string' ? body.deviceBrowser.slice(0, 60) : '',
@@ -103,7 +136,7 @@ export async function POST(request: Request): Promise<Response> {
   });
 
   if (error) {
-    return jsonResponse({ ok: false, fallbackRpc: true, error: error.message }, 200);
+    return jsonResponse({ ok: false, error: 'Gagal mencatat sesi kunjungan.' }, 200);
   }
 
   return jsonResponse({

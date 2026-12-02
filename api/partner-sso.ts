@@ -3,42 +3,30 @@ import {
   jsonResponse,
   verifyPartnerJwt,
 } from './_partnerAuth.js';
+import {
+  checkDistributedRateLimit,
+  getTrustedClientIp,
+  isAllowedPublicQrDomain,
+  readJsonBodyWithLimit,
+} from './_security.js';
+
+function sanitizePartnerUrl(rawUrl: string | undefined, domain: string, fallback: string): string {
+  if (!rawUrl || !rawUrl.trim()) return fallback;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:') return fallback;
+    const host = parsed.hostname.toLowerCase();
+    if (host === domain || host.endsWith(`.${domain}`)) {
+      return parsed.toString();
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const body = (await request.json().catch(() => null)) as {
-      token?: string;
-    } | null;
-    const token = typeof body?.token === 'string' ? body.token.trim() : '';
-
-    if (!token) {
-      return jsonResponse({ ok: false, error: 'Token partner tidak ditemukan.' }, 400);
-    }
-
-    const verified = verifyPartnerJwt(token);
-    if (!verified.valid) {
-      return jsonResponse({ ok: false, error: verified.error }, 401);
-    }
-
-    const payload = verified.payload;
-    if (payload.action && payload.action !== 'launch') {
-      return jsonResponse({ ok: false, error: 'Jenis token partner tidak sesuai untuk login.' }, 400);
-    }
-
-    const email = (payload.email || '').trim().toLowerCase();
-    const domain = (payload.domain || '').trim().toLowerCase();
-    const orgSlug = (payload.org_slug || 'narainstitute').trim().toLowerCase();
-    const orgName = (payload.org_name || 'Nara Institute').trim();
-    const externalUserId = (payload.external_user_id || '').trim();
-    const fullName = (payload.name || email.split('@')[0] || 'Staf Partner').trim();
-
-    if (!email || !email.includes('@') || !domain || !externalUserId) {
-      return jsonResponse(
-        { ok: false, error: 'Data identitas partner (email/domain/user_id) tidak lengkap.' },
-        400
-      );
-    }
-
     const supabaseAdmin = createSupabaseAdmin();
     if (!supabaseAdmin) {
       return jsonResponse(
@@ -51,31 +39,101 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
+    const rl = await checkDistributedRateLimit({
+      namespace: 'partner_sso',
+      key: getTrustedClientIp(request),
+      max: 20,
+      windowSec: 60,
+      supabaseAdmin,
+    });
+    if (!rl.allowed) {
+      return jsonResponse(
+        { ok: false, error: `Terlalu banyak percobaan SSO partner. Coba lagi dalam ${rl.retryAfterSeconds} detik.` },
+        429
+      );
+    }
+
+    const parsed = await readJsonBodyWithLimit<{ token?: string }>(request, 16384);
+    if (!parsed.ok) return parsed.response;
+    const token = typeof parsed.data.token === 'string' ? parsed.data.token.trim() : '';
+
+    if (!token) {
+      return jsonResponse({ ok: false, error: 'Token partner tidak ditemukan.' }, 400);
+    }
+
+    const verified = verifyPartnerJwt(token, undefined, 'launch');
+    if (!verified.valid) {
+      return jsonResponse({ ok: false, error: verified.error }, 401);
+    }
+
+    const payload = verified.payload;
+    if (payload.action && payload.action !== 'launch') {
+      return jsonResponse({ ok: false, error: 'Jenis token partner tidak sesuai untuk login.' }, 400);
+    }
+
+    const email = (payload.email || '').trim().toLowerCase();
+    const domain = (payload.domain || '').trim().toLowerCase();
+    const orgSlug = (payload.org_slug || 'narainstitute').trim().toLowerCase().slice(0, 64);
+    const orgName = (payload.org_name || 'Nara Institute').replace(/[<>"'`]/g, '').trim().slice(0, 80) || 'Nara Institute';
+    const externalUserId = (payload.external_user_id || '').trim().slice(0, 120);
+    const fullName = (payload.name || email.split('@')[0] || 'Staf Partner').replace(/[<>"'`]/g, '').trim().slice(0, 120);
+
+    if (!email || !email.includes('@') || !domain || !externalUserId) {
+      return jsonResponse(
+        { ok: false, error: 'Data identitas partner (email/domain/user_id) tidak lengkap.' },
+        400
+      );
+    }
+
+    if (!isAllowedPublicQrDomain(domain) || domain === 'freebuildcv.tech') {
+      return jsonResponse({ ok: false, error: 'Domain partner tidak diizinkan untuk SSO.' }, 403);
+    }
+
+    const { data: partnerRow } = await supabaseAdmin
+      .from('qr_partner_domains')
+      .select('domain, org_slug, is_active')
+      .eq('domain', domain)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!partnerRow) {
+      return jsonResponse({ ok: false, error: 'Domain partner tidak terdaftar atau tidak aktif.' }, 403);
+    }
+
     const defaultVCardPrefix = payload.role === 'admin' ? 'admin/hub/vcard' : 'sales/vcard';
-    const partnerMetadata: Record<string, unknown> = {
-      full_name: fullName,
+    const safeDashboardUrl = sanitizePartnerUrl(
+      payload.dashboard_url,
+      domain,
+      `https://${domain}/${defaultVCardPrefix}`
+    );
+    const safeSwitchUrl = sanitizePartnerUrl(
+      payload.switch_account_url,
+      domain,
+      `https://${domain}/${defaultVCardPrefix}/switch-account`
+    );
+    const safeReturnUrl = sanitizePartnerUrl(payload.return_url, domain, '');
+
+    // Metadata keamanan partner disimpan di app_metadata (server-only, tidak bisa diubah oleh user)
+    const partnerAppMetadata: Record<string, unknown> = {
       is_partner_account: true,
-      partner_org: orgSlug,
+      partner_org: partnerRow.org_slug || orgSlug,
       partner_org_name: orgName,
       partner_domain: domain,
       laravel_user_id: externalUserId,
-      partner_role: payload.role || 'sales',
-      partner_dashboard_url:
-        payload.dashboard_url || `https://${domain}/${defaultVCardPrefix}`,
-      partner_switch_url:
-        payload.switch_account_url ||
-        `https://${domain}/${defaultVCardPrefix}/switch-account`,
+      partner_role: payload.role === 'admin' ? 'admin' : 'sales',
+      partner_dashboard_url: safeDashboardUrl,
+      partner_switch_url: safeSwitchUrl,
     };
 
     // 1. Buat akun Supabase baru secara otomatis jika belum terdaftar
     let isNewAccount = false;
     let userId: string | null = null;
-    let existingUserMeta: Record<string, unknown> = {};
 
     const createRes = await supabaseAdmin.auth.admin.createUser({
       email,
       email_confirm: true,
-      user_metadata: partnerMetadata,
+      app_metadata: partnerAppMetadata,
+      user_metadata: { full_name: fullName },
     });
 
     if (!createRes.error && createRes.data?.user) {
@@ -102,21 +160,34 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
-    userId = linkRes.data.user.id;
-    existingUserMeta =
-      (linkRes.data.user.user_metadata as Record<string, unknown> | undefined) || {};
+    const resolvedUser = linkRes.data.user;
+    userId = resolvedUser.id;
+    const existingAppMeta = (resolvedUser.app_metadata as Record<string, unknown> | undefined) || {};
+    const existingUserMeta = (resolvedUser.user_metadata as Record<string, unknown> | undefined) || {};
 
-    // 3. Sinkronkan metadata partner pada akun existing, lalu terbitkan ulang magiclink
-    //    karena updateUserById dapat menginvalidasi token magiclink sebelumnya di Supabase GoTrue.
-    if (!isNewAccount) {
-      const needsMetaUpdate = Object.entries(partnerMetadata).some(
-        ([k, v]) => existingUserMeta[k] !== v
+    // Proteksi pengambilalihan akun: Partner SSO TIDAK BOLEH masuk ke akun Admin FreeBuild CV
+    if (existingAppMeta.is_admin === true) {
+      return jsonResponse(
+        { ok: false, error: 'Akun administrator utama tidak dapat diakses melalui Partner SSO.' },
+        403
       );
-      if (needsMetaUpdate) {
+    }
+
+    // 3. Sinkronkan app_metadata partner pada akun existing & terbitkan ulang magiclink
+    if (!isNewAccount) {
+      const needsAppUpdate = Object.entries(partnerAppMetadata).some(
+        ([k, v]) => existingAppMeta[k] !== v
+      );
+      const needsNameUpdate = existingUserMeta.full_name !== fullName;
+      if (needsAppUpdate || needsNameUpdate) {
         await supabaseAdmin.auth.admin.updateUserById(userId, {
+          app_metadata: {
+            ...existingAppMeta,
+            ...partnerAppMetadata,
+          },
           user_metadata: {
             ...existingUserMeta,
-            ...partnerMetadata,
+            full_name: fullName,
           },
         });
         const refreshedLink = await supabaseAdmin.auth.admin.generateLink({
@@ -133,7 +204,7 @@ export async function POST(request: Request): Promise<Response> {
       }
     }
 
-    // 4. Rekonsiliasi kepemilikan vCard lama milik external_user_id ini (jika sebelumnya sempat tersimpan di akun lain)
+    // 4. Rekonsiliasi kepemilikan vCard lama — HANYA bila external_owner_ref cocok eksak (tidak klaim milik null)
     let resolvedEditQrId = payload.create_new ? '' : (payload.edit_qr_id || '').trim();
 
     if (resolvedEditQrId && userId) {
@@ -145,18 +216,19 @@ export async function POST(request: Request): Promise<Response> {
 
       if (existingQr) {
         const matchesOrg =
-          (existingQr.org_slug || '').toLowerCase() === orgSlug ||
+          (existingQr.org_slug || '').toLowerCase() === (partnerRow.org_slug || orgSlug) ||
           (existingQr.public_domain || '').toLowerCase() === domain;
         const matchesOwner =
-          !existingQr.external_owner_ref ||
-          String(existingQr.external_owner_ref) === externalUserId;
+          existingQr.user_id === userId ||
+          (Boolean(existingQr.external_owner_ref) &&
+            String(existingQr.external_owner_ref) === externalUserId);
 
         if (matchesOrg && matchesOwner && existingQr.user_id !== userId) {
           await supabaseAdmin
             .from('qr_codes')
             .update({
               user_id: userId,
-              org_slug: orgSlug,
+              org_slug: partnerRow.org_slug || orgSlug,
               external_owner_ref: externalUserId,
             })
             .eq('id', existingQr.id);
@@ -168,14 +240,13 @@ export async function POST(request: Request): Promise<Response> {
       }
     }
 
-    // Jika edit_qr_id kosong & bukan mode create_new, cek apakah user ini sudah punya vCard aktif untuk org ini
     if (!resolvedEditQrId && !payload.create_new && userId) {
       const { data: ownedQr } = await supabaseAdmin
         .from('qr_codes')
         .select('id')
         .eq('user_id', userId)
         .eq('qr_type', 'vcard')
-        .ilike('public_domain', domain)
+        .eq('public_domain', domain)
         .eq('is_active', true)
         .order('updated_at', { ascending: false })
         .limit(1)
@@ -195,23 +266,20 @@ export async function POST(request: Request): Promise<Response> {
       resolvedEditQrId: resolvedEditQrId || null,
       partner: {
         domain,
-        orgSlug,
+        orgSlug: partnerRow.org_slug || orgSlug,
         orgName,
         externalUserId,
         name: fullName,
         email,
-        phone: payload.phone || '',
-        position: payload.position || '',
-        company: payload.company || orgName,
-        website: payload.website || `https://${domain}`,
-        suggestedSlug: payload.suggested_slug || '',
-        returnUrl: payload.return_url || '',
-        callbackState: payload.callback_state || '',
-        dashboardUrl:
-          payload.dashboard_url || `https://${domain}/${defaultVCardPrefix}`,
-        switchAccountUrl:
-          payload.switch_account_url ||
-          `https://${domain}/${defaultVCardPrefix}/switch-account`,
+        phone: (payload.phone || '').slice(0, 40),
+        position: (payload.position || '').slice(0, 120),
+        company: (payload.company || orgName).slice(0, 120),
+        website: sanitizePartnerUrl(payload.website, domain, `https://${domain}`),
+        suggestedSlug: (payload.suggested_slug || '').slice(0, 40),
+        returnUrl: safeReturnUrl,
+        callbackState: (payload.callback_state || '').slice(0, 120),
+        dashboardUrl: safeDashboardUrl,
+        switchAccountUrl: safeSwitchUrl,
         editQrId: resolvedEditQrId || '',
         createNew: Boolean(payload.create_new),
       },

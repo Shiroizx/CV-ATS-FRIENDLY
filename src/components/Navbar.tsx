@@ -24,6 +24,8 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useAuth } from '../contexts/AuthContext';
+import { isAdminUser } from '../lib/authRole';
+import { escapeHtml } from '../utils/sanitizeHtml';
 import {
     DOWNLOAD_CREDIT_UPDATED_EVENT,
     getRemainingDownloads,
@@ -377,9 +379,11 @@ export default function Navbar() {
         setIsMenuOpen(false);
 
         if (isPartnerAccount && partnerMeta) {
+            const safeOrgName = escapeHtml(partnerMeta.orgName);
+            const safeDomain = escapeHtml(partnerMeta.domain);
             const partnerRes = await Swal.fire({
                 title: `Logout Diblokir (Akun Partner ${partnerMeta.orgName})`,
-                html: `<p style="font-size:14px;line-height:1.6;color:#475569;">Akun partner ini dikelola otomatis oleh <strong>${partnerMeta.orgName}</strong> untuk fitur vCard resmi (<code>*.${partnerMeta.domain}</code>) dan tidak dapat keluar secara manual langsung dari FreeBuild CV.</p><p style="font-size:13px;line-height:1.5;color:#64748b;margin-top:8px;">Jika Anda ingin berpindah ke akun FreeBuild CV pribadi lainnya, silakan lakukan <strong>konfirmasi ganti akun</strong> terlebih dahulu di Dashboard ${partnerMeta.orgName}.</p>`,
+                html: `<p style="font-size:14px;line-height:1.6;color:#475569;">Akun partner ini dikelola otomatis oleh <strong>${safeOrgName}</strong> untuk fitur vCard resmi (<code>*.${safeDomain}</code>) dan tidak dapat keluar secara manual langsung dari FreeBuild CV.</p><p style="font-size:13px;line-height:1.5;color:#64748b;margin-top:8px;">Jika Anda ingin berpindah ke akun FreeBuild CV pribadi lainnya, silakan lakukan <strong>konfirmasi ganti akun</strong> terlebih dahulu di Dashboard ${safeOrgName}.</p>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: `Konfirmasi di Dashboard ${partnerMeta.orgName}`,
@@ -651,7 +655,7 @@ export default function Navbar() {
                                                 )}
 
                                                 <div className="p-1.5 space-y-0.5">
-                                                    {user.user_metadata?.is_admin && (
+                                                    {isAdminUser(user) && (
                                                         <button
                                                             type="button"
                                                             onClick={() => {
@@ -814,7 +818,7 @@ export default function Navbar() {
                                     )}
 
                                     <div className="shrink-0 flex flex-col gap-1 mt-1.5">
-                                        {user.user_metadata?.is_admin && (
+                                        {isAdminUser(user) && (
                                             <button
                                                 type="button"
                                                 onClick={() => {

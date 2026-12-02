@@ -19,7 +19,10 @@ export default function GoogleSignInButton({
         setLoading(true);
 
         const safePath =
-            typeof redirectPath === "string" && redirectPath.startsWith("/") && !redirectPath.startsWith("//")
+            typeof redirectPath === "string" &&
+            redirectPath.startsWith("/") &&
+            !redirectPath.startsWith("//") &&
+            !redirectPath.includes("\\")
                 ? redirectPath
                 : "/";
 

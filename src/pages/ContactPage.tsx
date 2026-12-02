@@ -127,6 +127,7 @@ export default function ContactPage() {
                   <input
                     type="text"
                     required
+                    maxLength={120}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Contoh: Raka Pratama"
@@ -141,6 +142,7 @@ export default function ContactPage() {
                   <input
                     type="email"
                     required
+                    maxLength={160}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="nama@email.com"
@@ -172,6 +174,7 @@ export default function ContactPage() {
                   <textarea
                     required
                     rows={4}
+                    maxLength={1500}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tuliskan pertanyaan atau detail kendala Anda..."

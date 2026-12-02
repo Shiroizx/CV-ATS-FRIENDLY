@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -11,6 +11,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { getPublicQRByCode, verifyPublicQRPassword } from '../lib/qrService';
+import TurnstileWidget from '../components/TurnstileWidget';
+import { isTurnstileConfigured } from '../lib/turnstileConfig';
 import {
   PARTNER_BRAND_META,
   PUBLIC_QR_DOMAIN,
@@ -84,6 +86,15 @@ export default function PublicQRViewerPage({
   const [showPwd, setShowPwd] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [pwdError, setPwdError] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const formRenderedAtRef = useRef(0);
+  const turnstileActive = isTurnstileConfigured();
+
+  useEffect(() => {
+    formRenderedAtRef.current = Date.now();
+  }, [requiresPassword]);
 
   useEffect(() => {
     if (!shortCode) {
@@ -121,8 +132,9 @@ export default function PublicQRViewerPage({
         }
       } else if (data.content_data?.type === 'url' && data.content_data.url) {
         const safe = sanitizeExternalUrl(data.content_data.url);
-        setUnlockedUrl(safe);
-        if (safe !== '#') {
+        const isHttpUrl = /^https?:\/\//i.test(safe);
+        setUnlockedUrl(isHttpUrl ? safe : '#');
+        if (isHttpUrl) {
           window.location.replace(safe);
         }
       }
@@ -141,22 +153,35 @@ export default function PublicQRViewerPage({
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (honeypot) return;
     if (!shortCode || !password.trim()) {
       setPwdError('Masukkan kata sandi terlebih dahulu.');
+      return;
+    }
+    if (turnstileActive && !captchaToken) {
+      setPwdError('Selesaikan verifikasi keamanan (Turnstile) terlebih dahulu.');
       return;
     }
 
     setPwdError('');
     setVerifying(true);
-    const res = await verifyPublicQRPassword(shortCode, password, effectiveDomain);
+    const res = await verifyPublicQRPassword(shortCode, password, effectiveDomain, {
+      captchaToken: captchaToken || undefined,
+      hp_ref_code: honeypot,
+      formRenderedAt: formRenderedAtRef.current,
+    });
     setVerifying(false);
 
     if (res.error) {
+      setCaptchaToken('');
+      setCaptchaResetKey((k) => k + 1);
       setPwdError(res.error.message);
       return;
     }
 
     if (!res.valid || !res.content_data) {
+      setCaptchaToken('');
+      setCaptchaResetKey((k) => k + 1);
       setPwdError('Kata sandi salah. Silakan periksa kembali.');
       return;
     }
@@ -180,9 +205,10 @@ export default function PublicQRViewerPage({
     }
 
     const safe = sanitizeExternalUrl(res.content_data.url || '');
-    setUnlockedUrl(safe);
+    const isHttpUrl = /^https?:\/\//i.test(safe);
+    setUnlockedUrl(isHttpUrl ? safe : '#');
     setRequiresPassword(false);
-    if (safe !== '#') {
+    if (isHttpUrl) {
       window.location.replace(safe);
     }
   };
@@ -399,7 +425,21 @@ export default function PublicQRViewerPage({
             )}
           </div>
         ) : requiresPassword && !unlockedUrl ? (
-          <form onSubmit={handleUnlock} className="space-y-5 text-left">
+          <form onSubmit={handleUnlock} autoComplete="off" className="space-y-5 text-left relative">
+            {/* Honeypot anti-brute-force bot */}
+            <div className="absolute opacity-0 pointer-events-none h-0 w-0 overflow-hidden" aria-hidden="true" tabIndex={-1}>
+              <label htmlFor="hp_ref_code_qr">Reference</label>
+              <input
+                id="hp_ref_code_qr"
+                name="hp_ref_code"
+                type="text"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="new-password"
+              />
+            </div>
+
             <div className="text-center space-y-2">
               <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center mx-auto">
                 <Lock className="w-7 h-7" />
@@ -421,6 +461,7 @@ export default function PublicQRViewerPage({
                 <input
                   id="unlock-qr-password"
                   type={showPwd ? 'text' : 'password'}
+                  maxLength={128}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan kata sandi..."
@@ -440,9 +481,16 @@ export default function PublicQRViewerPage({
               )}
             </div>
 
+            <TurnstileWidget
+              onVerify={(token) => setCaptchaToken(token)}
+              onExpire={() => setCaptchaToken('')}
+              onError={() => setCaptchaToken('')}
+              resetKey={captchaResetKey}
+            />
+
             <button
               type="submit"
-              disabled={verifying}
+              disabled={verifying || (turnstileActive && !captchaToken)}
               className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
             >
               {verifying ? (

@@ -1,4 +1,10 @@
 import { createSupabaseAdmin } from './_partnerAuth.js';
+import {
+  checkDistributedRateLimit,
+  getTrustedClientIp,
+  jsonSecurityResponse,
+  readJsonBodyWithLimit,
+} from './_security.js';
 
 interface AiCvContext {
   fullName?: string;
@@ -24,38 +30,13 @@ interface AiCvRequestBody {
   hasScrambledStreamOrder?: boolean;
 }
 
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 3;
-const serverRateWindowMap = new Map<string, number[]>();
-
-function checkServerAiRateLimit(clientKey: string): { allowed: boolean; retryAfterSeconds: number } {
-  const now = Date.now();
-  const windowStart = now - RATE_LIMIT_WINDOW_MS;
-
-  // Bersihkan entri kadaluarsa bila map membesar
-  if (serverRateWindowMap.size > 500) {
-    for (const [key, stamps] of serverRateWindowMap.entries()) {
-      const valid = stamps.filter((ts) => ts > windowStart);
-      if (valid.length === 0) serverRateWindowMap.delete(key);
-      else serverRateWindowMap.set(key, valid);
-    }
-  }
-
-  const existing = (serverRateWindowMap.get(clientKey) || []).filter((ts) => ts > windowStart);
-  if (existing.length >= RATE_LIMIT_MAX_REQUESTS) {
-    const oldest = existing[0] ?? now;
-    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000));
-    serverRateWindowMap.set(clientKey, existing);
-    return { allowed: false, retryAfterSeconds };
-  }
-
-  existing.push(now);
-  serverRateWindowMap.set(clientKey, existing);
-  return { allowed: true, retryAfterSeconds: 0 };
+function stripHtmlTags(raw: string): string {
+  return raw.slice(0, 20000).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function stripHtmlTags(raw: string): string {
-  return raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+function clampField(value: unknown, maxLen: number): string {
+  if (typeof value !== 'string') return '';
+  return value.split('\0').join('').trim().slice(0, maxLen);
 }
 
 function cleanModelOutput(raw: string): string {
@@ -95,12 +76,12 @@ async function verifyLoggedInReviewCaller(
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   if (!bearer) {
     return {
-      errorResponse: new Response(
-        JSON.stringify({
-          error: 'Silakan login terlebih dahulu untuk menggunakan fitur Cek CV AI.',
+      errorResponse: jsonSecurityResponse(
+        {
+          error: 'Silakan login terlebih dahulu untuk menggunakan fitur AI.',
           requiresAuth: true,
-        }),
-        { status: 401, headers: { 'Content-Type': 'application/json' } }
+        },
+        401
       ),
     };
   }
@@ -110,12 +91,12 @@ async function verifyLoggedInReviewCaller(
     const { data, error } = await supabaseAdmin.auth.getUser(bearer);
     if (error || !data?.user?.id) {
       return {
-        errorResponse: new Response(
-          JSON.stringify({
+        errorResponse: jsonSecurityResponse(
+          {
             error: 'Sesi login Anda tidak valid atau sudah berakhir. Silakan login kembali.',
             requiresAuth: true,
-          }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } }
+          },
+          401
         ),
       };
     }
@@ -139,12 +120,12 @@ async function verifyLoggedInReviewCaller(
       });
       if (!authRes.ok) {
         return {
-          errorResponse: new Response(
-            JSON.stringify({
+          errorResponse: jsonSecurityResponse(
+            {
               error: 'Sesi login Anda tidak valid atau sudah berakhir. Silakan login kembali.',
               requiresAuth: true,
-            }),
-            { status: 401, headers: { 'Content-Type': 'application/json' } }
+            },
+            401
           ),
         };
       }
@@ -154,18 +135,18 @@ async function verifyLoggedInReviewCaller(
       }
     } catch {
       return {
-        errorResponse: new Response(
-          JSON.stringify({ error: 'Gagal memverifikasi sesi login di server.' }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } }
+        errorResponse: jsonSecurityResponse(
+          { error: 'Gagal memverifikasi sesi login di server.' },
+          503
         ),
       };
     }
   }
 
   return {
-    errorResponse: new Response(
-      JSON.stringify({ error: 'Konfigurasi autentikasi server belum lengkap.' }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    errorResponse: jsonSecurityResponse(
+      { error: 'Konfigurasi autentikasi server belum lengkap.' },
+      500
     ),
   };
 }
@@ -173,98 +154,189 @@ async function verifyLoggedInReviewCaller(
 export async function POST(request: Request): Promise<Response> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return new Response(
-      JSON.stringify({
+    return jsonSecurityResponse(
+      {
         error: 'GEMINI_API_KEY belum dikonfigurasi di server (.env.local atau Vercel Environment Variables).',
-      }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
+      },
+      500
     );
   }
 
-  let body: AiCvRequestBody;
-  try {
-    body = (await request.json()) as AiCvRequestBody;
-  } catch {
-    return new Response(JSON.stringify({ error: 'Payload JSON tidak valid.' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
+  const supabaseAdmin = createSupabaseAdmin();
+  const clientIp = getTrustedClientIp(request);
+
+  // 1. Rate limit berbasis IP sebelum membaca payload/memanggil Auth API (anti-DDoS L7)
+  const ipRate = await checkDistributedRateLimit({
+    namespace: 'ai_cv_ip',
+    key: clientIp,
+    max: 20,
+    windowSec: 60,
+    supabaseAdmin,
+  });
+  if (!ipRate.allowed) {
+    return jsonSecurityResponse(
+      {
+        error: `Terlalu banyak permintaan dari jaringan Anda. Coba lagi dalam ${ipRate.retryAfterSeconds} detik.`,
+        rateLimited: true,
+        retryAfterSeconds: ipRate.retryAfterSeconds,
+      },
+      429,
+      { 'Retry-After': String(ipRate.retryAfterSeconds) }
+    );
   }
 
-  const mode = body.mode;
-  if (mode !== 'summary' && mode !== 'experience' && mode !== 'review') {
-    return new Response(JSON.stringify({ error: 'Mode AI tidak valid.' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-
-  const cleanInput = stripHtmlTags(body.currentText || '').slice(0, 1500);
-  const ctx = body.context || {};
-  const cleanReviewText = (body.cvText || '').split('\0').join('').trim().slice(0, 16000);
-  const targetRole = (body.targetRole || '').trim().slice(0, 120);
-  const pageCount = typeof body.pageCount === 'number' && body.pageCount > 0 ? Math.min(20, Math.round(body.pageCount)) : 1;
-
-  // Semua fitur AI (summary, experience, dan review) mewajibkan akun yang sudah login
+  // 2. Verifikasi login SEBELUM parsing body JSON besar
   const authCheck = await verifyLoggedInReviewCaller(request);
   if ('errorResponse' in authCheck) {
     return authCheck.errorResponse;
   }
-  const verifiedUserKey = `user:${authCheck.userId}`;
 
-  // Validasi sisi server agar AI hanya berjalan setelah syarat tiap mode terpenuhi
+  // 3. Baca body JSON dengan batas maksimum 120 KB
+  const parsedBody = await readJsonBodyWithLimit<AiCvRequestBody & Record<string, unknown>>(
+    request,
+    120_000
+  );
+  if (!parsedBody.ok) {
+    return parsedBody.response;
+  }
+  const body = parsedBody.data;
+
+  const mode = body.mode;
+  if (mode !== 'summary' && mode !== 'experience' && mode !== 'review') {
+    return jsonSecurityResponse({ error: 'Mode AI tidak valid.' }, 400);
+  }
+
+  const cleanInput = stripHtmlTags(clampField(body.currentText, 6000)).slice(0, 1500);
+  const rawCtx = body.context && typeof body.context === 'object' ? body.context : {};
+  const ctx: AiCvContext = {
+    fullName: clampField(rawCtx.fullName, 120),
+    position: clampField(rawCtx.position, 160),
+    company: clampField(rawCtx.company, 160),
+    employmentType: clampField(rawCtx.employmentType, 80),
+    skills: clampField(rawCtx.skills, 1000),
+    education: clampField(rawCtx.education, 1200),
+    experiencesSummary: clampField(rawCtx.experiencesSummary, 2500),
+    bootcamps: clampField(rawCtx.bootcamps, 1200),
+    awards: clampField(rawCtx.awards, 1200),
+    hobbies: clampField(rawCtx.hobbies, 400),
+  };
+  const cleanReviewText = clampField(body.cvText, 16000);
+  const targetRole = clampField(body.targetRole, 120);
+  const safeFileName = clampField(body.fileName, 80) || 'cv.pdf';
+  const pageCount =
+    typeof body.pageCount === 'number' && body.pageCount > 0
+      ? Math.min(20, Math.round(body.pageCount))
+      : 1;
+
+  // 4. Validasi syarat tiap mode sebelum memotong kuota
   if (mode === 'review') {
     if (cleanReviewText.length < 80) {
-      return new Response(
-        JSON.stringify({
+      return jsonSecurityResponse(
+        {
           error:
             'Teks PDF yang terbaca terlalu sedikit atau file berupa gambar scan. Pastikan file PDF memiliki teks asli minimal 80 karakter.',
-        }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
+        },
+        400
       );
     }
   } else if (mode === 'summary') {
     const missing: string[] = [];
-    if (!ctx.fullName?.trim()) missing.push('Nama Lengkap');
-    if (!ctx.education?.trim()) missing.push('Pendidikan');
-    if (!ctx.skills?.trim()) missing.push('Keahlian (Skills)');
+    if (!ctx.fullName) missing.push('Nama Lengkap');
+    if (!ctx.education) missing.push('Pendidikan');
+    if (!ctx.skills) missing.push('Keahlian (Skills)');
     if (missing.length > 0) {
-      return new Response(
-        JSON.stringify({
+      return jsonSecurityResponse(
+        {
           error: `Lengkapi terlebih dahulu: ${missing.join(', ')} sebelum menggunakan AI Ringkasan Profil.`,
-        }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
+        },
+        400
       );
     }
   } else {
     const missing: string[] = [];
-    if (!ctx.company?.trim()) missing.push('Nama Perusahaan');
-    if (!ctx.position?.trim()) missing.push('Posisi / Jabatan');
+    if (!ctx.company) missing.push('Nama Perusahaan');
+    if (!ctx.position) missing.push('Posisi / Jabatan');
     if (cleanInput.length < 10) {
       missing.push('Draf Deskripsi Pekerjaan (wajib diisi terlebih dahulu, tidak boleh kosong)');
     }
     if (missing.length > 0) {
-      return new Response(
-        JSON.stringify({
+      return jsonSecurityResponse(
+        {
           error: `Lengkapi terlebih dahulu: ${missing.join(', ')} sebelum menggunakan Rapikan dengan AI.`,
-        }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
+        },
+        400
       );
     }
   }
 
-  // Rate limit sisi server: maksimal 3 permintaan per menit per akun user terverifikasi
-  const rateCheck = checkServerAiRateLimit(verifiedUserKey);
-  if (!rateCheck.allowed) {
-    return new Response(
-      JSON.stringify({
-        error: `Terlalu banyak permintaan AI (maksimal 3x per menit). Silakan tunggu ${rateCheck.retryAfterSeconds} detik sebelum mencoba lagi.`,
+  // 5. Rate limit terdistribusi sisi server: maks 3 permintaan per menit per akun user
+  const userRate = await checkDistributedRateLimit({
+    namespace: 'ai_cv_user',
+    key: authCheck.userId,
+    max: 3,
+    windowSec: 60,
+    supabaseAdmin,
+  });
+  if (!userRate.allowed) {
+    return jsonSecurityResponse(
+      {
+        error: `Terlalu banyak permintaan AI (maksimal 3x per menit). Silakan tunggu ${userRate.retryAfterSeconds} detik sebelum mencoba lagi.`,
         rateLimited: true,
-        retryAfterSeconds: rateCheck.retryAfterSeconds,
-      }),
-      { status: 429, headers: { 'Content-Type': 'application/json' } }
+        retryAfterSeconds: userRate.retryAfterSeconds,
+      },
+      429,
+      { 'Retry-After': String(userRate.retryAfterSeconds) }
     );
   }
+
+  // 6. Penegakan kuota harian AI di sisi server (menutup bypass client JS)
+  let serverQuotaConsumed = false;
+  let quotaPayload: { count: number; max: number; remaining: number } | undefined;
+
+  if (supabaseAdmin) {
+    try {
+      const { data: qData, error: qErr } = await supabaseAdmin.rpc('consume_user_ai_quota_server', {
+        p_user_id: authCheck.userId,
+      });
+      if (!qErr && qData && typeof qData === 'object') {
+        const q = qData as {
+          allowed?: boolean;
+          count?: number;
+          max?: number;
+          remaining?: number;
+        };
+        if (q.allowed === false) {
+          return jsonSecurityResponse(
+            {
+              error: `Batas kredit AI harian Anda (${q.count ?? 10}/${q.max ?? 10}) sudah tercapai. Kuota direset setiap 00:00 WIB.`,
+              quotaExceeded: true,
+            },
+            429
+          );
+        }
+        if (q.allowed === true) {
+          serverQuotaConsumed = true;
+          quotaPayload = {
+            count: Number(q.count ?? 0),
+            max: Number(q.max ?? 10),
+            remaining: Number(q.remaining ?? 0),
+          };
+        }
+      }
+    } catch {
+      // Fallback mulus bila migrasi SQL consume_user_ai_quota_server belum dijalankan
+    }
+  }
+
+  const refundQuotaIfConsumed = async () => {
+    if (!serverQuotaConsumed || !supabaseAdmin) return;
+    serverQuotaConsumed = false;
+    try {
+      await supabaseAdmin.rpc('refund_user_ai_quota_server', { p_user_id: authCheck.userId });
+    } catch {
+      // Abaikan error refund sekunder
+    }
+  };
 
   const prompt =
     mode === 'review'
@@ -306,7 +378,7 @@ Info Tambahan:
 - Tanggal hari ini (referensi waktu saat ini): ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })}
 - Target posisi yang dilamar user: ${targetRole || 'Tidak ditentukan (nilai berdasarkan peran terkuat di CV)'}
 - Jumlah halaman PDF: ${pageCount} halaman
-- Nama file: ${(body.fileName || 'cv.pdf').slice(0, 80)}
+- Nama file: ${safeFileName}
 
 TEKS CV HASIL EKSTRAKSI VISUAL PDF (ATAS KE BAWAH):
 """
@@ -355,7 +427,6 @@ Konteks pelamar:
 - Keahlian Pelamar: ${ctx.skills || '-'}
 - Draf deskripsi pengguna (sumber utama yang dirapikan): ${cleanInput}`;
 
-  // Prioritaskan model paling hemat & batas harian Free Tier terbesar (500 RPD, 15 RPM)
   const models =
     mode === 'review'
       ? ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash']
@@ -375,7 +446,7 @@ Konteks pelamar:
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            signal: AbortSignal.timeout(mode === 'review' ? 22000 : 15000),
+            signal: AbortSignal.timeout(mode === 'review' ? 16000 : 12000),
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig:
@@ -398,7 +469,7 @@ Konteks pelamar:
         continue;
       }
 
-      const payload = (await geminiRes.json()) as {
+      const payload = (await geminiRes.json().catch(() => ({}))) as {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
         error?: { message?: string; status?: string };
       };
@@ -410,10 +481,8 @@ Konteks pelamar:
           continue;
         }
         allLimitedOrBusy = false;
-        return new Response(JSON.stringify({ error: lastError }), {
-          status: geminiRes.status,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        await refundQuotaIfConsumed();
+        return jsonSecurityResponse({ error: lastError }, geminiRes.status);
       }
 
       const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -421,10 +490,8 @@ Konteks pelamar:
 
       if (!cleaned) {
         allLimitedOrBusy = false;
-        return new Response(
-          JSON.stringify({ error: 'Respons AI kosong, silakan coba lagi.' }),
-          { status: 502, headers: { 'Content-Type': 'application/json' } }
-        );
+        await refundQuotaIfConsumed();
+        return jsonSecurityResponse({ error: 'Respons AI kosong, silakan coba lagi.' }, 502);
       }
 
       if (mode === 'review') {
@@ -434,42 +501,50 @@ Konteks pelamar:
           lastError = 'Format rangkuman AI tidak sesuai struktur. Mencoba ulang...';
           continue;
         }
-        return new Response(
-          JSON.stringify({ review: parsedReview, text: cleaned, model: modelName }),
+        return jsonSecurityResponse(
           {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }
+            review: parsedReview,
+            text: cleaned,
+            model: modelName,
+            serverQuotaConsumed,
+            quota: quotaPayload,
+          },
+          200
         );
       }
 
-      return new Response(JSON.stringify({ text: cleaned, model: modelName }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    if (allLimitedOrBusy && (lastStatus === 429 || lastStatus === 503 || lastStatus === 504 || lastStatus === 404)) {
-      return new Response(
-        JSON.stringify({
-          error:
-            'Layanan AI gratis (Free Tier) sedang mencapai batas kuota atau penuh saat ini. Silakan coba lagi di hari lain atau lain waktu.',
-          freeTierExhausted: true,
-        }),
-        { status: 503, headers: { 'Content-Type': 'application/json' } }
+      return jsonSecurityResponse(
+        {
+          text: cleaned,
+          model: modelName,
+          serverQuotaConsumed,
+          quota: quotaPayload,
+        },
+        200
       );
     }
 
-    return new Response(JSON.stringify({ error: lastError }), {
-      status: lastStatus,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    await refundQuotaIfConsumed();
+
+    if (allLimitedOrBusy && (lastStatus === 429 || lastStatus === 503 || lastStatus === 504 || lastStatus === 404)) {
+      return jsonSecurityResponse(
+        {
+          error:
+            'Layanan AI gratis (Free Tier) sedang mencapai batas kuota atau penuh saat ini. Silakan coba lagi di hari lain atau lain waktu.',
+          freeTierExhausted: true,
+        },
+        503
+      );
+    }
+
+    return jsonSecurityResponse({ error: lastError }, lastStatus);
   } catch (err) {
-    return new Response(
-      JSON.stringify({
+    await refundQuotaIfConsumed();
+    return jsonSecurityResponse(
+      {
         error: err instanceof Error ? err.message : 'Terjadi kesalahan saat menghubungi Gemini API.',
-      }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
+      },
+      500
     );
   }
 }

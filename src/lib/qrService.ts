@@ -87,12 +87,161 @@ export interface SaveQRParams {
   newPassword?: string;
 }
 
+const QR_IMAGE_CONTENT_FIELDS = [
+  'avatarDataUrl',
+  'bannerDataUrl',
+  'coverDataUrl',
+  'splashDataUrl',
+] as const;
+
+const MAX_QR_CONTENT_JSON_BYTES = 65536;
+
+function isPortfolioStorageUrl(url: unknown): url is string {
+  return typeof url === 'string' && url.includes('/portfolio-images/');
+}
+
+const ALLOWED_QR_STORAGE_MIME: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+};
+
+async function uploadQRImageDataUrl(
+  userId: string,
+  folderKey: string,
+  fieldKey: string,
+  dataUrl: string
+): Promise<string> {
+  const base64Match = dataUrl.match(/^data:(image\/([a-zA-Z0-9+.-]+));base64,(.+)$/i);
+  let bytes: Uint8Array;
+  let contentType: string;
+  let ext: string;
+
+  if (base64Match) {
+    contentType = base64Match[1].toLowerCase();
+    const mappedExt = ALLOWED_QR_STORAGE_MIME[contentType];
+    if (!mappedExt) {
+      throw new Error('Format gambar tidak diizinkan (gunakan PNG, JPG, atau WEBP).');
+    }
+    ext = mappedExt;
+    if (contentType === 'image/jpg') contentType = 'image/jpeg';
+    const bin = atob(base64Match[3]);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+  } else {
+    const res = await fetch(dataUrl);
+    const blob = await res.blob();
+    contentType = (blob.type || '').toLowerCase();
+    const mappedExt = ALLOWED_QR_STORAGE_MIME[contentType];
+    if (!mappedExt) {
+      throw new Error('Format gambar tidak diizinkan (gunakan PNG, JPG, atau WEBP).');
+    }
+    ext = mappedExt;
+    if (contentType === 'image/jpg') contentType = 'image/jpeg';
+    bytes = new Uint8Array(await blob.arrayBuffer());
+  }
+
+  if (bytes.byteLength > 5 * 1024 * 1024) {
+    throw new Error('Ukuran gambar melebihi batas 5 MB.');
+  }
+
+  const filePath = `${userId}/qr/${folderKey}/${fieldKey}_${Date.now()}.${ext}`;
+  const { error } = await supabase.storage
+    .from('portfolio-images')
+    .upload(filePath, bytes, {
+      contentType,
+      upsert: false,
+    });
+
+  if (error) {
+    throw error;
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from('portfolio-images').getPublicUrl(filePath);
+  return publicUrl;
+}
+
+/**
+ * Mengunggah gambar inline `data:image/...` pada konten QR (vCard/Business) ke bucket
+ * `portfolio-images` agar `content_data` JSONB tetap ringkas (< 64 KB) dan aset terkelola rapi.
+ */
+async function prepareContentImagesForSave(
+  userId: string,
+  qrId: string | null | undefined,
+  shortCode: string,
+  content: QRContentData
+): Promise<{
+  contentToPersist: QRContentData;
+  newlyUploadedUrls: string[];
+  staleUrlsToDelete: string[];
+}> {
+  const record = { ...(content as unknown as Record<string, unknown>) };
+  const newlyUploadedUrls: string[] = [];
+  const staleUrlsToDelete: string[] = [];
+
+  let previousContent: Record<string, unknown> | null = null;
+  if (qrId) {
+    const { data: prevRow } = await supabase
+      .from('qr_codes')
+      .select('content_data')
+      .eq('id', qrId)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (prevRow?.content_data && typeof prevRow.content_data === 'object') {
+      previousContent = prevRow.content_data as Record<string, unknown>;
+    }
+  }
+
+  const folderKey =
+    (qrId || shortCode || 'draft').replace(/[^a-zA-Z0-9_-]/g, '') || 'draft';
+
+  for (const field of QR_IMAGE_CONTENT_FIELDS) {
+    const val = record[field];
+    const prevVal = previousContent?.[field];
+
+    if (typeof val === 'string' && val.startsWith('data:image/')) {
+      try {
+        const publicUrl = await uploadQRImageDataUrl(userId, folderKey, field, val);
+        record[field] = publicUrl;
+        newlyUploadedUrls.push(publicUrl);
+        if (isPortfolioStorageUrl(prevVal) && prevVal !== publicUrl) {
+          staleUrlsToDelete.push(prevVal);
+        }
+      } catch {
+        // Fallback sementara ke inline base64 bila bucket Storage belum dikonfigurasi
+      }
+    } else if (isPortfolioStorageUrl(prevVal) && prevVal !== val) {
+      staleUrlsToDelete.push(prevVal);
+    }
+  }
+
+  const contentBytes = new TextEncoder().encode(JSON.stringify(record)).length;
+  if (contentBytes > MAX_QR_CONTENT_JSON_BYTES) {
+    await Promise.all(newlyUploadedUrls.map((url) => deleteImage(url)));
+    throw new Error(
+      'Ukuran data & gambar konten QR melebihi batas 64 KB database. Kurangi ukuran gambar atau pastikan bucket Supabase Storage "portfolio-images" aktif.'
+    );
+  }
+
+  return {
+    contentToPersist: record as unknown as QRContentData,
+    newlyUploadedUrls,
+    staleUrlsToDelete,
+  };
+}
+
 /**
  * Menyimpan atau memperbarui QR Code milik user yang login via RPC `save_user_qr`.
  */
 export async function saveUserQR(
   params: SaveQRParams
 ): Promise<{ data: SavedQRCode | null; error: Error | null }> {
+  let newlyUploadedUrls: string[] = [];
   try {
     const {
       data: { user },
@@ -111,6 +260,14 @@ export async function saveUserQR(
       params.publicDomain || params.style.publicDomain
     );
 
+    const prepared = await prepareContentImagesForSave(
+      user.id,
+      params.id,
+      shortCode,
+      params.content
+    );
+    newlyUploadedUrls = prepared.newlyUploadedUrls;
+
     let styleToPersist: QRStyleOptions = {
       ...params.style,
       publicDomain: resolvedDomain,
@@ -125,7 +282,7 @@ export async function saveUserQR(
       p_short_code: shortCode,
       p_qr_type: params.qrType,
       p_title: params.title,
-      p_content_data: params.content,
+      p_content_data: prepared.contentToPersist,
       p_style_options: styleToPersist,
       p_password_enabled: params.passwordEnabled,
       p_new_password: trimmedPassword,
@@ -145,7 +302,7 @@ export async function saveUserQR(
         p_short_code: shortCode,
         p_qr_type: params.qrType,
         p_title: params.title,
-        p_content_data: params.content,
+        p_content_data: prepared.contentToPersist,
         p_style_options: styleToPersist,
         p_password_enabled: params.passwordEnabled,
         p_new_password: trimmedPassword,
@@ -161,6 +318,10 @@ export async function saveUserQR(
       throw new Error('Tidak ada data yang dikembalikan setelah menyimpan QR Code.');
     }
 
+    if (prepared.staleUrlsToDelete.length > 0) {
+      void Promise.all(prepared.staleUrlsToDelete.map((url) => deleteImage(url)));
+    }
+
     const normalizedRow: SavedQRCode = {
       ...(row as SavedQRCode),
       public_domain: normalizePublicQRDomain(
@@ -170,6 +331,9 @@ export async function saveUserQR(
 
     return { data: normalizedRow, error: null };
   } catch (err) {
+    if (newlyUploadedUrls.length > 0) {
+      void Promise.all(newlyUploadedUrls.map((url) => deleteImage(url)));
+    }
     return { data: null, error: formatSupabaseError(err) };
   }
 }
@@ -287,6 +451,17 @@ export async function deleteQRCode(
       return { error: new Error('User belum login.') };
     }
 
+    // Coba hapus atomik terverifikasi lewat server (/api/partner-sync) terlebih dahulu:
+    // server memverifikasi kepemilikan DB -> hapus baris -> bersihkan Storage -> kirim webhook Nara
+    const serverDeleted = await syncPartnerQREvent({
+      event: 'deleted',
+      qrId: id,
+    });
+    if (serverDeleted.ok) {
+      return { error: null };
+    }
+
+    // Fallback lokal (bila server API belum dikonfigurasi service_role di lingkungan dev)
     const { error } = await supabase
       .from('qr_codes')
       .delete()
@@ -296,21 +471,6 @@ export async function deleteQRCode(
     if (error) throw error;
 
     await cleanupQRStorageImages(qrSnapshot);
-
-    if (qrSnapshot) {
-      void syncPartnerQREvent({
-        event: 'deleted',
-        qrId: qrSnapshot.id,
-        slug: qrSnapshot.short_code,
-        domain: qrSnapshot.public_domain || qrSnapshot.style_options?.publicDomain,
-        title: qrSnapshot.title,
-        qrType: qrSnapshot.qr_type,
-        externalUserId: qrSnapshot.external_owner_ref || undefined,
-        contentData: qrSnapshot.content_data as unknown as Record<string, unknown>,
-        styleOptions: qrSnapshot.style_options as unknown as Record<string, unknown>,
-      });
-    }
-
     return { error: null };
   } catch (err) {
     return { error: formatSupabaseError(err) };
@@ -381,17 +541,71 @@ export async function getPublicQRByCode(
 export async function verifyPublicQRPassword(
   shortCode: string,
   password: string,
-  publicDomain?: string
+  publicDomain?: string,
+  securityOpts?: {
+    captchaToken?: string;
+    hp_ref_code?: string;
+    formRenderedAt?: number;
+  }
 ): Promise<{
   valid: boolean;
   content_data: QRContentData | null;
   title?: string;
+  rateLimited?: boolean;
+  retryAfterSeconds?: number;
   error: Error | null;
 }> {
   try {
     const normalizedDomain = publicDomain
       ? normalizePublicQRDomain(publicDomain)
       : null;
+
+    // Jalur utama terproteksi: lewat /api/verify-qr-password (rate limit + honeypot + Turnstile)
+    try {
+      const apiRes = await fetch('/api/verify-qr-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          shortCode,
+          password,
+          publicDomain: normalizedDomain,
+          captchaToken: securityOpts?.captchaToken,
+          hp_ref_code: securityOpts?.hp_ref_code,
+          formRenderedAt: securityOpts?.formRenderedAt,
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+
+      if (apiRes.status !== 404 && apiRes.status !== 500 && apiRes.status !== 503) {
+        const payload = (await apiRes.json().catch(() => null)) as {
+          valid?: boolean;
+          content_data?: QRContentData;
+          title?: string;
+          error?: string;
+          rateLimited?: boolean;
+          retryAfterSeconds?: number;
+        } | null;
+
+        if (apiRes.ok && payload?.valid && payload.content_data) {
+          return {
+            valid: true,
+            content_data: payload.content_data,
+            title: payload.title,
+            error: null,
+          };
+        }
+
+        return {
+          valid: false,
+          content_data: null,
+          rateLimited: Boolean(payload?.rateLimited || apiRes.status === 429),
+          retryAfterSeconds: payload?.retryAfterSeconds,
+          error: payload?.error ? new Error(payload.error) : null,
+        };
+      }
+    } catch {
+      // Lanjut fallback RPC hanya bila endpoint lokal tidak tersedia di dev
+    }
 
     let { data, error } = await supabase.rpc(
       'verify_qr_password',
@@ -486,10 +700,31 @@ export async function filterAvailableDomainSuggestions(
   const pool = candidates.slice(0, 14);
   if (pool.length === 0) return [];
 
+  const normalizedDomain = normalizePublicQRDomain(publicDomain);
+
+  try {
+    const { data, error } = await supabase.rpc('check_qr_slugs_available', {
+      p_slugs: pool,
+      p_exclude_id: excludeId || null,
+      p_public_domain: normalizedDomain,
+    });
+
+    if (!error && Array.isArray(data)) {
+      const batchResults = (data as Array<{ slug?: string; available?: boolean }>)
+        .filter((row) => typeof row?.slug === 'string')
+        .map((row) => ({ slug: String(row.slug), available: Boolean(row.available) }));
+      if (batchResults.length > 0) {
+        return pickAvailableDomainSuggestions(pool, batchResults, maxCount);
+      }
+    }
+  } catch {
+    // Fallback ke pengecekan paralel bila RPC batch belum terpasang
+  }
+
   const firstBatch = pool.slice(0, 8);
   const firstResults = await Promise.all(
     firstBatch.map(async (slug) => {
-      const res = await checkQRSlugAvailable(slug, excludeId, publicDomain);
+      const res = await checkQRSlugAvailable(slug, excludeId, normalizedDomain);
       return { slug, available: res.available };
     })
   );
@@ -502,7 +737,7 @@ export async function filterAvailableDomainSuggestions(
   const secondBatch = pool.slice(8);
   const secondResults = await Promise.all(
     secondBatch.map(async (slug) => {
-      const res = await checkQRSlugAvailable(slug, excludeId, publicDomain);
+      const res = await checkQRSlugAvailable(slug, excludeId, normalizedDomain);
       return { slug, available: res.available };
     })
   );

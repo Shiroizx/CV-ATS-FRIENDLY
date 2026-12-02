@@ -1,5 +1,6 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { isAdminUser } from "../lib/authRole";
 
 export default function AdminRoute({ children }: { children: React.ReactNode }) {
     const { user, loading } = useAuth();
@@ -12,8 +13,8 @@ export default function AdminRoute({ children }: { children: React.ReactNode }) 
         );
     }
 
-    // Require user to be logged in and have is_admin = true
-    if (!user || user.user_metadata?.is_admin !== true) {
+    // Wajib login dan memiliki is_admin = true di app_metadata (otoritatif sisi server)
+    if (!user || !isAdminUser(user)) {
         return <Navigate to="/" replace />;
     }
 

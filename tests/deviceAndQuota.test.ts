@@ -18,6 +18,7 @@ import {
   canonicalSerialize,
   RE_DOWNLOAD_MAX_PER_MIN,
   RE_DOWNLOAD_WINDOW_MS,
+  resolveQrConsumeHash,
   sha256Hex,
 } from '../src/lib/downloadHash.ts';
 import { runBulkDelete } from '../src/lib/bulkDelete.ts';
@@ -318,4 +319,61 @@ test('computeAdminDashboardMetrics aggregates real user, guest, quota, and devic
   assert.equal(metrics.series7d.length, 7);
   assert.equal(metrics.series7d[6].usersActive, 2);
   assert.equal(metrics.series7d[6].guestsActive, 1);
+});
+
+test('resolveQrConsumeHash keeps second-format downloads free while charging password rotations', () => {
+  const initialHashes = buildQrDownloadHashes({
+    shortCode: 'kartu-rani',
+    publicDomain: 'freebuildcv.tech',
+    qrType: 'vcard',
+    content: { fullName: 'Rani', avatarDataUrl: 'data:image/png;base64,AAA' },
+    style: {},
+    requiresPassword: false,
+    newPassword: 'rahasia-awal',
+  });
+  const finalSavedHashes = buildQrDownloadHashes({
+    shortCode: 'kartu-rani',
+    publicDomain: 'freebuildcv.tech',
+    qrType: 'vcard',
+    content: {
+      fullName: 'Rani',
+      avatarDataUrl: 'https://demo.supabase.co/storage/v1/object/public/portfolio-images/u1/qr/kartu-rani/avatar.webp',
+    },
+    style: {},
+    requiresPassword: true,
+    newPassword: '',
+  });
+
+  // First download with new password should record finalSavedHash (same base used by subsequent SVG download)
+  assert.equal(
+    resolveQrConsumeHash({
+      precheckHash: initialHashes.precheckHash,
+      precheckRecordHash: initialHashes.recordHash,
+      finalSavedHash: finalSavedHashes.recordHash,
+      downloadedHashes: [],
+    }),
+    finalSavedHashes.recordHash
+  );
+
+  // Rotating password again on an already-recorded QR records precheckHash (includes new password digest)
+  assert.equal(
+    resolveQrConsumeHash({
+      precheckHash: initialHashes.precheckHash,
+      precheckRecordHash: initialHashes.recordHash,
+      finalSavedHash: finalSavedHashes.recordHash,
+      downloadedHashes: [finalSavedHashes.recordHash],
+    }),
+    initialHashes.precheckHash
+  );
+
+  // Exporting another format without newPassword always uses finalSavedHash
+  assert.equal(
+    resolveQrConsumeHash({
+      precheckHash: finalSavedHashes.precheckHash,
+      precheckRecordHash: finalSavedHashes.recordHash,
+      finalSavedHash: finalSavedHashes.recordHash,
+      downloadedHashes: [finalSavedHashes.recordHash],
+    }),
+    finalSavedHashes.recordHash
+  );
 });

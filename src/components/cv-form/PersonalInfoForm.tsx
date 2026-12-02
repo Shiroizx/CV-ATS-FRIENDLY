@@ -13,9 +13,16 @@ export default function PersonalInfoForm({ data, onUpdate }: PersonalInfoFormPro
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      const allowedMime = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+      if (!allowedMime.includes(file.type.toLowerCase())) {
+        alert("Format foto harus PNG, JPG, atau WEBP.");
+        e.target.value = "";
+        return;
+      }
       // Check file size (max 2MB)
       if (file.size > 2 * 1024 * 1024) {
         alert("Ukuran foto maksimal 2MB");
+        e.target.value = "";
         return;
       }
 
@@ -79,6 +86,7 @@ export default function PersonalInfoForm({ data, onUpdate }: PersonalInfoFormPro
             <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
+              maxLength={120}
               value={data.fullName}
               onChange={(e) => onUpdate("fullName", e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
@@ -94,6 +102,7 @@ export default function PersonalInfoForm({ data, onUpdate }: PersonalInfoFormPro
               <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="tel"
+                maxLength={32}
                 value={data.phone}
                 onChange={(e) => onUpdate("phone", e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
@@ -108,6 +117,7 @@ export default function PersonalInfoForm({ data, onUpdate }: PersonalInfoFormPro
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="email"
+                maxLength={160}
                 value={data.email}
                 onChange={(e) => onUpdate("email", e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
@@ -122,6 +132,7 @@ export default function PersonalInfoForm({ data, onUpdate }: PersonalInfoFormPro
               <Link className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="url"
+                maxLength={500}
                 value={data.linkedin}
                 onChange={(e) => onUpdate("linkedin", e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
@@ -140,6 +151,7 @@ export default function PersonalInfoForm({ data, onUpdate }: PersonalInfoFormPro
               <Link className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="url"
+                maxLength={500}
                 value={data.portfolio}
                 onChange={(e) => onUpdate("portfolio", e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
@@ -159,6 +171,7 @@ export default function PersonalInfoForm({ data, onUpdate }: PersonalInfoFormPro
             <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
+              maxLength={200}
               value={data.address}
               onChange={(e) => onUpdate("address", e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"

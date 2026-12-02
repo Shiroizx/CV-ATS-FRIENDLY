@@ -62,6 +62,7 @@ import {
   DEFAULT_ALLOWED_DOMAIN_OPTION,
   checkQRSlugAvailable,
   consumeQRDownloadCredit,
+  deleteQRCode,
   exchangePartnerSsoToken,
   filterAvailableDomainSuggestions,
   getAllowedQRDomains,
@@ -73,7 +74,7 @@ import {
 import type { SlugAvailabilityStatus } from '../components/qr-generator/QRDomainSelectorCard';
 import { getRemainingDownloads, precheckDownloadQuota } from '../lib/downloadCredit';
 import type { DownloadCreditInfo } from '../lib/downloadCredit';
-import { buildQrDownloadHashes } from '../lib/downloadHash';
+import { buildQrDownloadHashes, resolveQrConsumeHash } from '../lib/downloadHash';
 import { showReDownloadRateLimitAlert } from '../lib/downloadAlerts';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -156,6 +157,7 @@ interface StoredQRDraft {
   content: QRContentData;
   style: QRStyleOptions;
   shortCode: string;
+  ownerUserId?: string | null;
 }
 
 function coerceContentData(
@@ -238,40 +240,64 @@ function coerceContentData(
   return { ...INITIAL_URL_CONTENT, ...u, type: 'url' };
 }
 
-function readQRDraft(hasEditId: boolean): StoredQRDraft | null {
+function readQRDraft(
+  hasEditId: boolean,
+  explicitQueryType: string | null,
+  currentUserId: string | null
+): StoredQRDraft | null {
   if (hasEditId || typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredQRDraft>;
     if (!parsed.content || !parsed.style) return null;
+    if (
+      currentUserId &&
+      parsed.ownerUserId &&
+      parsed.ownerUserId !== currentUserId
+    ) {
+      return null;
+    }
+    const coercedContent = coerceContentData(parsed.content);
+    if (
+      (explicitQueryType === 'url' ||
+        explicitQueryType === 'vcard' ||
+        explicitQueryType === 'business') &&
+      coercedContent.type !== explicitQueryType
+    ) {
+      return null;
+    }
     return {
       step: parsed.step === 2 || parsed.step === 3 ? parsed.step : 1,
       maxReachedStep:
         parsed.maxReachedStep === 3 ? 3 : parsed.maxReachedStep === 2 ? 2 : 1,
-      content: coerceContentData(parsed.content),
+      content: coercedContent,
       style: { ...DEFAULT_QR_STYLE, ...parsed.style },
       shortCode:
         typeof parsed.shortCode === 'string' && parsed.shortCode.length >= 3
           ? parsed.shortCode
           : generateShortCode(8),
+      ownerUserId: parsed.ownerUserId ?? null,
     };
   } catch {
     return null;
   }
 }
 
-function readDraftPassword(hasEditId: boolean): QRPasswordOptions {
-  if (hasEditId || typeof window === 'undefined') {
+function readDraftPassword(
+  hasEditId: boolean,
+  hasValidDraft: boolean
+): QRPasswordOptions {
+  if (hasEditId || !hasValidDraft || typeof window === 'undefined') {
     return { enabled: false, password: '', alreadyProtected: false };
   }
   try {
     const raw = sessionStorage.getItem(DRAFT_PWD_KEY);
     if (!raw) return { enabled: false, password: '', alreadyProtected: false };
-    const parsed = JSON.parse(raw) as { enabled?: boolean; password?: string };
+    const parsed = JSON.parse(raw) as { enabled?: boolean };
     return {
       enabled: Boolean(parsed.enabled),
-      password: typeof parsed.password === 'string' ? parsed.password : '',
+      password: '',
       alreadyProtected: false,
     };
   } catch {
@@ -285,7 +311,8 @@ function persistQRDraft(
   content: QRContentData,
   style: QRStyleOptions,
   passwordOpts: QRPasswordOptions,
-  shortCode: string
+  shortCode: string,
+  ownerUserId: string | null
 ): void {
   try {
     const payload: StoredQRDraft = {
@@ -294,11 +321,12 @@ function persistQRDraft(
       content,
       style,
       shortCode,
+      ownerUserId,
     };
     localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
     sessionStorage.setItem(
       DRAFT_PWD_KEY,
-      JSON.stringify({ enabled: passwordOpts.enabled, password: passwordOpts.password })
+      JSON.stringify({ enabled: Boolean(passwordOpts.enabled) })
     );
   } catch {
     // Abaikan jika storage browser penuh
@@ -345,7 +373,11 @@ export default function QRGeneratorPage() {
   >([DEFAULT_ALLOWED_DOMAIN_OPTION]);
 
   const [initialDraft] = useState<StoredQRDraft | null>(() =>
-    readQRDraft(Boolean(id) || Boolean(initialQueryPartnerToken))
+    readQRDraft(
+      Boolean(id) || Boolean(initialQueryPartnerToken),
+      initialQueryType,
+      user?.id ?? null
+    )
   );
 
   const [step, setStep] = useState<WizardStep>(() => {
@@ -379,7 +411,10 @@ export default function QRGeneratorPage() {
     () => initialDraft?.style ?? DEFAULT_QR_STYLE
   );
   const [passwordOpts, setPasswordOpts] = useState<QRPasswordOptions>(() =>
-    readDraftPassword(Boolean(id) || Boolean(initialQueryPartnerToken))
+    readDraftPassword(
+      Boolean(id) || Boolean(initialQueryPartnerToken),
+      Boolean(initialDraft)
+    )
   );
   const [shortCode, setShortCode] = useState<string>(
     () => initialDraft?.shortCode ?? generateShortCode(8)
@@ -660,7 +695,7 @@ export default function QRGeneratorPage() {
 
   // Cek ketersediaan subdomain kustom saat user mengetik di langkah 3
   useEffect(() => {
-    if (step !== 3 || !user) return;
+    if (step !== 3) return;
     if ((style.domainMode ?? 'default') !== 'custom') return;
     const clean = sanitizeSubdomainInput(customSlugInput);
     if (!validateSubdomainSlug(clean).valid) return;
@@ -673,12 +708,18 @@ export default function QRGeneratorPage() {
     let cancelled = false;
     const timer = setTimeout(() => {
       void checkQRSlugAvailable(clean, savedId, selectedPublicDomain).then(
-        ({ available }) => {
-          if (!cancelled) {
+        ({ available, checkSkipped }) => {
+          if (!cancelled && !checkSkipped) {
             setSlugCheckResult({
               slug: clean,
               domain: selectedPublicDomain,
               status: available ? 'available' : 'taken',
+            });
+          } else if (!cancelled && checkSkipped) {
+            setSlugCheckResult({
+              slug: clean,
+              domain: selectedPublicDomain,
+              status: 'available',
             });
           }
         }
@@ -691,7 +732,6 @@ export default function QRGeneratorPage() {
     };
   }, [
     step,
-    user,
     style.domainMode,
     style.paidCustomDomainSlug,
     customSlugInput,
@@ -709,8 +749,16 @@ export default function QRGeneratorPage() {
           ? Boolean(content.companyName.trim() || content.qrName.trim() || content.coverDataUrl)
           : Boolean(content.url.trim() || content.qrName.trim());
     if (!hasDraftData && step === 1) return;
-    persistQRDraft(step, maxReachedStep, content, style, passwordOpts, shortCode);
-  }, [id, savedId, step, maxReachedStep, content, style, passwordOpts, shortCode]);
+    persistQRDraft(
+      step,
+      maxReachedStep,
+      content,
+      style,
+      passwordOpts,
+      shortCode,
+      user?.id ?? null
+    );
+  }, [id, savedId, step, maxReachedStep, content, style, passwordOpts, shortCode, user?.id]);
 
   // Muat QR tersimpan jika ada parameter /:id
   useEffect(() => {
@@ -773,7 +821,7 @@ export default function QRGeneratorPage() {
 
   // Saring 4 saran nama domain agar subdomain yang sudah terpakai QR lain otomatis tidak disarankan
   useEffect(() => {
-    if (step !== 3 || !user) return;
+    if (step !== 3) return;
     let cancelled = false;
     void filterAvailableDomainSuggestions(
       candidateSuggestions,
@@ -788,10 +836,10 @@ export default function QRGeneratorPage() {
     return () => {
       cancelled = true;
     };
-  }, [step, user, candidateSuggestions, savedId, selectedPublicDomain, suggestionCheckKey]);
+  }, [step, candidateSuggestions, savedId, selectedPublicDomain, suggestionCheckKey]);
 
   const checkingSuggestions = Boolean(
-    step === 3 && user && verifiedSuggestions?.key !== suggestionCheckKey
+    step === 3 && verifiedSuggestions?.key !== suggestionCheckKey
   );
   const domainSuggestions = useMemo(
     () =>
@@ -814,9 +862,7 @@ export default function QRGeneratorPage() {
         : slugCheckResult?.slug === cleanCustomSlug &&
             slugCheckResult?.domain === selectedPublicDomain
           ? slugCheckResult.status
-          : user
-            ? 'checking'
-            : 'idle';
+          : 'checking';
 
   const activeSlug =
     style.domainMode === 'custom'
@@ -1040,6 +1086,57 @@ export default function QRGeneratorPage() {
     );
   };
 
+  const markCustomDomainPaidOnSavedRow = async (
+    savedRow: SavedQRCode,
+    paidStyle: QRStyleOptions
+  ): Promise<SavedQRCode> => {
+    const coercedContent = coerceContentData(savedRow.content_data, savedRow.qr_type);
+    const { data: updatedRow } = await saveUserQR({
+      id: savedRow.id,
+      shortCode: savedRow.short_code,
+      publicDomain: savedRow.public_domain || paidStyle.publicDomain || PUBLIC_QR_DOMAIN,
+      partnerToken: partnerContext?.token ?? partnerToken,
+      orgSlug: savedRow.org_slug ?? null,
+      externalOwnerRef: savedRow.external_owner_ref ?? null,
+      qrType: savedRow.qr_type,
+      title: savedRow.title,
+      content: coercedContent,
+      style: paidStyle,
+      passwordEnabled: savedRow.requires_password,
+    });
+    return updatedRow ?? { ...savedRow, style_options: paidStyle };
+  };
+
+  const revertUnpaidCustomDomain = async (
+    savedRow: SavedQRCode,
+    hadExistingSavedId: boolean,
+    fallbackStyle: QRStyleOptions
+  ): Promise<void> => {
+    if (!hadExistingSavedId) {
+      await deleteQRCode(savedRow.id, savedRow);
+      setSavedId(null);
+      return;
+    }
+    const revertedStyle: QRStyleOptions = {
+      ...fallbackStyle,
+      domainMode: 'default',
+      publicDomain: PUBLIC_QR_DOMAIN,
+    };
+    const coercedContent = coerceContentData(savedRow.content_data, savedRow.qr_type);
+    await saveUserQR({
+      id: savedRow.id,
+      shortCode: defaultShortCode,
+      publicDomain: PUBLIC_QR_DOMAIN,
+      qrType: savedRow.qr_type,
+      title: savedRow.title,
+      content: coercedContent,
+      style: revertedStyle,
+      passwordEnabled: savedRow.requires_password,
+    });
+    setStyle(revertedStyle);
+    setShortCode(defaultShortCode);
+  };
+
   const handleSaveToSupabase = async (options?: {
     skipCreditCharge?: boolean;
     styleOverride?: QRStyleOptions;
@@ -1079,14 +1176,46 @@ export default function QRGeneratorPage() {
       }
     }
 
-    if (needsCustomDomainCharge && !options?.skipCreditCharge) {
-      const preCheck = await getRemainingDownloads(true);
-      setCreditInfo(preCheck);
-      if (preCheck.remaining < CUSTOM_DOMAIN_CREDIT_COST) {
-        await showError(
-          'Kredit Tidak Cukup',
-          `Memakai nama domain kustom sendiri memakan ${CUSTOM_DOMAIN_CREDIT_COST} kredit sekaligus (sisa kredit Anda: ${preCheck.remaining}/${preCheck.max}). Pilih salah satu dari 4 saran domain gratis agar hemat kredit!`
-        );
+    const willChargeCustomDomain = Boolean(
+      needsCustomDomainCharge && !options?.skipCreditCharge
+    );
+    const normalizedContent = normalizeContentForSave(content);
+    const paidSlugMarker =
+      targetDomain === PUBLIC_QR_DOMAIN ? activeSlug : `${targetDomain}:${activeSlug}`;
+    const styleWithoutNewPaidMarker: QRStyleOptions = {
+      ...(options?.styleOverride ?? style),
+      publicDomain: targetDomain,
+    };
+
+    if (willChargeCustomDomain) {
+      const { recordHash: customPrecheckHash } = buildQrDownloadHashes({
+        shortCode: activeSlug,
+        publicDomain: targetDomain,
+        qrType: normalizedContent.type,
+        content: normalizedContent,
+        style: styleWithoutNewPaidMarker as unknown as Record<string, unknown>,
+        requiresPassword: passwordOpts.enabled,
+      });
+      const preCheck = await precheckDownloadQuota(
+        true,
+        CUSTOM_DOMAIN_CREDIT_COST,
+        customPrecheckHash
+      );
+      setCreditInfo({
+        count: preCheck.count,
+        max: preCheck.max,
+        remaining: preCheck.remaining,
+        downloadedHashes: preCheck.downloadedHashes,
+      });
+      if (!preCheck.allowed) {
+        if (preCheck.rateLimited) {
+          await showReDownloadRateLimitAlert(preCheck.retryAfterSeconds ?? 30);
+        } else {
+          await showError(
+            'Kredit Tidak Cukup',
+            `Memakai nama domain kustom sendiri memakan ${CUSTOM_DOMAIN_CREDIT_COST} kredit sekaligus (sisa kredit Anda: ${preCheck.remaining}/${preCheck.max}). Pilih salah satu dari 4 saran domain gratis agar hemat kredit!`
+          );
+        }
         return { ok: false };
       }
       const confirmRes = await showConfirm(
@@ -1098,16 +1227,7 @@ export default function QRGeneratorPage() {
       if (!confirmRes.isConfirmed) return { ok: false };
     }
 
-    const normalizedContent = normalizeContentForSave(content);
-    const paidSlugMarker =
-      targetDomain === PUBLIC_QR_DOMAIN ? activeSlug : `${targetDomain}:${activeSlug}`;
-    const styleToSave: QRStyleOptions = {
-      ...(options?.styleOverride ??
-        (needsCustomDomainCharge
-          ? { ...style, paidCustomDomainSlug: paidSlugMarker }
-          : style)),
-      publicDomain: targetDomain,
-    };
+    const hadExistingSavedId = Boolean(savedId);
 
     setIsSaving(true);
     const { data, error } = await saveUserQR({
@@ -1123,7 +1243,7 @@ export default function QRGeneratorPage() {
       qrType: normalizedContent.type,
       title: getQRDisplayTitle(normalizedContent),
       content: normalizedContent,
-      style: styleToSave,
+      style: styleWithoutNewPaidMarker,
       passwordEnabled: passwordOpts.enabled,
       newPassword: passwordOpts.password,
     });
@@ -1137,7 +1257,13 @@ export default function QRGeneratorPage() {
       return { ok: false };
     }
 
-    if (needsCustomDomainCharge && !options?.skipCreditCharge) {
+    let finalRow: SavedQRCode = data;
+    let finalStyleToKeep: QRStyleOptions = {
+      ...styleWithoutNewPaidMarker,
+      logoDataUrl: data.style_options?.logoDataUrl ?? styleWithoutNewPaidMarker.logoDataUrl,
+    };
+
+    if (willChargeCustomDomain) {
       const { recordHash: customDomainHash } = buildQrDownloadHashes({
         shortCode: data.short_code,
         publicDomain: data.public_domain || targetDomain,
@@ -1149,61 +1275,74 @@ export default function QRGeneratorPage() {
         } as unknown as Record<string, unknown>,
         requiresPassword: data.requires_password,
       });
-      const { credit } = await consumeQRDownloadCredit(
+      const creditRes = await consumeQRDownloadCredit(
         `Custom Domain (${activeSlug}.${targetDomain})`,
         CUSTOM_DOMAIN_CREDIT_COST,
         customDomainHash
       );
-      setCreditInfo(credit);
+      setCreditInfo(creditRes.credit);
+      if (!creditRes.allowed) {
+        await revertUnpaidCustomDomain(data, hadExistingSavedId, style);
+        if (creditRes.rateLimited) {
+          await showReDownloadRateLimitAlert(creditRes.retryAfterSeconds ?? 30);
+        } else {
+          await showDownloadLimitReached(creditRes.credit.count, creditRes.credit.max);
+        }
+        return { ok: false };
+      }
+
+      const paidStyle: QRStyleOptions = {
+        ...finalStyleToKeep,
+        paidCustomDomainSlug: paidSlugMarker,
+      };
+      finalRow = await markCustomDomainPaidOnSavedRow(data, paidStyle);
+      finalStyleToKeep = paidStyle;
     }
 
-    const savedDomain = normalizePublicQRDomain(data.public_domain || targetDomain);
+    const savedDomain = normalizePublicQRDomain(finalRow.public_domain || targetDomain);
     const liveUrl = resolveUrlQRPayload(
       origin,
-      data.short_code,
-      styleToSave.domainMode ?? 'default',
+      finalRow.short_code,
+      finalStyleToKeep.domainMode ?? 'default',
       savedDomain
     );
     const callbackUrl = partnerContext
-      ? buildPartnerCallbackUrl(partnerContext, data, liveUrl)
+      ? buildPartnerCallbackUrl(partnerContext, finalRow, liveUrl)
       : null;
 
     // Sinkronisasi otomatis 2 arah ke MySQL Laravel Nara Institute via Webhook server-to-server
     if (savedDomain !== PUBLIC_QR_DOMAIN) {
       void syncPartnerQREvent({
         event: 'saved',
-        qrId: data.id,
-        slug: data.short_code,
+        qrId: finalRow.id,
+        slug: finalRow.short_code,
         domain: savedDomain,
         url: liveUrl,
-        title: data.title,
-        qrType: data.qr_type,
+        title: finalRow.title,
+        qrType: finalRow.qr_type,
         externalUserId: partnerContext?.externalUserId || partnerMeta?.laravelUserId,
       });
     }
 
-    setContent(normalizedContent);
-    setStyle({
-      ...styleToSave,
-      logoDataUrl: data.style_options?.logoDataUrl ?? styleToSave.logoDataUrl,
-    });
-    setSavedId(data.id);
-    setShortCode(data.short_code);
+    setContent(coerceContentData(finalRow.content_data, finalRow.qr_type));
+    setStyle(finalStyleToKeep);
+    setSavedId(finalRow.id);
+    setShortCode(finalRow.short_code);
     setPartnerCallbackUrl(callbackUrl);
     setPasswordOpts({
-      enabled: data.requires_password,
+      enabled: finalRow.requires_password,
       password: '',
-      alreadyProtected: data.requires_password,
+      alreadyProtected: finalRow.requires_password,
     });
     setHasUnsavedChanges(false);
     clearQRDraft();
 
     if (!id) {
-      setPrevParamId(data.id);
-      setLoadedDataId(data.id);
-      navigate(`/qr-generator/${data.id}`, { replace: true });
+      setPrevParamId(finalRow.id);
+      setLoadedDataId(finalRow.id);
+      navigate(`/qr-generator/${finalRow.id}`, { replace: true });
     }
-    return { ok: true, saved: data, liveUrl, callbackUrl };
+    return { ok: true, saved: finalRow, liveUrl, callbackUrl };
   };
 
   const handleNext = () => {
@@ -1254,7 +1393,15 @@ export default function QRGeneratorPage() {
       return;
     }
 
-    persistQRDraft(step, maxReachedStep, content, style, passwordOpts, shortCode);
+    persistQRDraft(
+      step,
+      maxReachedStep,
+      content,
+      style,
+      passwordOpts,
+      shortCode,
+      user?.id ?? null
+    );
     navigate('/login', { state: { from: '/qr-generator' } });
   };
 
@@ -1298,6 +1445,7 @@ export default function QRGeneratorPage() {
       : needsCustomDomainCharge
         ? CUSTOM_DOMAIN_CREDIT_COST
         : 1;
+    const hadExistingSavedId = Boolean(savedId);
 
     setIsExporting(true);
     try {
@@ -1308,9 +1456,7 @@ export default function QRGeneratorPage() {
           : `${selectedPublicDomain}:${activeSlug}`;
       const nextStyle: QRStyleOptions = {
         ...DEFAULT_QR_STYLE,
-        ...(needsCustomDomainCharge
-          ? { ...style, paidCustomDomainSlug: paidSlugMarker }
-          : style),
+        ...style,
         publicDomain: selectedPublicDomain,
       };
       const { precheckHash, recordHash: precheckRecordHash } = buildQrDownloadHashes({
@@ -1323,12 +1469,15 @@ export default function QRGeneratorPage() {
         newPassword: passwordOpts.password,
       });
 
+      let knownDownloadedHashes: string[] | undefined = creditInfo?.downloadedHashes;
       if (requiredCreditCost > 0) {
         const preCheck = await precheckDownloadQuota(true, requiredCreditCost, precheckHash);
+        knownDownloadedHashes = preCheck.downloadedHashes ?? knownDownloadedHashes;
         setCreditInfo({
           count: preCheck.count,
           max: preCheck.max,
           remaining: preCheck.remaining,
+          downloadedHashes: knownDownloadedHashes,
         });
         if (!preCheck.allowed) {
           if (preCheck.rateLimited) {
@@ -1387,8 +1536,12 @@ export default function QRGeneratorPage() {
               requiresPassword: savedRow.requires_password,
             }).recordHash
           : precheckRecordHash;
-        const hashToConsume =
-          precheckHash !== precheckRecordHash ? precheckHash : finalSavedHash;
+        const hashToConsume = resolveQrConsumeHash({
+          precheckHash,
+          precheckRecordHash,
+          finalSavedHash,
+          downloadedHashes: knownDownloadedHashes,
+        });
 
         const { allowed, deduplicated, rateLimited, retryAfterSeconds, credit } =
           await consumeQRDownloadCredit(
@@ -1402,12 +1555,25 @@ export default function QRGeneratorPage() {
         wasDeduplicated = deduplicated;
         setCreditInfo(credit);
         if (!allowed) {
+          if (needsCustomDomainCharge && savedRow) {
+            await revertUnpaidCustomDomain(savedRow, hadExistingSavedId, style);
+          }
           if (rateLimited) {
             await showReDownloadRateLimitAlert(retryAfterSeconds ?? 30);
           } else {
             await showDownloadLimitReached(credit.count, credit.max);
           }
           return;
+        }
+
+        if (needsCustomDomainCharge && savedRow) {
+          const paidStyle: QRStyleOptions = {
+            ...nextStyle,
+            logoDataUrl: savedRow.style_options?.logoDataUrl ?? nextStyle.logoDataUrl,
+            paidCustomDomainSlug: paidSlugMarker,
+          };
+          await markCustomDomainPaidOnSavedRow(savedRow, paidStyle);
+          setStyle(paidStyle);
         }
       }
 

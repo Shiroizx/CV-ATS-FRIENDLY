@@ -10,6 +10,7 @@ import CreativeManagementForm from "../components/creative-management/CreativeMa
 import CreativeManagementPreview from "../components/creative-management/CreativeManagementPreview";
 import { CreativeManagementPDF } from "../components/creative-management/CreativeManagementPDF";
 import { useAuth } from "../contexts/AuthContext";
+import { isAdminUser } from "../lib/authRole";
 import { getRemainingDownloads } from "../lib/downloadCredit";
 import { buildCvDownloadHash } from "../lib/downloadHash";
 import { authorizeBuilderDownload, finalizeBuilderDownload } from "../lib/downloadAlerts";
@@ -24,7 +25,7 @@ export default function CreativeManagementBuilderPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  const isAdmin = !!user?.user_metadata?.is_admin;
+  const isAdmin = isAdminUser(user);
   const isMaintenanceBlocked = maintenanceEnabled && !isAdmin;
 
   const [isSaving, setIsSaving] = useState(false);
@@ -222,7 +223,7 @@ export default function CreativeManagementBuilderPage() {
               </div>
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
-              {user?.user_metadata?.is_admin && (
+              {isAdmin && (
                 <button
                   onClick={handleFillDummy}
                   className="hidden sm:flex items-center gap-2 px-4 py-2 bg-amber-100 text-amber-700 rounded-lg hover:bg-amber-200 transition-all font-medium text-sm"

@@ -29,6 +29,7 @@ import { QR_LOGO_PRESETS } from '../../lib/qrPresets';
 import { checkQRScannability, validateLogoFileMeta } from '../../lib/qrHelpers';
 import { convertLogoFileToDataUrl } from '../../lib/qrExport';
 import { showError } from '../../utils/swal';
+import { ColorHexPicker as HexColorInput } from './QRFormPrimitives';
 import QRDomainSelectorCard from './QRDomainSelectorCard';
 import type { SlugAvailabilityStatus } from './QRDomainSelectorCard';
 
@@ -97,52 +98,6 @@ function CustomizerCard({
           {children}
         </div>
       )}
-    </div>
-  );
-}
-
-function HexColorInput({
-  label,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  disabled?: boolean;
-  onChange: (hex: string) => void;
-}) {
-  const safeHex = /^#([0-9a-fA-F]{6})$/.test(value) ? value : '#000000';
-  return (
-    <div className="flex-1 min-w-0">
-      <label className="block text-xs sm:text-sm font-bold text-zinc-800 mb-2">
-        {label}
-      </label>
-      <div
-        className={`flex items-center justify-between bg-white border border-zinc-200 rounded-xl px-3.5 py-2.5 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/15 transition-all ${
-          disabled ? 'opacity-50 pointer-events-none' : ''
-        }`}
-      >
-        <input
-          type="text"
-          value={value.toUpperCase()}
-          maxLength={7}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full text-sm font-mono text-zinc-800 bg-transparent focus:outline-none"
-        />
-        <label className="relative cursor-pointer flex-shrink-0 ml-2">
-          <span
-            className="block w-6 h-6 rounded-md border border-zinc-300 shadow-2xs"
-            style={{ backgroundColor: safeHex }}
-          />
-          <input
-            type="color"
-            value={safeHex}
-            onChange={(e) => onChange(e.target.value.toUpperCase())}
-            className="sr-only"
-          />
-        </label>
-      </div>
     </div>
   );
 }
@@ -334,7 +289,11 @@ export default function QRCustomizer({
 
   const handleLogoUpload = async (file: File | undefined) => {
     if (!file) return;
-    const validation = validateLogoFileMeta({ size: file.size, type: file.type });
+    const validation = validateLogoFileMeta({
+      size: file.size,
+      type: file.type,
+      name: file.name,
+    });
     if (!validation.valid) {
       await showError('Logo Tidak Valid', validation.error || 'File ditolak.');
       return;
@@ -748,7 +707,7 @@ export default function QRCustomizer({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/jpg,image/svg+xml,image/webp"
+            accept="image/png,image/jpeg,image/jpg,image/svg+xml,image/webp,.jfif"
             onChange={(e) => {
               void handleLogoUpload(e.target.files?.[0]);
               e.target.value = '';

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import QRCodeStyling from 'qr-code-styling';
-import type { QRStyleOptions } from '../../types/qrGenerator';
+import { DEFAULT_QR_STYLE, type QRStyleOptions } from '../../types/qrGenerator';
 import { composeFrameBackdropSvg } from '../../lib/qrFrameSvg';
 import { buildQRCodeStylingOptions } from '../../lib/qrExport';
 import {
@@ -59,6 +59,74 @@ export default function FramedQRCanvas({
     return buildWatermarkTileDataUrl(isDarkBg);
   }, [showCustomQrWatermarkLayer, style.bgColor]);
 
+  const {
+    dotStyle,
+    dotColor,
+    bgColor,
+    bgTransparent,
+    useGradient,
+    gradientSecondaryColor,
+    gradientType,
+    gradientRotationDeg,
+    cornerSquareStyle,
+    cornerDotStyle,
+    cornerSquareColor,
+    cornerDotColor,
+    logoDataUrl,
+    logoSize,
+    logoMargin,
+    errorCorrection,
+  } = style;
+
+  const matrixOptions = useMemo(
+    () =>
+      buildQRCodeStylingOptions(
+        data,
+        {
+          ...DEFAULT_QR_STYLE,
+          dotStyle,
+          dotColor,
+          bgColor,
+          bgTransparent: showWatermark ? true : bgTransparent,
+          useGradient,
+          gradientSecondaryColor,
+          gradientType,
+          gradientRotationDeg,
+          cornerSquareStyle,
+          cornerDotStyle,
+          cornerSquareColor,
+          cornerDotColor,
+          logoDataUrl,
+          logoSize,
+          logoMargin,
+          errorCorrection,
+        },
+        resolution,
+        'canvas'
+      ),
+    [
+      data,
+      resolution,
+      showWatermark,
+      dotStyle,
+      dotColor,
+      bgColor,
+      bgTransparent,
+      useGradient,
+      gradientSecondaryColor,
+      gradientType,
+      gradientRotationDeg,
+      cornerSquareStyle,
+      cornerDotStyle,
+      cornerSquareColor,
+      cornerDotColor,
+      logoDataUrl,
+      logoSize,
+      logoMargin,
+      errorCorrection,
+    ]
+  );
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -67,11 +135,7 @@ export default function FramedQRCanvas({
     const timer = setTimeout(() => {
       if (cancelled) return;
       el.innerHTML = '';
-      // Gunakan latar transparan pada kanvas pratinjau agar watermark di belakang pola QR tetap terlihat.
-      const effectiveStyle = showWatermark ? { ...style, bgTransparent: true } : style;
-      const qr = new QRCodeStyling(
-        buildQRCodeStylingOptions(data, effectiveStyle, resolution, 'canvas')
-      );
+      const qr = new QRCodeStyling(matrixOptions);
       qr.append(el);
     }, 60);
 
@@ -79,7 +143,7 @@ export default function FramedQRCanvas({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [data, style, resolution, showWatermark]);
+  }, [matrixOptions]);
 
   const leftPct = (layout.qrX / layout.width) * 100;
   const topPct = (layout.qrY / layout.height) * 100;
