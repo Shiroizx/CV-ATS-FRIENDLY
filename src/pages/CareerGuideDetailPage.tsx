@@ -1,27 +1,39 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Calendar,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   HelpCircle,
   Loader2,
+  MessageCircle,
+  Share2,
   ShieldCheck,
   Sparkles,
+  Type,
   UserCheck,
 } from 'lucide-react';
 import { CAREER_GUIDES, type CareerGuide } from '../data/careerGuides';
 import { fetchPublicCareerGuides } from '../lib/guideService';
 import { ensureHeadingIdsInHtml, extractTocFromHtml } from '../lib/guideSeoCore.js';
-import { buildGuideSeoMeta } from '../lib/seo';
+import { SITE_URL, buildGuideSeoMeta } from '../lib/seo';
 import { sanitizeGuideHtml } from '../utils/sanitizeHtml';
 import ExpandableTipsCard from '../components/guides/ExpandableTipsCard';
 import GuideCardStack from '../components/guides/GuideCardStack';
 import { getGuideCategoryTheme } from '../components/guides/guideCategoryThemes';
 import { usePageSeo } from '../hooks/usePageSeo';
+
+const READING_FONT_SCALES = [
+  { label: 'Kecil', pct: '88%', bodyClass: 'text-[14px] leading-[1.75]' },
+  { label: 'Normal', pct: '100%', bodyClass: 'text-[15.5px] sm:text-[16px] leading-[1.85]' },
+  { label: 'Besar', pct: '115%', bodyClass: 'text-[17.5px] sm:text-[18.5px] leading-[1.85]' },
+  { label: 'Ekstra Besar', pct: '128%', bodyClass: 'text-[19.5px] sm:text-[21px] leading-[1.85]' },
+] as const;
 
 export default function CareerGuideDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -30,6 +42,10 @@ export default function CareerGuideDetailPage() {
     () => !slug || !CAREER_GUIDES.some((g) => g.slug === slug)
   );
   const [selectedSectionId, setSelectedSectionId] = useState<string>('');
+  const [fontScaleIdx, setFontScaleIdx] = useState<number>(1);
+  const [shareOpen, setShareOpen] = useState<boolean>(false);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const shareMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -69,6 +85,24 @@ export default function CareerGuideDetailPage() {
   const activeSectionId = tocItems.some((item) => item.id === selectedSectionId)
     ? selectedSectionId
     : (tocItems[0]?.id ?? '');
+
+  useEffect(() => {
+    if (!shareOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (shareMenuRef.current && !shareMenuRef.current.contains(e.target as Node)) {
+        setShareOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShareOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [shareOpen]);
 
   const dynamicSeoOverride = useMemo(
     () => (guide ? buildGuideSeoMeta(guide) : undefined),
@@ -143,6 +177,34 @@ export default function CareerGuideDetailPage() {
 
   const categoryTheme = getGuideCategoryTheme(guide.category);
   const relatedGuides = guides.filter((item) => item.slug !== guide.slug).slice(0, 3);
+  const activeFontScale = READING_FONT_SCALES[fontScaleIdx] ?? READING_FONT_SCALES[1];
+  const shareUrl = `${SITE_URL}/panduan/${guide.slug}`;
+  const supportsNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const handleCopyShareUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Abaikan jika browser memblokir clipboard
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!supportsNativeShare) return;
+    try {
+      await navigator.share({
+        title: guide.title,
+        text: guide.subtitle || guide.metaDescription,
+        url: shareUrl,
+      });
+      setShareOpen(false);
+    } catch {
+      // Pengguna membatalkan dialog share
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#F4F7FE] font-['Plus_Jakarta_Sans','DM_Sans',sans-serif] text-[#1B2559] pb-20">
@@ -234,66 +296,152 @@ export default function CareerGuideDetailPage() {
           )}
         </section>
 
-        {/* 2-Column Asymmetric Reading Workspace */}
+        {/* 2-Column Asymmetric Reading Workspace: Artikel di Kiri (8 col), Sidebar di Kanan (4 col) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Sticky Sidebar */}
-          <aside className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-6 w-full">
-            {/* TOC Card */}
-            {tocItems.length > 0 && (
-              <div className="bg-white rounded-[20px] p-6 shadow-[0px_18px_40px_rgba(112,144,176,0.12)]">
-                <p className="uppercase tracking-wider text-xs font-bold text-[#A3AED0] mb-4">
-                  Daftar Isi Panduan
-                </p>
-                <nav aria-label="Daftar isi panduan" className="flex flex-col gap-1.5">
-                  {tocItems.map((item, idx) => {
-                    const isActive = activeSectionId === item.id;
-                    return (
-                      <a
-                        key={item.id}
-                        href={`#${item.id}`}
-                        onClick={() => setSelectedSectionId(item.id)}
-                        className={`px-3.5 py-2 rounded-xl flex items-center gap-2 text-sm transition-all ${
-                          item.level === 3 ? 'pl-7 text-[13px]' : ''
-                        } ${
-                          isActive
-                            ? 'bg-[#F4F7FE] text-[#4318FF] font-bold border-l-4 border-[#4318FF]'
-                            : 'text-[#707EAE] font-medium hover:bg-[#F4F7FE] hover:text-[#1B2559]'
-                        }`}
-                      >
-                        <span className="truncate">
-                          {item.level === 2 ? `${idx + 1}. ` : ''}
-                          {item.text}
-                        </span>
-                      </a>
-                    );
-                  })}
-                </nav>
-              </div>
-            )}
-
-            {/* Mini Quick-Start CTA Card */}
-            <div className="bg-white rounded-[20px] p-6 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] flex flex-col">
-              <div className="w-10 h-10 rounded-full bg-[#E9EDF7] text-[#4318FF] flex items-center justify-center mb-3 shadow-2xs">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <h2 className="font-bold text-[18px] text-[#1B2559] mb-1.5">
-                Coba Langsung Sekarang
-              </h2>
-              <p className="text-sm text-[#707EAE] mb-5 leading-relaxed">
-                Praktikkan poin-poin dalam panduan ini langsung menggunakan editor gratis kami.
-              </p>
-              <Link
-                to={guide.ctaPath}
-                className="bg-[#4318FF] hover:bg-[#3311DB] text-white font-bold py-3 px-5 rounded-full shadow-[0px_10px_20px_rgba(67,24,255,0.25)] flex items-center justify-center gap-2 w-full transition-all text-sm text-center"
-              >
-                <span>{guide.ctaLabel}</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
-              </Link>
-            </div>
-          </aside>
-
-          {/* Right Main Reading Content */}
+          {/* Left Main Reading Content */}
           <article className="lg:col-span-8 bg-white rounded-[24px] p-6 sm:p-9 md:p-10 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] flex flex-col w-full">
+            {/* Bar Kontrol Baca: Ukuran Teks & Share */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-[#F4F7FE]">
+              <div className="inline-flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#707EAE]">
+                  <Type className="w-3.5 h-3.5 text-[#4318FF]" />
+                  <span className="hidden sm:inline">Ukuran Teks</span>
+                </span>
+                <div className="inline-flex items-center rounded-full border border-[#E9EDF7] bg-[#F4F7FE] p-1 gap-0.5">
+                  <button
+                    type="button"
+                    aria-label="Perkecil ukuran teks"
+                    disabled={fontScaleIdx === 0}
+                    onClick={() => setFontScaleIdx((idx) => Math.max(0, idx - 1))}
+                    className="px-2.5 py-1 rounded-full text-xs font-extrabold text-[#1B2559] hover:bg-white disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    title="Perkecil teks"
+                  >
+                    A-
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFontScaleIdx(1)}
+                    className="px-2 py-1 rounded-full text-[11px] font-bold text-[#4318FF] bg-white shadow-2xs tabular-nums cursor-pointer"
+                    title="Reset ukuran normal"
+                  >
+                    {activeFontScale.pct}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Perbesar ukuran teks"
+                    disabled={fontScaleIdx === READING_FONT_SCALES.length - 1}
+                    onClick={() =>
+                      setFontScaleIdx((idx) => Math.min(READING_FONT_SCALES.length - 1, idx + 1))
+                    }
+                    className="px-2.5 py-1 rounded-full text-xs font-extrabold text-[#1B2559] hover:bg-white disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    title="Perbesar teks"
+                  >
+                    A+
+                  </button>
+                </div>
+              </div>
+
+              {/* Tombol Share + Popover */}
+              <div className="relative flex items-center gap-2" ref={shareMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyShareUrl()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E9EDF7] bg-[#F4F7FE] hover:bg-[#E9EDF7] text-xs font-bold text-[#1B2559] transition-colors cursor-pointer"
+                  title="Salin tautan panduan"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#01B574]" />
+                      <span className="text-[#01B574]">Tersalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-[#4318FF]" />
+                      <span>Salin Link</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  aria-expanded={shareOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setShareOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#4318FF] hover:bg-[#3311DB] text-white text-xs font-bold shadow-[0_6px_16px_rgba(67,24,255,0.22)] transition-colors cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Bagikan</span>
+                </button>
+
+                {shareOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-[#E9EDF7] bg-white shadow-[0_20px_48px_-14px_rgba(15,23,42,0.22)] p-2 z-30 space-y-1"
+                  >
+                    <div className="px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#A3AED0]">
+                      Bagikan Panduan
+                    </div>
+                    {supportsNativeShare && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void handleNativeShare()}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-[#1B2559] hover:bg-[#F4F7FE] transition-colors text-left cursor-pointer"
+                      >
+                        <Share2 className="w-3.5 h-3.5 text-[#4318FF]" />
+                        <span>Bagikan Lewat Perangkat...</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        void handleCopyShareUrl();
+                        setShareOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-[#1B2559] hover:bg-[#F4F7FE] transition-colors text-left cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-[#4318FF]" />
+                      <span>Salin Tautan Panduan</span>
+                    </button>
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(`${guide.title} - ${shareUrl}`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      role="menuitem"
+                      onClick={() => setShareOpen(false)}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-[#1B2559] hover:bg-[#E6FAF5] transition-colors"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-[#01B574]" />
+                      <span>Kirim via WhatsApp</span>
+                    </a>
+                    <a
+                      href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      role="menuitem"
+                      onClick={() => setShareOpen(false)}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-[#1B2559] hover:bg-[#F4F7FE] transition-colors"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-[#0A66C2]" />
+                      <span>Bagikan ke LinkedIn</span>
+                    </a>
+                    <a
+                      href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(guide.title)}&url=${encodeURIComponent(shareUrl)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      role="menuitem"
+                      onClick={() => setShareOpen(false)}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-[#1B2559] hover:bg-[#F4F7FE] transition-colors"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-zinc-800" />
+                      <span>Bagikan ke X</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            </div>
+
             {guide.executivePoints && guide.executivePoints.length > 0 && (
               <div className="mb-8 rounded-2xl border border-[#4318FF]/15 bg-[#F4F7FE]/80 p-5 sm:p-6">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-[#4318FF] mb-3">
@@ -312,7 +460,7 @@ export default function CareerGuideDetailPage() {
 
             {safeContentHtml ? (
               <div
-                className="text-[#2B3674] text-[15px] sm:text-base leading-[1.85] space-y-4 [&_h2]:scroll-mt-24 [&_h2]:font-bold [&_h2]:text-xl [&_h2]:sm:text-[22px] [&_h2]:text-[#1B2559] [&_h2]:mt-8 [&_h2]:mb-3 [&_h2:first-child]:mt-0 [&_h3]:scroll-mt-24 [&_h3]:font-bold [&_h3]:text-lg [&_h3]:text-[#1B2559] [&_h3]:mt-6 [&_h3]:mb-2 [&_h4]:font-bold [&_h4]:text-base [&_h4]:text-[#1B2559] [&_h4]:mt-4 [&_p]:leading-[1.85] [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_blockquote]:border-l-4 [&_blockquote]:border-[#4318FF] [&_blockquote]:bg-[#F4F7FE] [&_blockquote]:px-5 [&_blockquote]:py-3.5 [&_blockquote]:rounded-r-2xl [&_blockquote]:my-5 [&_blockquote]:text-[#1B2559] [&_a]:text-[#4318FF] [&_a]:font-semibold [&_a]:underline [&_code]:bg-[#F4F7FE] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-sm [&_table]:w-full [&_table]:border-collapse [&_th]:bg-[#F4F7FE] [&_th]:p-2.5 [&_th]:text-left [&_th]:border [&_th]:border-[#E9EDF7] [&_td]:p-2.5 [&_td]:border [&_td]:border-[#E9EDF7] [&_hr]:my-7 [&_hr]:border-[#F4F7FE]"
+                className={`text-[#2B3674] ${activeFontScale.bodyClass} space-y-4 [&_h2]:scroll-mt-24 [&_h2]:font-bold [&_h2]:text-xl [&_h2]:sm:text-[22px] [&_h2]:text-[#1B2559] [&_h2]:mt-8 [&_h2]:mb-3 [&_h2:first-child]:mt-0 [&_h3]:scroll-mt-24 [&_h3]:font-bold [&_h3]:text-lg [&_h3]:text-[#1B2559] [&_h3]:mt-6 [&_h3]:mb-2 [&_h4]:font-bold [&_h4]:text-base [&_h4]:text-[#1B2559] [&_h4]:mt-4 [&_p]:leading-[inherit] [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_blockquote]:border-l-4 [&_blockquote]:border-[#4318FF] [&_blockquote]:bg-[#F4F7FE] [&_blockquote]:px-5 [&_blockquote]:py-3.5 [&_blockquote]:rounded-r-2xl [&_blockquote]:my-5 [&_blockquote]:text-[#1B2559] [&_a]:text-[#4318FF] [&_a]:font-semibold [&_a]:underline [&_code]:bg-[#F4F7FE] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-sm [&_table]:w-full [&_table]:border-collapse [&_th]:bg-[#F4F7FE] [&_th]:p-2.5 [&_th]:text-left [&_th]:border [&_th]:border-[#E9EDF7] [&_td]:p-2.5 [&_td]:border [&_td]:border-[#E9EDF7] [&_hr]:my-7 [&_hr]:border-[#F4F7FE] transition-[font-size] duration-200`}
                 dangerouslySetInnerHTML={{ __html: safeContentHtml }}
               />
             ) : (
@@ -323,7 +471,7 @@ export default function CareerGuideDetailPage() {
                       {section.heading}
                     </h2>
 
-                    <div className="space-y-4 text-[#2B3674] text-[15px] sm:text-base leading-[1.8]">
+                    <div className={`space-y-4 text-[#2B3674] ${activeFontScale.bodyClass}`}>
                       {section.paragraphs.map((paragraph, pIndex) => (
                         <p key={pIndex}>{paragraph}</p>
                       ))}
@@ -337,7 +485,7 @@ export default function CareerGuideDetailPage() {
                               className="w-2.5 h-2.5 rounded-full bg-[#4318FF] shrink-0 mt-2"
                               aria-hidden="true"
                             />
-                            <p className="text-[#2B3674] text-[15px] sm:text-base leading-relaxed">
+                            <p className={`text-[#2B3674] ${activeFontScale.bodyClass}`}>
                               {bullet}
                             </p>
                           </li>
@@ -459,6 +607,103 @@ export default function CareerGuideDetailPage() {
               </Link>
             </div>
           </article>
+
+          {/* Right Sticky Sidebar: Daftar Isi, CTA Alat, & Share */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-6 w-full">
+            {tocItems.length > 0 && (
+              <div className="bg-white rounded-[20px] p-6 shadow-[0px_18px_40px_rgba(112,144,176,0.12)]">
+                <p className="uppercase tracking-wider text-xs font-bold text-[#A3AED0] mb-4">
+                  Daftar Isi Panduan
+                </p>
+                <nav aria-label="Daftar isi panduan" className="flex flex-col gap-1.5">
+                  {tocItems.map((item, idx) => {
+                    const isActive = activeSectionId === item.id;
+                    return (
+                      <a
+                        key={item.id}
+                        href={`#${item.id}`}
+                        onClick={() => setSelectedSectionId(item.id)}
+                        className={`px-3.5 py-2 rounded-xl flex items-center gap-2 text-sm transition-all ${
+                          item.level === 3 ? 'pl-7 text-[13px]' : ''
+                        } ${
+                          isActive
+                            ? 'bg-[#F4F7FE] text-[#4318FF] font-bold border-l-4 border-[#4318FF]'
+                            : 'text-[#707EAE] font-medium hover:bg-[#F4F7FE] hover:text-[#1B2559]'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {item.level === 2 ? `${idx + 1}. ` : ''}
+                          {item.text}
+                        </span>
+                      </a>
+                    );
+                  })}
+                </nav>
+              </div>
+            )}
+
+            <div className="bg-white rounded-[20px] p-6 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] flex flex-col">
+              <div className="w-10 h-10 rounded-full bg-[#E9EDF7] text-[#4318FF] flex items-center justify-center mb-3 shadow-2xs">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <h2 className="font-bold text-[18px] text-[#1B2559] mb-1.5">
+                Coba Langsung Sekarang
+              </h2>
+              <p className="text-sm text-[#707EAE] mb-5 leading-relaxed">
+                Praktikkan poin-poin dalam panduan ini langsung menggunakan editor gratis kami.
+              </p>
+              <Link
+                to={guide.ctaPath}
+                className="bg-[#4318FF] hover:bg-[#3311DB] text-white font-bold py-3 px-5 rounded-full shadow-[0px_10px_20px_rgba(67,24,255,0.25)] flex items-center justify-center gap-2 w-full transition-all text-sm text-center"
+              >
+                <span>{guide.ctaLabel}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </Link>
+            </div>
+
+            <div className="bg-white rounded-[20px] p-6 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] space-y-3">
+              <p className="uppercase tracking-wider text-xs font-bold text-[#A3AED0]">
+                Bagikan Panduan Ini
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyShareUrl()}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#F4F7FE] hover:bg-[#E9EDF7] text-xs font-bold text-[#1B2559] transition-colors cursor-pointer"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#01B574]" />
+                      <span className="text-[#01B574]">Tersalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-[#4318FF]" />
+                      <span>Salin Link</span>
+                    </>
+                  )}
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`${guide.title} - ${shareUrl}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#E6FAF5] hover:bg-[#CEF2E7] text-xs font-bold text-[#018A58] transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
+                </a>
+                <a
+                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="col-span-2 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-[#E9EDF7] bg-white hover:bg-[#F4F7FE] text-xs font-bold text-[#1B2559] transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-[#4318FF]" />
+                  <span>Bagikan ke LinkedIn</span>
+                </a>
+              </div>
+            </div>
+          </aside>
         </div>
 
         {/* Panduan Karier Lainnya */}

@@ -429,19 +429,19 @@ export default function GuideRichTextEditor({
   if (isFullscreen) {
     return (
       <div className="fixed inset-0 z-50 bg-[#F4F7FE] flex flex-col">
-        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-[#111C44] text-white shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-white border-b border-[#E9EDF7] text-[#1B2559] shrink-0">
           <div className="flex items-center gap-2.5">
-            <span className="text-xs sm:text-sm font-extrabold tracking-wide">
-              Studio Redaksi · Layar Penuh
+            <span className="text-xs sm:text-sm font-extrabold tracking-wide text-[#1B2559]">
+              Studio Redaksi · Mode Layar Penuh
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-white/15 text-slate-200 tabular-nums">
+            <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#F4F7FE] text-[#422AFB] tabular-nums">
               {wordCount} kata
             </span>
           </div>
           <button
             type="button"
             onClick={() => setIsFullscreen(false)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#422AFB] hover:bg-[#3311DB] text-xs font-bold text-white shadow-xs transition-colors cursor-pointer"
           >
             <Minimize2 className="w-3.5 h-3.5" />
             <span>Perkecil (Esc)</span>
@@ -492,10 +492,10 @@ export default function GuideRichTextEditor({
       </div>
 
       {/* Info Box Daftar Isi Otomatis */}
-      <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E]">
-        <Info className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+      <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl bg-[#F4F7FE] border border-[#E9EDF7] text-xs text-[#2B3674]">
+        <Info className="w-4 h-4 text-[#422AFB] shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          <strong className="font-bold">Daftar Isi Panduan Otomatis:</strong> Sorot judul subbab lalu pilih{' '}
+          <strong className="font-bold text-[#1B2559]">Daftar Isi Panduan Otomatis:</strong> Sorot judul subbab lalu pilih{' '}
           <strong>Heading 2</strong> atau <strong>Heading 3</strong>. Sistem secara otomatis mengekstrak struktur tersebut ke widget Daftar Isi interaktif di halaman baca publik.
         </p>
       </div>

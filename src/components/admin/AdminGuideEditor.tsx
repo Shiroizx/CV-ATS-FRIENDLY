@@ -325,25 +325,24 @@ export default function AdminGuideEditor({
           {/* Card 1: Foto Sampul 16:10 WebP */}
           <div className="bg-white rounded-[20px] p-5 shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1B2559]">
-                <ImagePlus className="w-4 h-4 text-[#D97706]" />
+              <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1B2559]">
+                <span className="w-7 h-7 rounded-lg bg-[#F4F7FE] text-[#422AFB] flex items-center justify-center shrink-0">
+                  <ImagePlus className="w-4 h-4" />
+                </span>
                 Foto Sampul (16:10)
               </span>
-              <span className="text-[11px] font-semibold text-[#707EAE]">Landscape 16:10 · WebP</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#F4F7FE] text-[10.5px] font-bold text-[#422AFB]">
+                {pendingCoverDataUrl ? 'Siap Unggah (.webp)' : 'Landscape 16:10 · WebP'}
+              </span>
             </div>
 
             <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden border border-[#E9EDF7] bg-[#F4F7FE] relative flex items-center justify-center">
               {activeCoverPreview ? (
-                <>
-                  <img
-                    src={activeCoverPreview}
-                    alt={form.coverImageAlt || form.title || 'Pratinjau foto sampul panduan'}
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/65 text-white backdrop-blur-xs">
-                    {pendingCoverDataUrl ? 'Siap Unggah (.webp)' : 'WebP 16:10'}
-                  </span>
-                </>
+                <img
+                  src={activeCoverPreview}
+                  alt={form.coverImageAlt || form.title || 'Pratinjau foto sampul panduan'}
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 <div className="text-center px-4">
                   <UploadCloud className="w-8 h-8 text-[#A3AED0] mx-auto mb-1.5" />
@@ -367,10 +366,10 @@ export default function AdminGuideEditor({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#C89B3C] to-[#D9A74A] hover:from-[#B78A2D] hover:to-[#C89639] text-white text-xs font-extrabold tracking-wide shadow-sm transition-all cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#422AFB] hover:bg-[#3311DB] text-white text-xs font-bold tracking-wide shadow-[0_8px_20px_-6px_rgba(66,42,251,0.45)] transition-all cursor-pointer"
               >
                 <UploadCloud className="w-4 h-4" />
-                GANTI FOTO &amp; CROP (AUTO WEBP)
+                Ganti Foto &amp; Crop (Auto WebP)
               </button>
 
               {activeCoverPreview && (
@@ -379,9 +378,9 @@ export default function AdminGuideEditor({
                     type="button"
                     onClick={handleRecropExisting}
                     disabled={preparingCrop}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F4F7FE] text-xs font-bold text-[#1B2559] transition-colors disabled:opacity-50 cursor-pointer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#E9EDF7] bg-[#F4F7FE]/70 hover:bg-[#E9EDF7] text-xs font-bold text-[#1B2559] transition-colors disabled:opacity-50 cursor-pointer"
                   >
-                    {preparingCrop ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Crop className="w-3.5 h-3.5" />}
+                    {preparingCrop ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Crop className="w-3.5 h-3.5 text-[#422AFB]" />}
                     Sesuaikan Framing Saat Ini
                   </button>
                   <button
@@ -390,7 +389,7 @@ export default function AdminGuideEditor({
                       setPendingCoverDataUrl(null);
                       updateField('coverImageUrl', '');
                     }}
-                    className="p-2 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+                    className="p-2 rounded-xl border border-[#FEEFEE] bg-[#FEEFEE] text-[#EE5D50] hover:bg-[#EE5D50] hover:text-white transition-colors cursor-pointer"
                     title="Hapus Foto Sampul"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -430,7 +429,9 @@ export default function AdminGuideEditor({
           {/* Card 2: Identitas Penulis */}
           <div className="bg-white rounded-[20px] p-5 shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] space-y-3.5">
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1B2559]">
-              <UserCircle2 className="w-4 h-4 text-[#D97706]" />
+              <span className="w-7 h-7 rounded-lg bg-[#F4F7FE] text-[#422AFB] flex items-center justify-center shrink-0">
+                <UserCircle2 className="w-4 h-4" />
+              </span>
               Identitas Penulis
             </div>
 
@@ -504,16 +505,18 @@ export default function AdminGuideEditor({
           {/* Card 3: Visibilitas & Penjadwalan */}
           <div className="bg-white rounded-[20px] p-5 shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] space-y-3.5">
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1B2559]">
-              <Sparkles className="w-4 h-4 text-[#D97706]" />
+              <span className="w-7 h-7 rounded-lg bg-[#F4F7FE] text-[#422AFB] flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </span>
               Visibilitas &amp; Penjadwalan
             </div>
 
-            <label className="flex items-start gap-3 p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] cursor-pointer hover:border-[#422AFB]/50 transition-colors">
+            <label className="flex items-start gap-3 p-3 rounded-xl border border-[#E9EDF7] bg-[#F4F7FE]/60 cursor-pointer hover:border-[#422AFB]/50 transition-colors">
               <input
                 type="checkbox"
                 checked={form.isPublished}
                 onChange={(e) => updateField('isPublished', e.target.checked)}
-                className="mt-0.5 rounded border-zinc-300 text-[#422AFB] focus:ring-[#422AFB]"
+                className="mt-0.5 rounded border-[#CBD5E1] accent-[#422AFB]"
               />
               <div>
                 <div className="text-xs font-bold text-[#1B2559]">Status Publikasi (Aktif / Terbit)</div>
@@ -523,12 +526,12 @@ export default function AdminGuideEditor({
               </div>
             </label>
 
-            <label className="flex items-start gap-3 p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] cursor-pointer hover:border-[#422AFB]/50 transition-colors">
+            <label className="flex items-start gap-3 p-3 rounded-xl border border-[#E9EDF7] bg-[#F4F7FE]/60 cursor-pointer hover:border-[#422AFB]/50 transition-colors">
               <input
                 type="checkbox"
                 checked={form.isFeatured}
                 onChange={(e) => updateField('isFeatured', e.target.checked)}
-                className="mt-0.5 rounded border-zinc-300 text-[#422AFB] focus:ring-[#422AFB]"
+                className="mt-0.5 rounded border-[#CBD5E1] accent-[#422AFB]"
               />
               <div>
                 <div className="text-xs font-bold text-[#1B2559]">Jadikan Pilihan Utama (Featured)</div>
@@ -666,7 +669,7 @@ export default function AdminGuideEditor({
 
             <div className="pt-1 space-y-2.5">
               <div>
-                <label className="block text-[11.5px] font-extrabold uppercase tracking-wider text-[#B7791F] mb-1">
+                <label className="block text-[11.5px] font-extrabold uppercase tracking-wider text-[#422AFB] mb-1">
                   Alat Bantu FreeBuild CV Terkait (CTA Penutup)
                 </label>
                 <p className="text-[11px] text-[#707EAE] mb-2">
@@ -764,13 +767,13 @@ export default function AdminGuideEditor({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#111C44] text-amber-400">
+                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-[#F4F7FE] text-[#422AFB]">
                     <Search className="w-3.5 h-3.5" />
                   </span>
                   <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#1B2559]">
                     Google Search Snippet &amp; SEO Assistant
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E6FAF5] text-[#018A58]">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E6FAF5] text-[#018A58]">
                     LIVE ENGINE
                   </span>
                 </div>
@@ -779,13 +782,13 @@ export default function AdminGuideEditor({
                 </p>
               </div>
 
-              <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+              <div className="inline-flex rounded-xl border border-[#E9EDF7] bg-[#F4F7FE] p-1">
                 <button
                   type="button"
                   onClick={() => setSerpMode('mobile')}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                     serpMode === 'mobile'
-                      ? 'bg-[#111C44] text-white shadow-xs'
+                      ? 'bg-[#422AFB] text-white shadow-xs'
                       : 'text-[#707EAE] hover:text-[#1B2559]'
                   }`}
                 >
@@ -797,7 +800,7 @@ export default function AdminGuideEditor({
                   onClick={() => setSerpMode('desktop')}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                     serpMode === 'desktop'
-                      ? 'bg-[#111C44] text-white shadow-xs'
+                      ? 'bg-[#422AFB] text-white shadow-xs'
                       : 'text-[#707EAE] hover:text-[#1B2559]'
                   }`}
                 >
@@ -810,7 +813,7 @@ export default function AdminGuideEditor({
             {/* Focus Keywords 3 columns */}
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11.5px] font-extrabold uppercase tracking-wider text-[#B7791F]">
+                <span className="text-[11.5px] font-extrabold uppercase tracking-wider text-[#422AFB]">
                   Kata Kunci Sasaran / Focus Keywords
                 </span>
                 <span className="text-[11px] text-[#707EAE]">
@@ -819,7 +822,7 @@ export default function AdminGuideEditor({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                  { label: 'Kata Kunci 1 (Primer)', tag: 'UTAMA', tagCls: 'bg-[#FFF6DA] text-[#B7791F]', ph: 'Cth: CV ATS' },
+                  { label: 'Kata Kunci 1 (Primer)', tag: 'UTAMA', tagCls: 'bg-[#E9E3FF] text-[#422AFB]', ph: 'Cth: CV ATS' },
                   { label: 'Kata Kunci 2 (Sekunder)', tag: 'SEKUNDER', tagCls: 'bg-[#EFF6FF] text-[#1D4ED8]', ph: 'Cth: Surat Lamaran' },
                   { label: 'Kata Kunci 3 (Tersier)', tag: 'LONG-TAIL', tagCls: 'bg-[#E6FAF5] text-[#018A58]', ph: 'Cth: Fresh Graduate' },
                 ].map((slot, idx) => (
@@ -854,7 +857,7 @@ export default function AdminGuideEditor({
                 }`}
               >
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className="w-6 h-6 rounded-full bg-[#111C44] text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                  <span className="w-6 h-6 rounded-full bg-[#422AFB] text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">
                     FB
                   </span>
                   <div className="min-w-0">
@@ -1017,7 +1020,7 @@ export default function AdminGuideEditor({
 
           {/* Card 7: Poin Eksekutif, Tags & FAQ Schema */}
           <div className="bg-white rounded-[20px] p-5 sm:p-6 shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] space-y-5">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-[#B7791F]">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#422AFB]">
               Poin Eksekutif, FAQ &amp; Optimasi SEO
             </div>
 
@@ -1132,30 +1135,33 @@ export default function AdminGuideEditor({
         </div>
       </div>
 
-      {/* Floating Bottom Action Bar */}
+      {/* Floating Bottom Action Bar — Horizon UI */}
       <div className="sticky bottom-4 z-30">
-        <div className="max-w-5xl mx-auto rounded-2xl bg-[#111C44]/95 backdrop-blur-md text-white px-4 py-3 shadow-[0_20px_50px_-10px_rgba(17,28,68,0.55)] border border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-5xl mx-auto rounded-[20px] bg-white/95 backdrop-blur-md text-[#1B2559] px-4 sm:px-5 py-3.5 shadow-[0_18px_40px_4px_rgba(66,42,251,0.14)] border border-[#E9EDF7] flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex items-center gap-3">
-            <span className="hidden sm:inline-flex w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 items-center justify-center shrink-0">
+            <span className="hidden sm:inline-flex w-9 h-9 rounded-xl bg-[#F4F7FE] text-[#422AFB] items-center justify-center shrink-0">
               <Save className="w-4 h-4" />
             </span>
             <div className="min-w-0">
-              <div className="text-xs font-bold truncate max-w-[260px] sm:max-w-[340px]">
+              <div className="text-xs font-extrabold text-[#1B2559] truncate max-w-[260px] sm:max-w-[340px]">
                 {isEditing ? `Perbarui Panduan: ${form.title || 'Tanpa Judul'}` : `Draf Baru: ${form.title || 'Panduan Baru'}`}
               </div>
-              <div className="text-[11px] text-slate-300">
-                Tekan tombol Simpan atau pintasan <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl + S</kbd>
+              <div className="text-[11px] text-[#707EAE]">
+                Tekan tombol Simpan atau pintasan{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-[#F4F7FE] border border-[#E9EDF7] font-mono text-[10px] font-bold text-[#422AFB]">
+                  Ctrl + S
+                </kbd>
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#707EAE] hover:text-[#1B2559] cursor-pointer">
               <input
                 type="checkbox"
                 checked={keepOpenAfterSave}
                 onChange={(e) => setKeepOpenAfterSave(e.target.checked)}
-                className="rounded border-white/30 bg-white/10 text-amber-400"
+                className="rounded border-[#CBD5E1] accent-[#422AFB]"
               />
               Tetap di halaman ini
             </label>
@@ -1165,7 +1171,7 @@ export default function AdminGuideEditor({
                 href={`/panduan/${encodeURIComponent(form.slug)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F4F7FE] hover:bg-[#E9EDF7] text-xs font-bold text-[#422AFB] transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Live Web
@@ -1176,7 +1182,7 @@ export default function AdminGuideEditor({
               type="button"
               onClick={onCancel}
               disabled={isSaving}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-2 rounded-xl bg-[#F4F7FE] hover:bg-[#E9EDF7] text-xs font-bold text-[#707EAE] hover:text-[#1B2559] transition-colors cursor-pointer disabled:opacity-50"
             >
               Batal
             </button>
@@ -1185,10 +1191,10 @@ export default function AdminGuideEditor({
               type="button"
               onClick={() => void submitForm()}
               disabled={isSaving}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-[#D9A74A] to-[#C89B3C] hover:from-[#E2B256] hover:to-[#D4A446] text-[#111C44] text-xs font-extrabold tracking-wide shadow-md transition-all cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#422AFB] hover:bg-[#3311DB] text-white text-xs font-bold tracking-wide shadow-[0_8px_20px_-6px_rgba(66,42,251,0.45)] transition-all cursor-pointer disabled:opacity-60"
             >
               {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              {isEditing ? 'SIMPAN PERUBAHAN' : 'TERBITKAN PANDUAN'}
+              {isEditing ? 'Simpan Perubahan' : 'Terbitkan Panduan'}
             </button>
           </div>
         </div>
