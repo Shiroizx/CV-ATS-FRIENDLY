@@ -62,6 +62,13 @@ test('sanitizeGuideHtmlServer removes XSS payloads while keeping safe structure 
     multiParamHtml,
     /href="https:\/\/www\.freebuildcv\.tech\/builder\?template=ats&amp;lang=id"/
   );
+
+  const alignedHtml = sanitizeGuideHtmlServer(
+    '<h2 style="text-align: center; color: red;">Judul Tengah</h2><p style="position:fixed;background:url(https://evil.example);text-align:justify;">Paragraf rata kanan kiri.</p>'
+  );
+  assert.match(alignedHtml, /<h2 style="text-align: center" id="judul-tengah">Judul Tengah<\/h2>/);
+  assert.match(alignedHtml, /<p style="text-align: justify">Paragraf rata kanan kiri\.<\/p>/);
+  assert.doesNotMatch(alignedHtml, /position:|background:|color:/i);
 });
 
 test('mapDbRowToCareerGuide maps snake_case database rows into CareerGuide shape', () => {

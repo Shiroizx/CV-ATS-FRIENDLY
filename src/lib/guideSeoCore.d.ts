@@ -39,6 +39,9 @@ export interface GuideSeoReport {
   indicators: GuideSeoIndicator[];
 }
 
+export type GuideTextAlign = 'left' | 'center' | 'right' | 'justify';
+export const GUIDE_TEXT_ALIGN_TAGS: ReadonlySet<string>;
+export function extractSafeTextAlign(rawStyle: string | null | undefined): GuideTextAlign | null;
 export function slugifyHeadingId(rawText: string): string;
 export function stripHtmlToPlainText(htmlOrText: string): string;
 export function countPlainWords(htmlOrText: string): number;

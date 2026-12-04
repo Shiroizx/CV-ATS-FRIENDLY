@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import { GUIDE_TEXT_ALIGN_TAGS, extractSafeTextAlign } from '../lib/guideSeoCore.js';
 
 const ALLOWED_GUIDE_HTML_TAGS = [
   'p',
@@ -106,13 +107,13 @@ export function sanitizeGuideHtml(dirty: string): string {
 
   const purified = DOMPurify.sanitize(normalized, {
     ALLOWED_TAGS: ALLOWED_GUIDE_HTML_TAGS,
-    ALLOWED_ATTR: ['href', 'target', 'rel', 'id', 'colspan', 'rowspan'],
+    ALLOWED_ATTR: ['href', 'target', 'rel', 'id', 'colspan', 'rowspan', 'style'],
     ALLOWED_URI_REGEXP: ALLOWED_GUIDE_URI_PATTERN,
     ALLOW_DATA_ATTR: false,
     ALLOW_UNKNOWN_PROTOCOLS: false,
   });
 
-  // Pastikan tautan target="_blank" selalu menyertakan rel="noopener noreferrer"
+  // Pastikan tautan target="_blank" aman & atribut style hanya mempertahankan text-align yang diizinkan
   if (typeof DOMParser !== 'undefined') {
     const doc = new DOMParser().parseFromString(purified, 'text/html');
     const anchors = doc.querySelectorAll('a');
@@ -127,6 +128,20 @@ export function sanitizeGuideHtml(dirty: string): string {
         anchor.removeAttribute('target');
       }
     });
+
+    const styledElements = doc.querySelectorAll('[style]');
+    styledElements.forEach((el) => {
+      const tag = el.tagName.toLowerCase();
+      const safeAlign = GUIDE_TEXT_ALIGN_TAGS.has(tag)
+        ? extractSafeTextAlign(el.getAttribute('style'))
+        : null;
+      if (safeAlign) {
+        el.setAttribute('style', `text-align: ${safeAlign}`);
+      } else {
+        el.removeAttribute('style');
+      }
+    });
+
     return doc.body.innerHTML;
   }
 

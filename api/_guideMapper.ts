@@ -1,6 +1,8 @@
 import type { CareerGuide, GuideFaqItem, GuideSection } from '../src/data/careerGuidesData.d.ts';
 import {
+  GUIDE_TEXT_ALIGN_TAGS,
   ensureHeadingIdsInHtml,
+  extractSafeTextAlign,
   getJakartaTodayDateString,
   mapDbRowToCareerGuide,
   selectPublicGuidesFromRpcResult,
@@ -148,9 +150,18 @@ export function sanitizeGuideHtmlServer(dirty: string): string {
       if (Number.isFinite(rowspan) && rowspan >= 2 && rowspan <= 20) {
         outAttrs.push(`rowspan="${rowspan}"`);
       }
-    } else if ((mappedName === 'h2' || mappedName === 'h3') && attrs.id) {
-      const safeId = normalizeGuideSlug(attrs.id);
-      if (safeId) outAttrs.push(`id="${safeId}"`);
+    } else if (mappedName === 'h2' || mappedName === 'h3') {
+      if (attrs.id) {
+        const safeId = normalizeGuideSlug(attrs.id);
+        if (safeId) outAttrs.push(`id="${safeId}"`);
+      }
+    }
+
+    if (GUIDE_TEXT_ALIGN_TAGS.has(mappedName) && attrs.style) {
+      const safeAlign = extractSafeTextAlign(attrs.style);
+      if (safeAlign) {
+        outAttrs.push(`style="text-align: ${safeAlign}"`);
+      }
     }
 
     const closeOutput = mappedName === 'br' || mappedName === 'hr' ? '' : '';

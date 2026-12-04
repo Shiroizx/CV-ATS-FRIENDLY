@@ -7,6 +7,24 @@ const VALID_TOOL_CTA_PATHS = new Set([
   '/#templates',
 ]);
 
+export const GUIDE_TEXT_ALIGN_TAGS = new Set(['p', 'h2', 'h3', 'h4', 'blockquote', 'li']);
+const ALLOWED_ALIGN_VALUES = new Set(['left', 'center', 'right', 'justify']);
+
+export function extractSafeTextAlign(rawStyle) {
+  if (!rawStyle || typeof rawStyle !== 'string') return null;
+  const parts = rawStyle.split(';');
+  for (const part of parts) {
+    const colonIdx = part.indexOf(':');
+    if (colonIdx === -1) continue;
+    const prop = part.slice(0, colonIdx).trim().toLowerCase();
+    const val = part.slice(colonIdx + 1).trim().toLowerCase().replace(/\s*!important$/i, '').trim();
+    if (prop === 'text-align' && ALLOWED_ALIGN_VALUES.has(val)) {
+      return val;
+    }
+  }
+  return null;
+}
+
 export function slugifyHeadingId(rawText) {
   return String(rawText ?? '')
     .normalize('NFKD')
