@@ -11,7 +11,7 @@ const SOCIAL_PREVIEW_BOT_REGEX =
 
 // Mesin pencari resmi yang SAH
 const GOOD_SEARCH_BOT_REGEX =
-  /googlebot|bingbot|duckduckbot|yandexbot|applebot|adsbot-google|mediapartners-google/i;
+  /googlebot|google-inspectiontool|googleother|storebot-google|bingbot|duckduckbot|yandexbot|applebot|adsbot-google|mediapartners-google/i;
 
 // Scraper jahat, AI scraper agresif, scanner kerentanan, & headless automation
 const HOSTILE_BOT_UA_REGEX =

@@ -245,13 +245,26 @@ test('Edge middleware blocks hostile scrapers & honeypot traps while allowing no
   );
   assert.equal(normalBrowser, undefined);
 
-  // 6. Good search engine -> allowed through
+  // 6. Good search engine -> allowed through on root, rewritten to SSR SEO on /panduan/*
   const googlebot = await middleware(
     new Request('https://www.freebuildcv.tech/', {
       headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' },
     })
   );
   assert.equal(googlebot, undefined);
+
+  const inspectionToolGuide = await middleware(
+    new Request('https://www.freebuildcv.tech/panduan/panduan-wawancara-skb-cpns-dan-presentasi-portofolio', {
+      headers: {
+        'user-agent':
+          'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 (compatible; Google-InspectionTool/1.0;)',
+      },
+    })
+  );
+  assert.equal(
+    inspectionToolGuide?.headers.get('x-middleware-rewrite'),
+    'https://www.freebuildcv.tech/api/og-preview?__kind=panduan-seo&slug=panduan-wawancara-skb-cpns-dan-presentasi-portofolio'
+  );
 });
 
 test('generateVCardVcfString strips CRLF from phone, email, and social platform fields', () => {
