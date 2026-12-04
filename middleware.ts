@@ -162,7 +162,24 @@ export default async function middleware(request: Request): Promise<Response | u
     });
   }
 
-  // 4. Rewrite bot pratinjau media sosial yang sah ke /api/og-preview untuk / dan /q/:slug
+  // 4. Rewrite crawler mesin pencari & bot pratinjau media sosial untuk rute /panduan dan /panduan/:slug ke SSR SEO
+  const isPanduanRoute = pathname === '/panduan' || pathname.startsWith('/panduan/');
+  if (isPanduanRoute && (GOOD_SEARCH_BOT_REGEX.test(ua) || SOCIAL_PREVIEW_BOT_REGEX.test(ua))) {
+    const rewriteUrl = new URL('/api/panduan-seo', url.origin);
+    if (pathname.startsWith('/panduan/')) {
+      const slug = pathname.slice('/panduan/'.length).split('/')[0];
+      if (slug) {
+        rewriteUrl.searchParams.set('slug', slug);
+      }
+    }
+    return new Response(null, {
+      headers: {
+        'x-middleware-rewrite': rewriteUrl.toString(),
+      },
+    });
+  }
+
+  // 5. Rewrite bot pratinjau media sosial yang sah ke /api/og-preview untuk / dan /q/:slug
   const isOgCandidate = pathname === '/' || pathname.startsWith('/q/');
   if (isOgCandidate && SOCIAL_PREVIEW_BOT_REGEX.test(ua)) {
     const rewriteUrl = new URL('/api/og-preview', url.origin);

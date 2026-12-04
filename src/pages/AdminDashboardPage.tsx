@@ -34,6 +34,7 @@ import AdminQRDomainsTab from "../components/AdminQRDomainsTab";
 import HorizonShell from "../components/admin/HorizonShell";
 import HorizonOverview from "../components/admin/HorizonOverview";
 import AdminVisitorsTab from "../components/admin/AdminVisitorsTab";
+import AdminGuidesTab from "../components/admin/AdminGuidesTab";
 import DeviceBadge from "../components/admin/DeviceBadge";
 import {
     computeAdminDashboardMetrics,
@@ -60,6 +61,7 @@ export default function AdminDashboardPage() {
     const [needsVisitorSqlSetup, setNeedsVisitorSqlSetup] = useState(false);
     const [qrStats, setQrStats] = useState<QrDomainSummaryStats | null>(null);
     const [loading, setLoading] = useState(true);
+    const [guidesRefreshSignal, setGuidesRefreshSignal] = useState(0);
     const [searchQuery, setSearchQuery] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [activeTab, setActiveTab] = useState<AdminTabId>("overview");
@@ -648,6 +650,7 @@ export default function AdminDashboardPage() {
         else if (activeTab === "users") void fetchUsers();
         else if (activeTab === "guests") void fetchGuests();
         else if (activeTab === "visitors") void fetchVisitors(visitorDays);
+        else if (activeTab === "guides") setGuidesRefreshSignal((n) => n + 1);
         else if (activeTab === "settings") void fetchSettings();
     };
 
@@ -720,6 +723,11 @@ export default function AdminDashboardPage() {
                 <AdminQRDomainsTab
                     externalSearchQuery={searchQuery}
                     onStatsChange={setQrStats}
+                />
+            ) : activeTab === "guides" ? (
+                <AdminGuidesTab
+                    externalSearchQuery={searchQuery}
+                    refreshSignal={guidesRefreshSignal}
                 />
             ) : activeTab === "settings" ? (
                 <div className="max-w-3xl bg-white rounded-[20px] shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)] overflow-hidden p-6 sm:p-8 animate-fadeIn">

@@ -1,48 +1,92 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Calendar,
+  CheckCircle2,
   Clock,
   HelpCircle,
+  Loader2,
   ShieldCheck,
   Sparkles,
   UserCheck,
 } from 'lucide-react';
-import { CAREER_GUIDES, getCareerGuideBySlug } from '../data/careerGuides';
+import { CAREER_GUIDES, type CareerGuide } from '../data/careerGuides';
+import { fetchPublicCareerGuides } from '../lib/guideService';
+import { ensureHeadingIdsInHtml, extractTocFromHtml } from '../lib/guideSeoCore.js';
+import { buildGuideSeoMeta } from '../lib/seo';
+import { sanitizeGuideHtml } from '../utils/sanitizeHtml';
 import ExpandableTipsCard from '../components/guides/ExpandableTipsCard';
 import GuideCardStack from '../components/guides/GuideCardStack';
-import { GUIDE_CATEGORY_THEMES } from '../components/guides/guideCategoryThemes';
+import { getGuideCategoryTheme } from '../components/guides/guideCategoryThemes';
 import { usePageSeo } from '../hooks/usePageSeo';
 
 export default function CareerGuideDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const guide = slug ? getCareerGuideBySlug(slug) : undefined;
-  const [selectedSectionId, setSelectedSectionId] = useState<string>('');
-
-  const activeSectionId =
-    guide && guide.sections.some((section) => section.id === selectedSectionId)
-      ? selectedSectionId
-      : (guide?.sections[0]?.id ?? '');
-
-  usePageSeo(
-    guide ? `/panduan/${guide.slug}` : '/panduan/not-found',
-    undefined,
-    guide?.slug ?? slug ?? ''
+  const [guides, setGuides] = useState<CareerGuide[]>(CAREER_GUIDES);
+  const [loadingLive, setLoadingLive] = useState<boolean>(
+    () => !slug || !CAREER_GUIDES.some((g) => g.slug === slug)
   );
+  const [selectedSectionId, setSelectedSectionId] = useState<string>('');
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    let cancelled = false;
+    void fetchPublicCareerGuides().then((liveGuides) => {
+      if (cancelled) return;
+      setGuides(liveGuides);
+      setLoadingLive(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const guide = useMemo(
+    () => (slug ? guides.find((g) => g.slug === slug) : undefined),
+    [guides, slug]
+  );
+
+  const safeContentHtml = useMemo(() => {
+    if (!guide?.contentHtml || !guide.contentHtml.trim()) return '';
+    return ensureHeadingIdsInHtml(sanitizeGuideHtml(guide.contentHtml));
   }, [guide]);
 
+  const tocItems = useMemo(() => {
+    if (!guide) return [];
+    if (safeContentHtml) {
+      return extractTocFromHtml(safeContentHtml);
+    }
+    return guide.sections.map((s) => ({
+      id: s.id,
+      text: s.heading,
+      level: 2 as const,
+    }));
+  }, [guide, safeContentHtml]);
+
+  const activeSectionId = tocItems.some((item) => item.id === selectedSectionId)
+    ? selectedSectionId
+    : (tocItems[0]?.id ?? '');
+
+  const dynamicSeoOverride = useMemo(
+    () => (guide ? buildGuideSeoMeta(guide) : undefined),
+    [guide]
+  );
+
+  usePageSeo(
+    guide ? `/panduan/${guide.slug}` : '/panduan/not-found',
+    dynamicSeoOverride,
+    `${guide?.slug ?? slug ?? ''}:${guide?.updatedAt ?? ''}:${guide?.title ?? ''}:${guide?.seoTitle ?? ''}:${guide?.metaDescription ?? ''}:${guide?.coverImageUrl ?? ''}:${guide?.faqs?.length ?? 0}:${guide?.contentHtml?.length ?? 0}`
+  );
+
   useEffect(() => {
-    if (!guide || guide.sections.length === 0) return;
+    if (tocItems.length === 0) return;
     if (typeof IntersectionObserver === 'undefined') return;
 
-    const elements = guide.sections
-      .map((section) => document.getElementById(section.id))
+    const elements = tocItems
+      .map((item) => document.getElementById(item.id))
       .filter((el): el is HTMLElement => Boolean(el));
 
     if (elements.length === 0) return;
@@ -61,7 +105,16 @@ export default function CareerGuideDetailPage() {
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [guide]);
+  }, [tocItems]);
+
+  if (loadingLive && !guide) {
+    return (
+      <div className="min-h-screen bg-[#F4F7FE] font-['Plus_Jakarta_Sans','DM_Sans',sans-serif] py-24 px-4 flex flex-col items-center justify-center text-[#707EAE]">
+        <Loader2 className="w-8 h-8 animate-spin text-[#4318FF] mb-3" />
+        <p className="text-sm font-semibold">Memuat panduan...</p>
+      </div>
+    );
+  }
 
   if (!guide) {
     return (
@@ -71,10 +124,10 @@ export default function CareerGuideDetailPage() {
             <BookOpen className="w-7 h-7" />
           </div>
           <h1 className="text-xl font-extrabold text-[#1B2559]">
-            Artikel Panduan Tidak Ditemukan
+            Panduan Tidak Ditemukan
           </h1>
           <p className="text-sm text-[#707EAE] mt-2 mb-6 leading-relaxed">
-            Tautan artikel yang Anda buka mungkin telah berpindah atau tidak tersedia.
+            Tautan panduan yang Anda buka belum diterbitkan atau sudah berpindah.
           </p>
           <Link
             to="/panduan"
@@ -88,8 +141,8 @@ export default function CareerGuideDetailPage() {
     );
   }
 
-  const categoryTheme = GUIDE_CATEGORY_THEMES[guide.category];
-  const relatedGuides = CAREER_GUIDES.filter((item) => item.slug !== guide.slug).slice(0, 3);
+  const categoryTheme = getGuideCategoryTheme(guide.category);
+  const relatedGuides = guides.filter((item) => item.slug !== guide.slug).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-[#F4F7FE] font-['Plus_Jakarta_Sans','DM_Sans',sans-serif] text-[#1B2559] pb-20">
@@ -121,12 +174,17 @@ export default function CareerGuideDetailPage() {
             </Link>
           </div>
 
-          <div className="mb-4">
+          <div className="flex items-center gap-2 flex-wrap mb-4">
             <span
               className={`inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${categoryTheme.badgeBgClass} ${categoryTheme.badgeTextClass}`}
             >
               {guide.category}
             </span>
+            {guide.badge && (
+              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#F4F7FE] text-[#4318FF]">
+                {guide.badge}
+              </span>
+            )}
           </div>
 
           <div className="max-w-4xl mb-6">
@@ -134,7 +192,7 @@ export default function CareerGuideDetailPage() {
               {guide.title}
             </h1>
             <p className="text-sm sm:text-base text-[#707EAE] leading-relaxed">
-              {guide.subtitle}
+              {guide.subtitle || guide.metaDescription}
             </p>
           </div>
 
@@ -156,6 +214,24 @@ export default function CareerGuideDetailPage() {
               Diperbarui <time dateTime={guide.updatedAt}>{guide.updatedAt}</time>
             </span>
           </div>
+
+          {guide.coverImageUrl && (
+            <figure className="mt-7">
+              <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#E9EDF7] bg-[#F4F7FE]">
+                <img
+                  src={guide.coverImageUrl}
+                  alt={guide.coverImageAlt || guide.title}
+                  decoding="async"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              {guide.coverImageCaption && (
+                <figcaption className="mt-2.5 text-xs text-center text-[#707EAE] font-medium">
+                  {guide.coverImageCaption}
+                </figcaption>
+              )}
+            </figure>
+          )}
         </section>
 
         {/* 2-Column Asymmetric Reading Workspace */}
@@ -163,32 +239,37 @@ export default function CareerGuideDetailPage() {
           {/* Left Sticky Sidebar */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-6 w-full">
             {/* TOC Card */}
-            <div className="bg-white rounded-[20px] p-6 shadow-[0px_18px_40px_rgba(112,144,176,0.12)]">
-              <p className="uppercase tracking-wider text-xs font-bold text-[#A3AED0] mb-4">
-                Ringkasan Isi Panduan
-              </p>
-              <nav aria-label="Daftar isi panduan" className="flex flex-col gap-1.5">
-                {guide.sections.map((section, idx) => {
-                  const isActive = activeSectionId === section.id;
-                  return (
-                    <a
-                      key={section.id}
-                      href={`#${section.id}`}
-                      onClick={() => setSelectedSectionId(section.id)}
-                      className={`px-3.5 py-2.5 rounded-xl flex items-center gap-2 text-sm transition-all ${
-                        isActive
-                          ? 'bg-[#F4F7FE] text-[#4318FF] font-bold border-l-4 border-[#4318FF]'
-                          : 'text-[#707EAE] font-medium hover:bg-[#F4F7FE] hover:text-[#1B2559]'
-                      }`}
-                    >
-                      <span className="truncate">
-                        {idx + 1}. {section.heading}
-                      </span>
-                    </a>
-                  );
-                })}
-              </nav>
-            </div>
+            {tocItems.length > 0 && (
+              <div className="bg-white rounded-[20px] p-6 shadow-[0px_18px_40px_rgba(112,144,176,0.12)]">
+                <p className="uppercase tracking-wider text-xs font-bold text-[#A3AED0] mb-4">
+                  Daftar Isi Panduan
+                </p>
+                <nav aria-label="Daftar isi panduan" className="flex flex-col gap-1.5">
+                  {tocItems.map((item, idx) => {
+                    const isActive = activeSectionId === item.id;
+                    return (
+                      <a
+                        key={item.id}
+                        href={`#${item.id}`}
+                        onClick={() => setSelectedSectionId(item.id)}
+                        className={`px-3.5 py-2 rounded-xl flex items-center gap-2 text-sm transition-all ${
+                          item.level === 3 ? 'pl-7 text-[13px]' : ''
+                        } ${
+                          isActive
+                            ? 'bg-[#F4F7FE] text-[#4318FF] font-bold border-l-4 border-[#4318FF]'
+                            : 'text-[#707EAE] font-medium hover:bg-[#F4F7FE] hover:text-[#1B2559]'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {item.level === 2 ? `${idx + 1}. ` : ''}
+                          {item.text}
+                        </span>
+                      </a>
+                    );
+                  })}
+                </nav>
+              </div>
+            )}
 
             {/* Mini Quick-Start CTA Card */}
             <div className="bg-white rounded-[20px] p-6 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] flex flex-col">
@@ -211,45 +292,84 @@ export default function CareerGuideDetailPage() {
             </div>
           </aside>
 
-          {/* Right Main Reading Article */}
+          {/* Right Main Reading Content */}
           <article className="lg:col-span-8 bg-white rounded-[24px] p-6 sm:p-9 md:p-10 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] flex flex-col w-full">
-            {guide.sections.map((section, idx) => (
-              <div key={section.id}>
-                <section id={section.id} className="scroll-mt-24 flex flex-col">
-                  <h2 className="font-bold text-xl sm:text-[22px] text-[#1B2559] mb-4 leading-snug">
-                    {section.heading}
-                  </h2>
-
-                  <div className="space-y-4 text-[#2B3674] text-[15px] sm:text-base leading-[1.8]">
-                    {section.paragraphs.map((paragraph, pIndex) => (
-                      <p key={pIndex}>{paragraph}</p>
-                    ))}
-                  </div>
-
-                  {section.bullets && section.bullets.length > 0 && (
-                    <ul className="mt-4 flex flex-col gap-3">
-                      {section.bullets.map((bullet, bIndex) => (
-                        <li key={bIndex} className="flex items-start gap-3.5">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full bg-[#4318FF] shrink-0 mt-2"
-                            aria-hidden="true"
-                          />
-                          <p className="text-[#2B3674] text-[15px] sm:text-base leading-relaxed">
-                            {bullet}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {section.tip && <ExpandableTipsCard key={`${guide.slug}-${section.id}`} tip={section.tip} />}
-                </section>
-
-                {idx < guide.sections.length - 1 && (
-                  <div className="border-t border-[#F4F7FE] my-8" aria-hidden="true" />
-                )}
+            {guide.executivePoints && guide.executivePoints.length > 0 && (
+              <div className="mb-8 rounded-2xl border border-[#4318FF]/15 bg-[#F4F7FE]/80 p-5 sm:p-6">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#4318FF] mb-3">
+                  Poin Kunci Ringkasan Eksekutif
+                </div>
+                <ul className="space-y-2.5">
+                  {guide.executivePoints.map((point, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5 text-sm text-[#1B2559] font-medium leading-relaxed">
+                      <CheckCircle2 className="w-4 h-4 text-[#01B574] shrink-0 mt-0.5" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            ))}
+            )}
+
+            {safeContentHtml ? (
+              <div
+                className="text-[#2B3674] text-[15px] sm:text-base leading-[1.85] space-y-4 [&_h2]:scroll-mt-24 [&_h2]:font-bold [&_h2]:text-xl [&_h2]:sm:text-[22px] [&_h2]:text-[#1B2559] [&_h2]:mt-8 [&_h2]:mb-3 [&_h2:first-child]:mt-0 [&_h3]:scroll-mt-24 [&_h3]:font-bold [&_h3]:text-lg [&_h3]:text-[#1B2559] [&_h3]:mt-6 [&_h3]:mb-2 [&_h4]:font-bold [&_h4]:text-base [&_h4]:text-[#1B2559] [&_h4]:mt-4 [&_p]:leading-[1.85] [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_blockquote]:border-l-4 [&_blockquote]:border-[#4318FF] [&_blockquote]:bg-[#F4F7FE] [&_blockquote]:px-5 [&_blockquote]:py-3.5 [&_blockquote]:rounded-r-2xl [&_blockquote]:my-5 [&_blockquote]:text-[#1B2559] [&_a]:text-[#4318FF] [&_a]:font-semibold [&_a]:underline [&_code]:bg-[#F4F7FE] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-sm [&_table]:w-full [&_table]:border-collapse [&_th]:bg-[#F4F7FE] [&_th]:p-2.5 [&_th]:text-left [&_th]:border [&_th]:border-[#E9EDF7] [&_td]:p-2.5 [&_td]:border [&_td]:border-[#E9EDF7] [&_hr]:my-7 [&_hr]:border-[#F4F7FE]"
+                dangerouslySetInnerHTML={{ __html: safeContentHtml }}
+              />
+            ) : (
+              guide.sections.map((section, idx) => (
+                <div key={section.id}>
+                  <section id={section.id} className="scroll-mt-24 flex flex-col">
+                    <h2 className="font-bold text-xl sm:text-[22px] text-[#1B2559] mb-4 leading-snug">
+                      {section.heading}
+                    </h2>
+
+                    <div className="space-y-4 text-[#2B3674] text-[15px] sm:text-base leading-[1.8]">
+                      {section.paragraphs.map((paragraph, pIndex) => (
+                        <p key={pIndex}>{paragraph}</p>
+                      ))}
+                    </div>
+
+                    {section.bullets && section.bullets.length > 0 && (
+                      <ul className="mt-4 flex flex-col gap-3">
+                        {section.bullets.map((bullet, bIndex) => (
+                          <li key={bIndex} className="flex items-start gap-3.5">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full bg-[#4318FF] shrink-0 mt-2"
+                              aria-hidden="true"
+                            />
+                            <p className="text-[#2B3674] text-[15px] sm:text-base leading-relaxed">
+                              {bullet}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {section.tip && <ExpandableTipsCard key={`${guide.slug}-${section.id}`} tip={section.tip} />}
+                  </section>
+
+                  {idx < guide.sections.length - 1 && (
+                    <div className="border-t border-[#F4F7FE] my-8" aria-hidden="true" />
+                  )}
+                </div>
+              ))
+            )}
+
+            {guide.keyTakeaways && guide.keyTakeaways.length > 0 && (
+              <section className="mt-8 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5]/60 p-5">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#047857] mb-2.5">
+                  Checklist Praktis
+                </div>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {guide.keyTakeaways.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-[#065F46] font-medium">
+                      <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {guide.faqs && guide.faqs.length > 0 && (
               <section
@@ -283,11 +403,17 @@ export default function CareerGuideDetailPage() {
 
             {/* Editorial Author & E-E-A-T Attribution */}
             <aside className="mt-8 rounded-2xl border border-[#E9EDF7] bg-[#F8FAFC] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1B2559]">
                   <ShieldCheck className="w-4 h-4 text-[#01B574]" />
                   <span>Disusun oleh {guide.author}</span>
+                  {guide.authorTitle && (
+                    <span className="text-[#707EAE] font-medium">· {guide.authorTitle}</span>
+                  )}
                 </div>
+                {guide.authorBio && (
+                  <p className="text-xs text-[#2B3674] leading-relaxed">{guide.authorBio}</p>
+                )}
                 <p className="text-xs text-[#707EAE] leading-relaxed">
                   Diterbitkan <time dateTime={guide.publishedAt}>{guide.publishedAt}</time> dan ditinjau ulang <time dateTime={guide.updatedAt}>{guide.updatedAt}</time>. Menemukan poin yang perlu diperbarui?{' '}
                   <Link to="/contact" className="text-[#4318FF] font-semibold hover:underline">
@@ -301,7 +427,7 @@ export default function CareerGuideDetailPage() {
               </div>
             </aside>
 
-            {/* Bottom Context CTA Banner Inside Article */}
+            {/* Bottom Context CTA Banner */}
             <div
               className="mt-10 relative overflow-hidden rounded-[20px] p-7 sm:p-8 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[0px_18px_40px_rgba(67,24,255,0.28)]"
               style={{ background: 'linear-gradient(135deg, #4318FF 0%, #7551FF 100%)' }}
@@ -335,33 +461,35 @@ export default function CareerGuideDetailPage() {
           </article>
         </div>
 
-        {/* Panduan Karier Lainnya (3-Column Stacked Card Grid) */}
-        <section className="mt-16 w-full">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
-            <div>
-              <h2 className="text-2xl sm:text-[26px] font-extrabold text-[#1B2559] mb-1">
-                Panduan Karier Lainnya
-              </h2>
-              <p className="text-sm font-medium text-[#707EAE]">
-                Rekomendasi artikel terpilih untuk optimasi persiapan kerja Anda
-              </p>
+        {/* Panduan Karier Lainnya */}
+        {relatedGuides.length > 0 && (
+          <section className="mt-16 w-full">
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
+              <div>
+                <h2 className="text-2xl sm:text-[26px] font-extrabold text-[#1B2559] mb-1">
+                  Panduan Karier Lainnya
+                </h2>
+                <p className="text-sm font-medium text-[#707EAE]">
+                  Rekomendasi panduan terpilih untuk optimasi persiapan kerja Anda
+                </p>
+              </div>
+
+              <Link
+                to="/panduan"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#4318FF] hover:gap-2.5 transition-all"
+              >
+                <span>Lihat semua</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
 
-            <Link
-              to="/panduan"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#4318FF] hover:gap-2.5 transition-all"
-            >
-              <span>Lihat semua</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-            {relatedGuides.map((item) => (
-              <GuideCardStack key={item.slug} guide={item} />
-            ))}
-          </div>
-        </section>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+              {relatedGuides.map((item) => (
+                <GuideCardStack key={item.slug} guide={item} />
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

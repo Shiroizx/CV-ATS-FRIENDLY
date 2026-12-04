@@ -1,4 +1,5 @@
 import { CAREER_GUIDES } from '../data/careerGuidesData.js';
+import { countPlainWords } from './guideSeoCore.js';
 
 export const SITE_URL = 'https://www.freebuildcv.tech';
 export const SITE_NAME = 'FreeBuild CV';
@@ -108,20 +109,108 @@ function buildBreadcrumbJsonLd(items) {
 }
 
 function countGuideWords(guide) {
-  let words = (guide.title + ' ' + guide.subtitle).trim().split(/\s+/).length;
-  for (const section of guide.sections) {
-    words += section.heading.trim().split(/\s+/).length;
-    for (const p of section.paragraphs) {
-      words += p.trim().split(/\s+/).length;
+  let words = countPlainWords(`${guide.title || ''} ${guide.subtitle || ''}`);
+  if (typeof guide.contentHtml === 'string' && guide.contentHtml.trim()) {
+    return words + countPlainWords(guide.contentHtml);
+  }
+  for (const section of guide.sections || []) {
+    words += countPlainWords(section.heading || '');
+    for (const p of section.paragraphs || []) {
+      words += countPlainWords(p);
     }
     for (const b of section.bullets || []) {
-      words += b.trim().split(/\s+/).length;
+      words += countPlainWords(b);
     }
     if (section.tip) {
-      words += section.tip.trim().split(/\s+/).length;
+      words += countPlainWords(section.tip);
     }
   }
   return words;
+}
+
+export function buildGuideSeoMeta(guide) {
+  const canonicalUrl = toAbsoluteUrl(`/panduan/${guide.slug}`);
+  const ogImage = guide.coverImageUrl || DEFAULT_OG_IMAGE;
+  const rawSeoTitle =
+    typeof guide.seoTitle === 'string' && guide.seoTitle.trim()
+      ? guide.seoTitle.trim()
+      : guide.title;
+  const title = rawSeoTitle.includes(SITE_NAME)
+    ? rawSeoTitle
+    : `${rawSeoTitle} - ${SITE_NAME}`;
+  const authorName = guide.author || 'Tim Redaksi FreeBuild CV';
+  const authorSchema =
+    authorName === 'Tim Redaksi FreeBuild CV'
+      ? {
+          '@type': 'Organization',
+          name: authorName,
+          url: `${SITE_URL}/about`,
+        }
+      : {
+          '@type': 'Person',
+          name: authorName,
+        };
+
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: guide.title,
+      description: guide.metaDescription || guide.subtitle,
+      image: ogImage,
+      datePublished: guide.publishedAt,
+      dateModified: guide.updatedAt || guide.publishedAt,
+      inLanguage: 'id-ID',
+      articleSection: guide.category,
+      keywords: Array.isArray(guide.keywords) ? guide.keywords.join(', ') : '',
+      wordCount: countGuideWords(guide),
+      author: authorSchema,
+      publisher: {
+        '@type': 'Organization',
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE_URL}/favicon.png`,
+        },
+      },
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+      },
+    },
+    buildBreadcrumbJsonLd([
+      { name: 'Beranda', path: '/' },
+      { name: 'Panduan Karier', path: '/panduan' },
+      { name: guide.title, path: `/panduan/${guide.slug}` },
+    ]),
+  ];
+
+  if (Array.isArray(guide.faqs) && guide.faqs.length > 0) {
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: guide.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.a,
+        },
+      })),
+    });
+  }
+
+  return {
+    title,
+    description: guide.metaDescription || guide.subtitle,
+    canonicalUrl,
+    ogType: 'article',
+    ogImage,
+    keywords: Array.isArray(guide.keywords) ? guide.keywords : [],
+    robots: 'index, follow',
+    jsonLd,
+  };
 }
 
 const STATIC_ROUTE_CONFIGS = {
@@ -176,12 +265,12 @@ const STATIC_ROUTE_CONFIGS = {
     lastmod: '2026-12-04',
   },
   '/panduan': {
-    title: 'Panduan Karier & Artikel CV ATS Lengkap - FreeBuild CV',
+    title: 'Panduan Karier & CV ATS Lengkap - FreeBuild CV',
     description:
-      'Kumpulan artikel dan panduan praktis menulis CV ATS-friendly, daftar action verbs, portofolio digital, dan tips melamar kerja di Indonesia.',
+      'Kumpulan panduan praktis menulis CV ATS-friendly, daftar action verbs, portofolio digital, dan tips melamar kerja di Indonesia.',
     keywords: [
       'panduan menulis cv ats',
-      'artikel karier indonesia',
+      'panduan karier indonesia',
       'tips melamar kerja',
       'cara menyusun portofolio',
     ],
@@ -331,76 +420,12 @@ export function getSeoMetaForPath(rawPathname) {
     const slug = pathname.slice('/panduan/'.length);
     const guide = CAREER_GUIDES.find((g) => g.slug === slug);
     if (guide) {
-      const canonicalUrl = toAbsoluteUrl(`/panduan/${guide.slug}`);
-      const jsonLd = [
-        {
-          '@context': 'https://schema.org',
-          '@type': 'Article',
-          headline: guide.title,
-          description: guide.metaDescription,
-          image: DEFAULT_OG_IMAGE,
-          datePublished: guide.publishedAt,
-          dateModified: guide.updatedAt,
-          inLanguage: 'id-ID',
-          articleSection: guide.category,
-          keywords: guide.keywords.join(', '),
-          wordCount: countGuideWords(guide),
-          author: {
-            '@type': 'Organization',
-            name: guide.author,
-            url: `${SITE_URL}/about`,
-          },
-          publisher: {
-            '@type': 'Organization',
-            name: SITE_NAME,
-            url: `${SITE_URL}/`,
-            logo: {
-              '@type': 'ImageObject',
-              url: `${SITE_URL}/favicon.png`,
-            },
-          },
-          mainEntityOfPage: {
-            '@type': 'WebPage',
-            '@id': canonicalUrl,
-          },
-        },
-        buildBreadcrumbJsonLd([
-          { name: 'Beranda', path: '/' },
-          { name: 'Panduan Karier', path: '/panduan' },
-          { name: guide.title, path: `/panduan/${guide.slug}` },
-        ]),
-      ];
-
-      if (Array.isArray(guide.faqs) && guide.faqs.length > 0) {
-        jsonLd.push({
-          '@context': 'https://schema.org',
-          '@type': 'FAQPage',
-          mainEntity: guide.faqs.map((faq) => ({
-            '@type': 'Question',
-            name: faq.q,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: faq.a,
-            },
-          })),
-        });
-      }
-
-      return {
-        title: `${guide.title} - ${SITE_NAME}`,
-        description: guide.metaDescription,
-        canonicalUrl,
-        ogType: 'article',
-        ogImage: DEFAULT_OG_IMAGE,
-        keywords: guide.keywords,
-        robots: 'index, follow',
-        jsonLd,
-      };
+      return buildGuideSeoMeta(guide);
     }
 
     return {
-      title: `Artikel Tidak Ditemukan - ${SITE_NAME}`,
-      description: 'Artikel panduan karier yang Anda cari tidak ditemukan.',
+      title: `Panduan Tidak Ditemukan - ${SITE_NAME}`,
+      description: 'Halaman panduan karier yang Anda cari tidak ditemukan.',
       canonicalUrl: toAbsoluteUrl('/panduan'),
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
@@ -510,7 +535,7 @@ export function getSeoMetaForPath(rawPathname) {
         {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
-          name: 'Panduan Karier & Artikel CV ATS - FreeBuild CV',
+          name: 'Panduan Karier & CV ATS - FreeBuild CV',
           url: canonicalUrl,
           description: staticCfg.description,
           inLanguage: 'id-ID',
@@ -634,6 +659,65 @@ ${mainHtml}
 </div>`;
 }
 
+export function buildDynamicPanduanSemanticHtml(guide) {
+  const coverFigure = guide.coverImageUrl
+    ? `<figure><img src="${escapeHtmlText(guide.coverImageUrl)}" alt="${escapeHtmlText(guide.coverImageAlt || guide.title)}" width="1200" height="750" />${guide.coverImageCaption ? `<figcaption>${escapeHtmlText(guide.coverImageCaption)}</figcaption>` : ''}</figure>`
+    : '';
+
+  const bodyHtml =
+    typeof guide.contentHtml === 'string' && guide.contentHtml.trim()
+      ? `<section>${guide.contentHtml}</section>`
+      : (guide.sections || [])
+          .map((section) => {
+            const paragraphs = (section.paragraphs || [])
+              .map((p) => `<p>${escapeHtmlText(p)}</p>`)
+              .join('\n');
+            const bullets =
+              section.bullets && section.bullets.length > 0
+                ? `<ul>${section.bullets.map((b) => `<li>${escapeHtmlText(b)}</li>`).join('')}</ul>`
+                : '';
+            const tip = section.tip
+              ? `<p><strong>Tips Praktis:</strong> ${escapeHtmlText(section.tip)}</p>`
+              : '';
+            return `<section><h2>${escapeHtmlText(section.heading)}</h2>${paragraphs}${bullets}${tip}</section>`;
+          })
+          .join('\n');
+
+  const faqsHtml =
+    guide.faqs && guide.faqs.length > 0
+      ? `<section><h2>Pertanyaan Terkait</h2>${guide.faqs
+          .map((f) => `<h3>${escapeHtmlText(f.q)}</h3><p>${escapeHtmlText(f.a)}</p>`)
+          .join('')}</section>`
+      : '';
+
+  return renderNavAndFooterShell(
+    `<article>
+<p>Kategori: ${escapeHtmlText(guide.category)} &bull; Ditulis oleh ${escapeHtmlText(guide.author)} &bull; Diperbarui ${escapeHtmlText(guide.updatedAt || guide.publishedAt)}</p>
+<h1>${escapeHtmlText(guide.title)}</h1>
+<p>${escapeHtmlText(guide.subtitle || guide.metaDescription)}</p>
+${coverFigure}
+${bodyHtml}
+${faqsHtml}
+<p><a href="${escapeHtmlText(guide.ctaPath)}">${escapeHtmlText(guide.ctaLabel)}</a></p>
+</article>`
+  );
+}
+
+export function buildDynamicPanduanIndexSemanticHtml(guidesList = CAREER_GUIDES) {
+  const listItems = (guidesList || [])
+    .map(
+      (guide) =>
+        `<li><article><h2><a href="/panduan/${escapeHtmlText(guide.slug)}">${escapeHtmlText(guide.title)}</a></h2><p>${escapeHtmlText(guide.subtitle || guide.metaDescription)}</p></article></li>`
+    )
+    .join('\n');
+
+  return renderNavAndFooterShell(
+    `<h1>Panduan Menulis CV ATS, Portofolio, dan Karier</h1>
+<p>Kumpulan panduan praktis untuk mahasiswa, fresh graduate, dan profesional di Indonesia agar dokumen lamaran siap melewati seleksi sistem ATS dan mudah dibaca HRD.</p>
+<ul>${listItems}</ul>`
+  );
+}
+
 export function buildPrerenderSemanticHtml(rawPathname) {
   const pathname = normalizePathname(rawPathname);
 
@@ -641,52 +725,12 @@ export function buildPrerenderSemanticHtml(rawPathname) {
     const slug = pathname.slice('/panduan/'.length);
     const guide = CAREER_GUIDES.find((g) => g.slug === slug);
     if (guide) {
-      const sectionsHtml = guide.sections
-        .map((section) => {
-          const paragraphs = section.paragraphs
-            .map((p) => `<p>${escapeHtmlText(p)}</p>`)
-            .join('\n');
-          const bullets =
-            section.bullets && section.bullets.length > 0
-              ? `<ul>${section.bullets.map((b) => `<li>${escapeHtmlText(b)}</li>`).join('')}</ul>`
-              : '';
-          const tip = section.tip
-            ? `<p><strong>Tips Praktis:</strong> ${escapeHtmlText(section.tip)}</p>`
-            : '';
-          return `<section><h2>${escapeHtmlText(section.heading)}</h2>${paragraphs}${bullets}${tip}</section>`;
-        })
-        .join('\n');
-
-      const faqsHtml =
-        guide.faqs && guide.faqs.length > 0
-          ? `<section><h2>Pertanyaan Terkait</h2>${guide.faqs
-              .map((f) => `<h3>${escapeHtmlText(f.q)}</h3><p>${escapeHtmlText(f.a)}</p>`)
-              .join('')}</section>`
-          : '';
-
-      return renderNavAndFooterShell(
-        `<article>
-<p>Kategori: ${escapeHtmlText(guide.category)} &bull; Ditulis oleh ${escapeHtmlText(guide.author)} &bull; Diperbarui ${escapeHtmlText(guide.updatedAt)}</p>
-<h1>${escapeHtmlText(guide.title)}</h1>
-<p>${escapeHtmlText(guide.subtitle)}</p>
-${sectionsHtml}
-${faqsHtml}
-<p><a href="${escapeHtmlText(guide.ctaPath)}">${escapeHtmlText(guide.ctaLabel)}</a></p>
-</article>`
-      );
+      return buildDynamicPanduanSemanticHtml(guide);
     }
   }
 
   if (pathname === '/panduan') {
-    const listItems = CAREER_GUIDES.map(
-      (guide) =>
-        `<li><article><h2><a href="/panduan/${escapeHtmlText(guide.slug)}">${escapeHtmlText(guide.title)}</a></h2><p>${escapeHtmlText(guide.subtitle)}</p></article></li>`
-    ).join('\n');
-    return renderNavAndFooterShell(
-      `<h1>Artikel &amp; Panduan Menulis CV ATS, Portofolio, dan Karier</h1>
-<p>Kumpulan panduan praktis untuk mahasiswa, fresh graduate, dan profesional di Indonesia agar dokumen lamaran siap melewati seleksi sistem ATS dan mudah dibaca HRD.</p>
-<ul>${listItems}</ul>`
-    );
+    return buildDynamicPanduanIndexSemanticHtml(CAREER_GUIDES);
   }
 
   if (pathname === '/about') {
@@ -697,11 +741,11 @@ ${faqsHtml}
 <h2>Misi dan Latar Belakang Platform</h2>
 <p>Banyak pencari kerja terkendala format CV yang sulit terbaca sistem Applicant Tracking System (ATS) atau terhalang paywall saat hendak mengunduh hasil akhir. FreeBuild CV menyediakan alat penyusunan langsung dari browser dengan kuota adil 6 unduhan per hari untuk tamu dan 12 unduhan per hari untuk akun terdaftar gratis (reset otomatis pukul 00:00 WIB).</p>
 <h2>Standar Editorial Panduan Karier</h2>
-<p>Seluruh artikel panduan di halaman Panduan Karier disusun dan ditinjau oleh Tim Redaksi FreeBuild CV berdasarkan praktik parser PDF ATS linear, struktur standar rekrutmen Indonesia, dan pembaruan berkala agar tetap akurat dan relevan.</p>
+<p>Seluruh panduan di halaman Panduan Karier disusun dan ditinjau oleh Tim Redaksi FreeBuild CV berdasarkan praktik parser PDF ATS linear, struktur standar rekrutmen Indonesia, dan pembaruan berkala agar tetap akurat dan relevan.</p>
 <h2>Transparansi Privasi dan Operasional</h2>
 <p>Data draf pengguna tamu diproses lokal di browser perangkat tanpa dikirim ke server. Pengguna terdaftar dilindungi autentikasi dan kebijakan Row Level Security (RLS) Supabase. Operasional platform didukung oleh donasi sukarela dan penayangan iklan Google AdSense agar fitur inti tetap gratis.</p>
 <h2>Pengelola Resmi</h2>
-<p>Dikembangkan dan dikelola bersama oleh tim ${escapeHtmlText(COMPANY_NAME)} di Indonesia. Untuk pertanyaan, koreksi artikel, atau permintaan penghapusan data akun, hubungi ${escapeHtmlText(OFFICIAL_CONTACT_EMAIL)} melalui halaman <a href="/contact">Kontak Kami</a>.</p>
+<p>Dikembangkan dan dikelola bersama oleh tim ${escapeHtmlText(COMPANY_NAME)} di Indonesia. Untuk pertanyaan, koreksi panduan, atau permintaan penghapusan data akun, hubungi ${escapeHtmlText(OFFICIAL_CONTACT_EMAIL)} melalui halaman <a href="/contact">Kontak Kami</a>.</p>
 </article>`
     );
   }
@@ -721,7 +765,7 @@ ${faqsHtml}
 <ul>
   <li>Permintaan penghapusan akun atau data pribadi: sertakan alamat email yang terdaftar pada akun Anda.</li>
   <li>Kendala ekspor PDF atau tampilan editor: sertakan jenis perangkat, peramban yang dipakai, dan halaman terkait.</li>
-  <li>Masukan atau koreksi artikel panduan: sebutkan judul atau tautan artikel di /panduan agar tim redaksi dapat meninjau segera.</li>
+  <li>Masukan atau koreksi panduan: sebutkan judul atau tautan panduan di /panduan agar tim redaksi dapat meninjau segera.</li>
 </ul>
 </article>`
     );
@@ -767,7 +811,7 @@ ${faqHtml}
   );
 }
 
-export function buildSitemapXml() {
+export function buildSitemapXml(guidesList = CAREER_GUIDES) {
   const urls = [];
   for (const [routePath, cfg] of Object.entries(STATIC_ROUTE_CONFIGS)) {
     if (cfg.robots.includes('noindex')) continue;
@@ -779,10 +823,10 @@ export function buildSitemapXml() {
     });
   }
 
-  for (const guide of CAREER_GUIDES) {
+  for (const guide of guidesList || []) {
     urls.push({
       loc: toAbsoluteUrl(`/panduan/${guide.slug}`),
-      lastmod: guide.updatedAt || '2026-12-04',
+      lastmod: guide.updatedAt || guide.publishedAt || '2026-12-04',
       changefreq: 'monthly',
       priority: '0.8',
     });

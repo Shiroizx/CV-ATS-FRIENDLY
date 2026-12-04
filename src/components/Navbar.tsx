@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import {
     BookOpen,
+    Briefcase,
     ChevronDown,
     Download,
-    FileText,
+    FileCheck,
     FolderKanban,
     Home,
     Info,
@@ -15,6 +16,8 @@ import {
     LogOut,
     Mail,
     Menu,
+    Palette,
+    Presentation,
     QrCode,
     ScanSearch,
     Settings,
@@ -210,10 +213,13 @@ export default function Navbar() {
     const navigate = useNavigate();
     const prefersReducedMotion = useReducedMotion();
     const { user, isPartnerAccount, partnerMeta, signOut } = useAuth();
-    const [openPanel, setOpenPanel] = useState<{ kind: 'menu' | 'profile' | null; path: string }>({
+    const [openPanel, setOpenPanel] = useState<{ kind: 'menu' | 'profile' | 'services' | null; path: string }>({
         kind: null,
         path: location.pathname,
     });
+    const [mobileServicesToggled, setMobileServicesToggled] = useState<boolean | null>(null);
+    const servicesDropdownRef = useRef<HTMLDivElement | null>(null);
+    const closeServicesTimerRef = useRef<number | null>(null);
     const [scrolledPastThreshold, setScrolledPastThreshold] = useState(false);
     const [creditInfo, setCreditInfo] = useState<{ count: number; max: number; remaining: number } | null>(null);
     const [aiCreditInfo, setAiCreditInfo] = useState<AiQuotaInfo | null>(null);
@@ -236,6 +242,7 @@ export default function Navbar() {
 
     const isMenuOpen = openPanel.kind === 'menu' && openPanel.path === location.pathname;
     const isProfileOpen = openPanel.kind === 'profile' && openPanel.path === location.pathname;
+    const isServicesOpen = openPanel.kind === 'services' && openPanel.path === location.pathname;
 
     const setIsMenuOpen = (next: boolean | ((prev: boolean) => boolean)) => {
         setOpenPanel((prev) => {
@@ -251,6 +258,36 @@ export default function Navbar() {
             const target = typeof next === 'function' ? next(currentOpen) : next;
             return { kind: target ? 'profile' : null, path: location.pathname };
         });
+    };
+
+    const setIsServicesOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+        setOpenPanel((prev) => {
+            const currentOpen = prev.kind === 'services' && prev.path === location.pathname;
+            const target = typeof next === 'function' ? next(currentOpen) : next;
+            return { kind: target ? 'services' : null, path: location.pathname };
+        });
+    };
+
+    const cancelServicesCloseTimer = () => {
+        if (closeServicesTimerRef.current !== null) {
+            window.clearTimeout(closeServicesTimerRef.current);
+            closeServicesTimerRef.current = null;
+        }
+    };
+
+    const openServicesHover = () => {
+        cancelServicesCloseTimer();
+        setIsServicesOpen(true);
+    };
+
+    const scheduleServicesClose = () => {
+        cancelServicesCloseTimer();
+        closeServicesTimerRef.current = window.setTimeout(() => {
+            setOpenPanel((prev) =>
+                prev.kind === 'services' ? { kind: null, path: location.pathname } : prev
+            );
+            closeServicesTimerRef.current = null;
+        }, 140);
     };
 
     const isQRSubdomain =
@@ -292,15 +329,32 @@ export default function Navbar() {
     }, [shouldHideNavbar, location.pathname]);
 
     useEffect(() => {
-        if (!isMenuOpen && !isProfileOpen) return;
+        return () => cancelServicesCloseTimer();
+    }, []);
+
+    useEffect(() => {
+        if (!isMenuOpen && !isProfileOpen && !isServicesOpen) return;
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 setOpenPanel({ kind: null, path: location.pathname });
             }
         };
+        const onPointerDown = (event: MouseEvent) => {
+            if (
+                isServicesOpen &&
+                servicesDropdownRef.current &&
+                !servicesDropdownRef.current.contains(event.target as Node)
+            ) {
+                setOpenPanel({ kind: null, path: location.pathname });
+            }
+        };
         window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isMenuOpen, isProfileOpen, location.pathname]);
+        document.addEventListener('mousedown', onPointerDown);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown);
+            document.removeEventListener('mousedown', onPointerDown);
+        };
+    }, [isMenuOpen, isProfileOpen, isServicesOpen, location.pathname]);
 
     // Muat ringkasan kredit download & AI saat user aktif, lalu paksa refresh ketika panel profil/mobile dibuka
     useEffect(() => {
@@ -368,16 +422,56 @@ export default function Navbar() {
 
     const navLinks: { id: string; label: string; icon: LucideIcon }[] = [
         { id: 'hero', label: 'Home', icon: Home },
-        { id: 'templates', label: 'Template', icon: FileText },
+    ];
+
+    const serviceLinks: { to: string; label: string; desc: string; icon: LucideIcon }[] = [
+        {
+            to: '/builder',
+            label: 'CV ATS Simple',
+            desc: 'Satu kolom bersih ramah mesin ATS & HRD',
+            icon: FileCheck,
+        },
+        {
+            to: '/builder/creative-management',
+            label: 'Creative & Management CV',
+            desc: 'Tata letak modern untuk peran kreatif & manajerial',
+            icon: Palette,
+        },
+        {
+            to: '/builder/portfolio',
+            label: 'Portfolio Builder',
+            desc: 'Deck portofolio interaktif siap ekspor PDF & PPTX',
+            icon: Presentation,
+        },
+        {
+            to: '/cek-cv',
+            label: 'Cek Kualitas CV',
+            desc: 'Audit skor ATS, struktur, dan kelengkapan isi CV',
+            icon: ScanSearch,
+        },
+        {
+            to: '/qr-generator',
+            label: 'QR Code & vCard Generator',
+            desc: 'Kartu nama digital & QR kustom berdomain pribadi',
+            icon: QrCode,
+        },
     ];
 
     const routeLinks: { to: string; label: string; icon: LucideIcon }[] = [
         { to: '/panduan', label: 'Panduan', icon: BookOpen },
-        { to: '/cek-cv', label: 'Cek CV', icon: ScanSearch },
-        { to: '/qr-generator', label: 'QR Generator', icon: QrCode },
         { to: '/about', label: 'Tentang', icon: Info },
         { to: '/contact', label: 'Kontak', icon: Mail },
     ];
+
+    const isServiceItemActive = (to: string) => {
+        if (to === '/builder') {
+            return location.pathname === '/builder' || location.pathname.startsWith('/cv-builder');
+        }
+        return location.pathname === to || location.pathname.startsWith(`${to}/`);
+    };
+
+    const isToolRouteActive = serviceLinks.some((item) => isServiceItemActive(item.to));
+    const isMobileServicesOpen = mobileServicesToggled ?? isToolRouteActive;
 
     const handleSignOut = async () => {
         setIsMenuOpen(false);
@@ -507,36 +601,22 @@ export default function Navbar() {
                                 onMouseLeave={clearNavHover}
                                 className="hidden md:flex items-center gap-0.5 lg:gap-1 min-w-0"
                             >
-                                {[
-                                    ...navLinks.map((link) => ({
-                                        key: link.id,
-                                        label: link.label,
-                                        kind: 'section' as const,
-                                        id: link.id,
-                                    })),
-                                    ...routeLinks.map((link) => ({
-                                        key: link.to,
-                                        label: link.label,
-                                        kind: 'route' as const,
-                                        to: link.to,
-                                    })),
-                                ].map((item, index) => {
+                                {navLinks.map((link, index) => {
                                     const isHovered = hoveredIndex === index;
-                                    const isActive =
-                                        item.kind === 'route' &&
-                                        (location.pathname === item.to ||
-                                            location.pathname.startsWith(`${item.to}/`));
-
                                     const sharedClassName = `relative px-2 lg:px-3 py-1.5 rounded-full text-[12.5px] lg:text-[13.5px] transition-colors duration-200 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4318FF]/40 ${
-                                        isActive
-                                            ? 'text-[#4318FF] font-semibold'
-                                            : isHovered
-                                                ? 'text-[#4318FF] font-medium'
-                                                : 'text-[#707EAE] font-medium'
+                                        isHovered
+                                            ? 'text-[#4318FF] font-medium'
+                                            : 'text-[#707EAE] font-medium'
                                     }`;
 
-                                    const pillNode = (
-                                        <>
+                                    return (
+                                        <button
+                                            key={link.id}
+                                            type="button"
+                                            onMouseEnter={() => handleNavHover(index)}
+                                            onClick={() => scrollToSection(link.id)}
+                                            className={sharedClassName}
+                                        >
                                             <AnimatePresence>
                                                 {isHovered && (
                                                     <motion.span
@@ -559,34 +639,183 @@ export default function Navbar() {
                                                     />
                                                 )}
                                             </AnimatePresence>
-                                            <span className="relative z-10">{item.label}</span>
-                                        </>
+                                            <span className="relative z-10">{link.label}</span>
+                                        </button>
                                     );
+                                })}
 
-                                    if (item.kind === 'section') {
-                                        return (
-                                            <button
-                                                key={item.key}
-                                                type="button"
-                                                onMouseEnter={() => handleNavHover(index)}
-                                                onClick={() => scrollToSection(item.id)}
-                                                className={sharedClassName}
+                                {/* Dropdown Layanan */}
+                                <div
+                                    ref={servicesDropdownRef}
+                                    className="relative"
+                                    onMouseEnter={() => {
+                                        handleNavHover(navLinks.length);
+                                        openServicesHover();
+                                    }}
+                                    onMouseLeave={scheduleServicesClose}
+                                    onBlur={(e) => {
+                                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                                            cancelServicesCloseTimer();
+                                            setIsServicesOpen(false);
+                                        }
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        aria-expanded={isServicesOpen}
+                                        aria-haspopup="menu"
+                                        onClick={() => setIsServicesOpen((prev) => !prev)}
+                                        className={`relative inline-flex items-center gap-1 px-2 lg:px-3 py-1.5 rounded-full text-[12.5px] lg:text-[13.5px] transition-colors duration-200 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4318FF]/40 ${
+                                            isToolRouteActive
+                                                ? 'text-[#4318FF] font-semibold'
+                                                : hoveredIndex === navLinks.length || isServicesOpen
+                                                    ? 'text-[#4318FF] font-medium'
+                                                    : 'text-[#707EAE] font-medium'
+                                        }`}
+                                    >
+                                        <AnimatePresence>
+                                            {hoveredIndex === navLinks.length && (
+                                                <motion.span
+                                                    layoutId="navLiquidHoverPill"
+                                                    initial={NAV_HOVER_INITIAL}
+                                                    animate={
+                                                        !prefersReducedMotion && hoverState.switching
+                                                            ? NAV_HOVER_SWITCH_ANIMATE
+                                                            : NAV_HOVER_ENTER_ANIMATE
+                                                    }
+                                                    exit={NAV_HOVER_EXIT}
+                                                    transition={
+                                                        prefersReducedMotion
+                                                            ? NAV_HOVER_REDUCED_TRANSITION
+                                                            : NAV_HOVER_TRANSITION
+                                                    }
+                                                    style={{ borderRadius: 9999 }}
+                                                    className="absolute inset-0 z-0 rounded-full bg-[#4318FF]/10 pointer-events-none"
+                                                    aria-hidden="true"
+                                                />
+                                            )}
+                                        </AnimatePresence>
+                                        <span className="relative z-10">Layanan</span>
+                                        <ChevronDown
+                                            className={`relative z-10 w-3.5 h-3.5 transition-transform duration-200 ${
+                                                isServicesOpen ? 'rotate-180' : ''
+                                            }`}
+                                        />
+                                    </button>
+
+                                    <AnimatePresence>
+                                        {isServicesOpen && (
+                                            <motion.div
+                                                initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                                                transition={{ duration: 0.16 }}
+                                                role="menu"
+                                                aria-label="Menu Layanan FreeBuild CV"
+                                                className="absolute left-0 top-full pt-2 z-50"
                                             >
-                                                {pillNode}
-                                            </button>
-                                        );
-                                    }
+                                                <div className="w-[330px] rounded-2xl border border-zinc-200/90 bg-white/98 backdrop-blur-xl shadow-[0_20px_48px_-14px_rgba(15,23,42,0.2)] p-2">
+                                                    <div className="px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                                                        Tools &amp; Layanan Karier
+                                                    </div>
+                                                    <div className="space-y-0.5">
+                                                        {serviceLinks.map((service) => {
+                                                            const SvcIcon = service.icon;
+                                                            const activeItem = isServiceItemActive(service.to);
+                                                            return (
+                                                                <Link
+                                                                    key={service.to}
+                                                                    to={service.to}
+                                                                    role="menuitem"
+                                                                    onClick={() => {
+                                                                        cancelServicesCloseTimer();
+                                                                        setOpenPanel({ kind: null, path: service.to });
+                                                                        clearNavHover();
+                                                                    }}
+                                                                    className={`flex items-start gap-3 px-2.5 py-2 rounded-xl transition-colors ${
+                                                                        activeItem
+                                                                            ? 'bg-[#4318FF]/8 text-[#4318FF]'
+                                                                            : 'text-zinc-800 hover:bg-zinc-100/80'
+                                                                    }`}
+                                                                >
+                                                                    <div
+                                                                        className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                                                                            activeItem
+                                                                                ? 'bg-white border-[#4318FF]/25 text-[#4318FF]'
+                                                                                : 'bg-zinc-50 border-zinc-200/80 text-zinc-600'
+                                                                        }`}
+                                                                    >
+                                                                        <SvcIcon className="w-4 h-4" />
+                                                                    </div>
+                                                                    <div className="min-w-0">
+                                                                        <div
+                                                                            className={`text-[13px] font-semibold leading-tight ${
+                                                                                activeItem ? 'text-[#4318FF]' : 'text-zinc-900'
+                                                                            }`}
+                                                                        >
+                                                                            {service.label}
+                                                                        </div>
+                                                                        <div className="text-[11.5px] text-zinc-500 leading-snug mt-0.5 line-clamp-2">
+                                                                            {service.desc}
+                                                                        </div>
+                                                                    </div>
+                                                                </Link>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
+
+                                {routeLinks.map((link, routeIdx) => {
+                                    const index = navLinks.length + 1 + routeIdx;
+                                    const isHovered = hoveredIndex === index;
+                                    const isActive =
+                                        location.pathname === link.to ||
+                                        location.pathname.startsWith(`${link.to}/`);
+
+                                    const sharedClassName = `relative px-2 lg:px-3 py-1.5 rounded-full text-[12.5px] lg:text-[13.5px] transition-colors duration-200 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4318FF]/40 ${
+                                        isActive
+                                            ? 'text-[#4318FF] font-semibold'
+                                            : isHovered
+                                                ? 'text-[#4318FF] font-medium'
+                                                : 'text-[#707EAE] font-medium'
+                                    }`;
 
                                     return (
                                         <Link
-                                            key={item.key}
-                                            to={item.to}
+                                            key={link.to}
+                                            to={link.to}
                                             aria-current={isActive ? 'page' : undefined}
                                             onMouseEnter={() => handleNavHover(index)}
                                             onClick={clearNavHover}
                                             className={sharedClassName}
                                         >
-                                            {pillNode}
+                                            <AnimatePresence>
+                                                {isHovered && (
+                                                    <motion.span
+                                                        layoutId="navLiquidHoverPill"
+                                                        initial={NAV_HOVER_INITIAL}
+                                                        animate={
+                                                            !prefersReducedMotion && hoverState.switching
+                                                                ? NAV_HOVER_SWITCH_ANIMATE
+                                                                : NAV_HOVER_ENTER_ANIMATE
+                                                        }
+                                                        exit={NAV_HOVER_EXIT}
+                                                        transition={
+                                                            prefersReducedMotion
+                                                                ? NAV_HOVER_REDUCED_TRANSITION
+                                                                : NAV_HOVER_TRANSITION
+                                                        }
+                                                        style={{ borderRadius: 9999 }}
+                                                        className="absolute inset-0 z-0 rounded-full bg-[#4318FF]/10 pointer-events-none"
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                            </AnimatePresence>
+                                            <span className="relative z-10">{link.label}</span>
                                         </Link>
                                     );
                                 })}
@@ -768,6 +997,59 @@ export default function Navbar() {
                                     </button>
                                 );
                             })}
+
+                            {/* Group Accordion Layanan pada Mobile Drawer */}
+                            <div className="shrink-0 rounded-xl border border-zinc-200/70 bg-zinc-50/70 overflow-hidden">
+                                <button
+                                    type="button"
+                                    onClick={() => setMobileServicesToggled(!isMobileServicesOpen)}
+                                    aria-expanded={isMobileServicesOpen}
+                                    className={`flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm font-semibold w-full text-left cursor-pointer transition-colors ${
+                                        isToolRouteActive ? 'text-blue-700' : 'text-zinc-800'
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-3">
+                                        <Briefcase
+                                            className={`w-4 h-4 shrink-0 ${
+                                                isToolRouteActive ? 'text-blue-600' : 'text-zinc-500'
+                                            }`}
+                                        />
+                                        <span>Layanan</span>
+                                    </span>
+                                    <ChevronDown
+                                        className={`w-4 h-4 text-zinc-500 transition-transform duration-200 ${
+                                            isMobileServicesOpen ? 'rotate-180' : ''
+                                        }`}
+                                    />
+                                </button>
+                                {isMobileServicesOpen && (
+                                    <div className="px-2 pb-2 space-y-1">
+                                        {serviceLinks.map((service) => {
+                                            const SvcIcon = service.icon;
+                                            const activeItem = isServiceItemActive(service.to);
+                                            return (
+                                                <Link
+                                                    key={service.to}
+                                                    to={service.to}
+                                                    onClick={() => setIsMenuOpen(false)}
+                                                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                                                        activeItem
+                                                            ? 'bg-blue-50 text-blue-700 font-semibold'
+                                                            : 'text-zinc-700 hover:bg-white hover:text-zinc-950 font-medium'
+                                                    }`}
+                                                >
+                                                    <SvcIcon
+                                                        className={`w-4 h-4 shrink-0 ${
+                                                            activeItem ? 'text-blue-600' : 'text-zinc-500'
+                                                        }`}
+                                                    />
+                                                    <span className="truncate">{service.label}</span>
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
 
                             {routeLinks.map((link) => {
                                 const Icon = link.icon;

@@ -1,5 +1,35 @@
 import DOMPurify from 'dompurify';
 
+const ALLOWED_GUIDE_HTML_TAGS = [
+  'p',
+  'br',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  's',
+  'h2',
+  'h3',
+  'h4',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+  'a',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'code',
+  'pre',
+  'hr',
+];
+
+const ALLOWED_GUIDE_URI_PATTERN = /^(?:https?:\/\/|mailto:|#|\/(?![/\\]))/i;
+
 const ALLOWED_RICH_TEXT_TAGS = [
   'p',
   'br',
@@ -50,6 +80,57 @@ export function sanitizeHtml(dirty: string): string {
     ALLOW_DATA_ATTR: false,
     ALLOW_UNKNOWN_PROTOCOLS: false,
   });
+}
+
+/**
+ * Sanitasi HTML khusus konten redaksi Panduan dengan allowlist kaya (heading, daftar, kutipan, tautan, tabel)
+ * sambil memblokir script, handler `on*`, dan URI berbahaya (`javascript:`/`data:`).
+ */
+export function sanitizeGuideHtml(dirty: string): string {
+  if (!dirty) return '';
+  if (typeof window === 'undefined') {
+    return dirty
+      .replace(/<(script|style|iframe|object|embed|svg|math|form|template|noscript|link|meta)[^>]*>[\s\S]*?<\/\1>/gi, '')
+      .replace(/<[^>]+>/g, (tag) => {
+        const match = tag.match(/^<\/?\s*([a-z0-9]+)/i);
+        const rawName = match?.[1]?.toLowerCase() ?? '';
+        const name = rawName === 'h1' ? 'h2' : rawName;
+        if (!ALLOWED_GUIDE_HTML_TAGS.includes(name)) return '';
+        return tag.startsWith('</') ? `</${name}>` : `<${name}>`;
+      });
+  }
+
+  const normalized = dirty
+    .replace(/<h1(\b[^>]*)>/gi, '<h2$1>')
+    .replace(/<\/h1>/gi, '</h2>');
+
+  const purified = DOMPurify.sanitize(normalized, {
+    ALLOWED_TAGS: ALLOWED_GUIDE_HTML_TAGS,
+    ALLOWED_ATTR: ['href', 'target', 'rel', 'id', 'colspan', 'rowspan'],
+    ALLOWED_URI_REGEXP: ALLOWED_GUIDE_URI_PATTERN,
+    ALLOW_DATA_ATTR: false,
+    ALLOW_UNKNOWN_PROTOCOLS: false,
+  });
+
+  // Pastikan tautan target="_blank" selalu menyertakan rel="noopener noreferrer"
+  if (typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(purified, 'text/html');
+    const anchors = doc.querySelectorAll('a');
+    anchors.forEach((anchor) => {
+      const href = anchor.getAttribute('href')?.trim() ?? '';
+      if (href && !ALLOWED_GUIDE_URI_PATTERN.test(href)) {
+        anchor.removeAttribute('href');
+      }
+      if (anchor.getAttribute('target') === '_blank') {
+        anchor.setAttribute('rel', 'noopener noreferrer');
+      } else {
+        anchor.removeAttribute('target');
+      }
+    });
+    return doc.body.innerHTML;
+  }
+
+  return purified;
 }
 
 /**

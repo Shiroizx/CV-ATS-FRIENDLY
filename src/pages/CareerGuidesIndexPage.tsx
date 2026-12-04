@@ -3,17 +3,10 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Check, Clock, Mail, Search, ShieldCheck, Sparkles } from 'lucide-react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { CAREER_GUIDES, type CareerGuide } from '../data/careerGuides';
+import { fetchPublicCareerGuides } from '../lib/guideService';
 import GuideCardStack from '../components/guides/GuideCardStack';
-import { GUIDE_CATEGORY_THEMES } from '../components/guides/guideCategoryThemes';
+import { getGuideCategoryTheme } from '../components/guides/guideCategoryThemes';
 import { usePageSeo } from '../hooks/usePageSeo';
-
-const CATEGORIES: Array<'Semua' | CareerGuide['category']> = [
-  'Semua',
-  'CV & ATS',
-  'Portofolio',
-  'Personal Branding',
-  'Tips Karier',
-];
 
 const CATEGORY_PILL_SPRING = {
   layout: {
@@ -26,6 +19,7 @@ const CATEGORY_PILL_SPRING = {
 
 export default function CareerGuidesIndexPage() {
   const prefersReducedMotion = useReducedMotion();
+  const [guides, setGuides] = useState<CareerGuide[]>(CAREER_GUIDES);
   const [selectedCategory, setSelectedCategory] = useState<'Semua' | CareerGuide['category']>('Semua');
   const [query, setQuery] = useState('');
 
@@ -33,25 +27,39 @@ export default function CareerGuidesIndexPage() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    let cancelled = false;
+    void fetchPublicCareerGuides().then((liveGuides) => {
+      if (!cancelled) {
+        setGuides(liveGuides);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const categories = useMemo(() => {
+    const dynamicCats = Array.from(new Set(guides.map((g) => g.category).filter(Boolean)));
+    return ['Semua', ...dynamicCats];
+  }, [guides]);
 
   const filteredGuides = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return CAREER_GUIDES.filter((item) => {
+    return guides.filter((item) => {
       const matchCat = selectedCategory === 'Semua' || item.category === selectedCategory;
       if (!matchCat) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
-        item.subtitle.toLowerCase().includes(q) ||
+        (item.subtitle || '').toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q)
       );
     });
-  }, [selectedCategory, query]);
+  }, [guides, selectedCategory, query]);
 
   const featuredGuide = filteredGuides[0];
   const remainingGuides = filteredGuides.slice(1);
-  const featuredTheme = featuredGuide ? GUIDE_CATEGORY_THEMES[featuredGuide.category] : null;
+  const featuredTheme = featuredGuide ? getGuideCategoryTheme(featuredGuide.category) : null;
 
   return (
     <div className="min-h-screen bg-[#F4F7FE] font-['Plus_Jakarta_Sans','DM_Sans',sans-serif] text-[#1B2559]">
@@ -64,7 +72,7 @@ export default function CareerGuidesIndexPage() {
           </div>
 
           <h1 className="text-3xl sm:text-[38px] font-extrabold text-[#1B2559] tracking-tight leading-[1.18] max-w-4xl">
-            Artikel &amp; Panduan Menulis CV ATS, Portofolio, dan Karier
+            Panduan Menulis CV ATS, Portofolio, dan Karier
           </h1>
 
           <p className="mt-3 text-sm sm:text-base text-[#707EAE] font-medium max-w-3xl leading-relaxed">
@@ -75,7 +83,7 @@ export default function CareerGuidesIndexPage() {
           <div className="mt-8 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
             <LayoutGroup id="panduan-category-filter">
               <div className="bg-white rounded-full p-1.5 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] flex items-center gap-1 overflow-x-auto self-start max-w-full">
-                {CATEGORIES.map((category) => {
+                {categories.map((category) => {
                   const active = selectedCategory === category;
                   return (
                     <button
@@ -148,13 +156,18 @@ export default function CareerGuidesIndexPage() {
                 />
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-                  <div className="lg:col-span-8 flex flex-col items-start">
+                  <div className={`${featuredGuide.coverImageUrl ? 'lg:col-span-7' : 'lg:col-span-8'} flex flex-col items-start`}>
                     <div className="flex flex-wrap items-center gap-3 mb-4">
                       <span
                         className={`px-3.5 py-1 rounded-full text-xs font-bold ${featuredTheme.badgeBgClass} ${featuredTheme.badgeTextClass}`}
                       >
                         {featuredGuide.category}
                       </span>
+                      {featuredGuide.badge && (
+                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#F4F7FE] text-[#4318FF]">
+                          {featuredGuide.badge}
+                        </span>
+                      )}
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A3AED0]">
                         <Clock className="w-3.5 h-3.5 text-[#707EAE]" />
                         {featuredGuide.readMinutes} menit baca
@@ -181,33 +194,46 @@ export default function CareerGuidesIndexPage() {
                     </span>
                   </div>
 
-                  {/* Decorative Horizon Document Accent */}
-                  <div className="lg:col-span-4 hidden sm:flex items-center justify-center lg:justify-end">
-                    <div className="relative w-52 h-52 md:w-56 md:h-56 bg-gradient-to-tr from-[#F4F7FE] to-[#E9EDF7] rounded-3xl p-6 flex flex-col justify-between shadow-inner border border-white group-hover:-translate-y-1 transition-transform duration-300">
-                      <div className="flex items-center justify-between">
-                        <div className="w-10 h-10 rounded-2xl bg-[#4318FF] flex items-center justify-center text-white shadow-md shadow-[#4318FF]/30">
-                          <Check className="w-5 h-5 stroke-[2.5]" />
-                        </div>
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-white text-[#018A58] shadow-xs">
-                          {featuredGuide.sections.length} Bagian
-                        </span>
-                      </div>
-
-                      <div className="space-y-2 my-auto">
-                        <div className="h-2.5 bg-[#4318FF]/80 rounded-full w-4/5" />
-                        <div className="h-2 bg-[#A3AED0]/40 rounded-full w-full" />
-                        <div className="h-2 bg-[#A3AED0]/30 rounded-full w-3/4" />
-                        <div className="h-2 bg-[#A3AED0]/30 rounded-full w-5/6" />
-                      </div>
-
-                      <div className="flex items-center gap-2 bg-white/85 backdrop-blur-xs rounded-xl px-3 py-1.5 border border-white">
-                        <span className="w-2 h-2 rounded-full bg-[#01B574] shrink-0" />
-                        <span className="text-[11px] font-bold text-[#1B2559] truncate">
-                          Struktur Standar ATS
-                        </span>
+                  {/* Cover Image 16:10 atau Dekorasi Horizon Fallback */}
+                  {featuredGuide.coverImageUrl ? (
+                    <div className="lg:col-span-5">
+                      <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden border border-[#E9EDF7] bg-[#F4F7FE] shadow-md">
+                        <img
+                          src={featuredGuide.coverImageUrl}
+                          alt={featuredGuide.coverImageAlt || featuredGuide.title}
+                          decoding="async"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
                       </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="lg:col-span-4 hidden sm:flex items-center justify-center lg:justify-end">
+                      <div className="relative w-52 h-52 md:w-56 md:h-56 bg-gradient-to-tr from-[#F4F7FE] to-[#E9EDF7] rounded-3xl p-6 flex flex-col justify-between shadow-inner border border-white group-hover:-translate-y-1 transition-transform duration-300">
+                        <div className="flex items-center justify-between">
+                          <div className="w-10 h-10 rounded-2xl bg-[#4318FF] flex items-center justify-center text-white shadow-md shadow-[#4318FF]/30">
+                            <Check className="w-5 h-5 stroke-[2.5]" />
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-white text-[#018A58] shadow-xs">
+                            {featuredGuide.sections.length || 5} Bagian
+                          </span>
+                        </div>
+
+                        <div className="space-y-2 my-auto">
+                          <div className="h-2.5 bg-[#4318FF]/80 rounded-full w-4/5" />
+                          <div className="h-2 bg-[#A3AED0]/40 rounded-full w-full" />
+                          <div className="h-2 bg-[#A3AED0]/30 rounded-full w-3/4" />
+                          <div className="h-2 bg-[#A3AED0]/30 rounded-full w-5/6" />
+                        </div>
+
+                        <div className="flex items-center gap-2 bg-white/85 backdrop-blur-xs rounded-xl px-3 py-1.5 border border-white">
+                          <span className="w-2 h-2 rounded-full bg-[#01B574] shrink-0" />
+                          <span className="text-[11px] font-bold text-[#1B2559] truncate">
+                            Struktur Standar ATS
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </Link>
             )}
@@ -231,7 +257,7 @@ export default function CareerGuidesIndexPage() {
               <span>Standar Editorial FreeBuild CV</span>
             </div>
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1B2559]">
-              Bagaimana artikel panduan karier ini disusun dan diperbarui?
+              Bagaimana panduan karier ini disusun dan diperbarui?
             </h2>
             <p className="text-sm text-[#707EAE] leading-relaxed">
               Setiap panduan ditulis dan ditinjau ulang berdasarkan praktik penyaringan ATS (stream teks PDF linear), standar struktur CV satu kolom, serta masukan pengguna nyata di Indonesia.

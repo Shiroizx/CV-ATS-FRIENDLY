@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { usePageSeo } from '../hooks/usePageSeo';
 import { CAREER_GUIDES } from '../data/careerGuides';
+import { fetchPublicCareerGuides } from '../lib/guideService';
 import { COMPANY_NAME, OFFICIAL_CONTACT_EMAIL } from '../lib/seo';
 
 const PLATFORM_TOOLS = [
@@ -62,9 +63,19 @@ const PLATFORM_TOOLS = [
 
 export default function AboutPage() {
   usePageSeo('/about');
+  const [guideCount, setGuideCount] = useState<number>(CAREER_GUIDES.length);
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    let cancelled = false;
+    void fetchPublicCareerGuides().then((items) => {
+      if (!cancelled) {
+        setGuideCount(items.length);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
@@ -135,7 +146,7 @@ export default function AboutPage() {
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span>Panduan Terbit</span>
-                  <span className="font-semibold text-zinc-900">{CAREER_GUIDES.length} Artikel</span>
+                  <span className="font-semibold text-zinc-900">{guideCount} Panduan</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span>Jam Layanan</span>
@@ -234,14 +245,14 @@ export default function AboutPage() {
                 <span>Standar Editorial Panduan Karier</span>
               </div>
               <h2 className="font-home-display text-xl sm:text-2xl font-bold text-zinc-950 mb-3">
-                Bagaimana Artikel Edukasi Kami Disusun
+                Bagaimana Panduan Edukasi Kami Disusun
               </h2>
               <p className="text-sm text-zinc-600 leading-relaxed mb-4">
                 Selain alat penyusunan dokumen, halaman{' '}
                 <Link to="/panduan" className="text-blue-600 font-semibold hover:underline">
                   Panduan Karier
                 </Link>{' '}
-                menyediakan {CAREER_GUIDES.length} artikel praktis yang disusun oleh <strong>Tim Redaksi FreeBuild CV</strong> untuk menjawab kendala umum pelamar di Indonesia.
+                menyediakan {guideCount} panduan praktis yang disusun oleh <strong>Tim Redaksi FreeBuild CV</strong> untuk menjawab kendala umum pelamar di Indonesia.
               </p>
               <ul className="space-y-2.5 text-sm text-zinc-600">
                 <li className="flex items-start gap-2.5">
@@ -250,7 +261,7 @@ export default function AboutPage() {
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                  <span>Setiap artikel mencantumkan tanggal terbit, tanggal pembaruan, daftar isi terstruktur, dan tanya jawab ringkas.</span>
+                  <span>Setiap panduan mencantumkan tanggal terbit, tanggal pembaruan, daftar isi terstruktur, dan tanya jawab ringkas.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
@@ -264,7 +275,7 @@ export default function AboutPage() {
                 to="/panduan"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors"
               >
-                <span>Jelajahi Semua Artikel</span>
+                <span>Jelajahi Semua Panduan</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>

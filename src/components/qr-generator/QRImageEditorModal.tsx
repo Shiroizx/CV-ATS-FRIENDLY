@@ -26,6 +26,7 @@ interface QRImageEditorModalProps {
   recommendedSizeText?: string;
   maxChars?: number;
   outputFormat?: 'webp' | 'jpeg';
+  webpOnly?: boolean;
   maxSide?: number;
   onClose: () => void;
   onSave: (processedDataUrl: string) => void;
@@ -47,6 +48,7 @@ export default function QRImageEditorModal({
   recommendedSizeText,
   maxChars = 14000,
   outputFormat,
+  webpOnly,
   maxSide,
   onClose,
   onSave,
@@ -204,6 +206,7 @@ export default function QRImageEditorModal({
         offsetY: layout.clampedOffsetY,
         maxChars,
         outputFormat,
+        webpOnly,
         maxSide,
       });
       onSave(result);

@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowLeft,
   Bell,
+  BookOpen,
   Globe,
   Home,
   Menu,
@@ -45,6 +46,7 @@ const MENU_ITEMS: SidebarMenuItem[] = [
   { id: 'guests', label: 'Guest Downloads', icon: Globe },
   { id: 'visitors', label: 'Visitor & Bots', icon: Activity },
   { id: 'domains', label: 'QR & Domains', icon: QrCode },
+  { id: 'guides', label: 'Panduan Karier', icon: BookOpen },
   { id: 'settings', label: 'App Settings', icon: Settings },
 ];
 
@@ -54,6 +56,7 @@ const TAB_TITLES: Record<AdminTabId, string> = {
   guests: 'Guest Downloads',
   visitors: 'Visitor & Bot Traffic',
   domains: 'QR & Domains',
+  guides: 'Manajemen Panduan Karier',
   settings: 'App Settings',
 };
 
@@ -63,6 +66,7 @@ const SEARCH_PLACEHOLDERS: Record<AdminTabId, string> = {
   guests: 'Cari IP, fingerprint, atau device...',
   visitors: 'Cari IP, email, path, negara, atau alasan bot...',
   domains: 'Cari di tab QR & Domains...',
+  guides: 'Cari judul, slug, atau kategori panduan...',
   settings: 'Cari di daftar users / guests...',
 };
 

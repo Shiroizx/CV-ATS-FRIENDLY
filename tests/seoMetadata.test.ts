@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CAREER_GUIDES } from '../src/data/careerGuidesData.js';
 import {
+  buildGuideSeoMeta,
   buildPrerenderSemanticHtml,
   buildSitemapXml,
   getPublicPrerenderPaths,
@@ -88,4 +89,38 @@ test('private, QR viewer, and unknown routes receive noindex while public preren
   }
   assert.ok(!sitemap.includes('/login'));
   assert.ok(!sitemap.includes('/admin'));
+});
+
+test('buildGuideSeoMeta uses custom WebP cover image and buildSitemapXml supports dynamic guides list', () => {
+  const customGuide = {
+    slug: 'panduan-dinamis-cms',
+    title: 'Panduan Dinamis CMS 2026',
+    seoTitle: 'Judul SERP Kustom CMS',
+    subtitle: 'Ringkasan dinamis dari CMS Supabase.',
+    category: 'CV & ATS',
+    readMinutes: 5,
+    publishedAt: '2026-12-04',
+    updatedAt: '2026-12-04',
+    author: 'Tim Redaksi FreeBuild CV',
+    coverImageUrl: 'https://proj.supabase.co/storage/v1/object/public/panduan-images/guides/dinamis.webp',
+    metaDescription:
+      'Pelajari cara memanfaatkan CMS Panduan dinamis dengan gambar WebP rasio 16:10 untuk mendukung keterbacaan dan indeksasi Google.',
+    keywords: ['panduan dinamis', 'cms panduan'],
+    ctaLabel: 'Buat CV ATS Gratis',
+    ctaPath: '/builder',
+    sections: [],
+    faqs: [{ q: 'Apakah gambar otomatis WebP?', a: 'Ya, dikonversi paksa ke format WebP.' }],
+  };
+
+  const meta = buildGuideSeoMeta(customGuide);
+  assert.equal(meta.ogImage, customGuide.coverImageUrl);
+  assert.equal(meta.title, 'Judul SERP Kustom CMS - FreeBuild CV');
+  const articleSchema = meta.jsonLd.find((item) => item['@type'] === 'Article');
+  assert.equal(articleSchema?.image, customGuide.coverImageUrl);
+  assert.equal(articleSchema?.headline, customGuide.title);
+  assert.ok(meta.jsonLd.some((item) => item['@type'] === 'FAQPage'));
+
+  const dynamicSitemap = buildSitemapXml([customGuide]);
+  assert.ok(dynamicSitemap.includes('https://www.freebuildcv.tech/panduan/panduan-dinamis-cms'));
+  assert.ok(!dynamicSitemap.includes(CAREER_GUIDES[0].slug));
 });

@@ -157,11 +157,17 @@ function writePrerenderOutput() {
   }
 
   const sitemapXml = buildSitemapXml();
-  fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
   fs.writeFileSync(PUBLIC_SITEMAP_PATH, sitemapXml, 'utf8');
 
+  // Hapus salinan statis dist/sitemap.xml (yang otomatis disalin Vite dari public/)
+  // agar rewrite Vercel /sitemap.xml -> /api/sitemap selalu menyajikan data panduan live.
+  const distSitemapPath = path.join(DIST_DIR, 'sitemap.xml');
+  if (fs.existsSync(distSitemapPath)) {
+    fs.unlinkSync(distSitemapPath);
+  }
+
   console.log(
-    `[prerender-seo] Berhasil menghasilkan ${routePaths.length} halaman HTML statis & memperbarui sitemap.xml.`
+    `[prerender-seo] Berhasil menghasilkan ${routePaths.length} halaman HTML statis & menyinkronkan public/sitemap.xml.`
   );
 }
 

@@ -301,6 +301,8 @@ export interface VCardImageTransformOptions {
   maxChars?: number;
   /** Format output kanvas: 'webp' untuk QR ringan, 'jpeg' untuk kompatibilitas PDF/PPTX. */
   outputFormat?: 'webp' | 'jpeg';
+  /** Jika true, kompresi tidak pernah fallback ke JPEG dan wajib tetap berformat WebP. */
+  webpOnly?: boolean;
   maxSide?: number;
 }
 
@@ -340,22 +342,31 @@ export async function processVCardImageDataUrl(
           { maxSide: 640, mime: 'image/jpeg', quality: 0.74 },
           { maxSide: 480, mime: 'image/jpeg', quality: 0.68 },
         ]
-      : opts.aspectRatio
+      : opts.aspectRatio && opts.webpOnly
         ? [
-            { maxSide: 800, mime: 'image/webp', quality: 0.86 },
-            { maxSide: 720, mime: 'image/webp', quality: 0.80 },
-            { maxSide: 640, mime: 'image/webp', quality: 0.74 },
-            { maxSide: 560, mime: 'image/webp', quality: 0.68 },
-            { maxSide: 480, mime: 'image/jpeg', quality: 0.76 },
-            { maxSide: 360, mime: 'image/jpeg', quality: 0.68 },
+            { maxSide: topSide, mime: 'image/webp', quality: 0.86 },
+            { maxSide: Math.round(topSide * 0.9), mime: 'image/webp', quality: 0.82 },
+            { maxSide: Math.round(topSide * 0.8), mime: 'image/webp', quality: 0.78 },
+            { maxSide: Math.min(720, topSide), mime: 'image/webp', quality: 0.72 },
+            { maxSide: 600, mime: 'image/webp', quality: 0.66 },
+            { maxSide: 480, mime: 'image/webp', quality: 0.60 },
           ]
-        : [
-            { maxSide: 360, mime: 'image/webp', quality: 0.86 },
-            { maxSide: 300, mime: 'image/webp', quality: 0.80 },
-            { maxSide: 240, mime: 'image/webp', quality: 0.74 },
-            { maxSide: 200, mime: 'image/jpeg', quality: 0.74 },
-            { maxSide: 160, mime: 'image/jpeg', quality: 0.68 },
-          ];
+        : opts.aspectRatio
+          ? [
+              { maxSide: opts.maxSide ?? 800, mime: 'image/webp', quality: 0.86 },
+              { maxSide: 720, mime: 'image/webp', quality: 0.80 },
+              { maxSide: 640, mime: 'image/webp', quality: 0.74 },
+              { maxSide: 560, mime: 'image/webp', quality: 0.68 },
+              { maxSide: 480, mime: 'image/jpeg', quality: 0.76 },
+              { maxSide: 360, mime: 'image/jpeg', quality: 0.68 },
+            ]
+          : [
+              { maxSide: 360, mime: 'image/webp', quality: 0.86 },
+              { maxSide: 300, mime: 'image/webp', quality: 0.80 },
+              { maxSide: 240, mime: 'image/webp', quality: 0.74 },
+              { maxSide: 200, mime: 'image/jpeg', quality: 0.74 },
+              { maxSide: 160, mime: 'image/jpeg', quality: 0.68 },
+            ];
 
   let latest = rawDataUrl;
   for (const cfg of attempts) {
@@ -411,6 +422,9 @@ export async function processVCardImageDataUrl(
     ctx.restore();
 
     latest = canvas.toDataURL(cfg.mime, cfg.quality);
+    if (opts.webpOnly && !latest.startsWith('data:image/webp')) {
+      throw new Error('Browser Anda belum mendukung ekspor WebP. Gunakan peramban modern.');
+    }
     if (latest.length <= maxChars) {
       return latest;
     }

@@ -10,6 +10,7 @@ export {
   OFFICIAL_CONTACT_EMAIL,
   SITE_NAME,
   SITE_URL,
+  buildGuideSeoMeta,
   getSeoMetaForPath,
   normalizePathname,
 } from './seoCore.js';

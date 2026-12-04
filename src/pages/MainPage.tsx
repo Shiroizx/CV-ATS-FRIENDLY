@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -33,9 +33,9 @@ export default function MainPage() {
 
   usePageSeo('/');
 
-  const handleRefreshScrollTriggers = () => {
+  const handleRefreshScrollTriggers = useCallback(() => {
     ScrollTrigger.refresh();
-  };
+  }, []);
 
   const scrollToSection = (sectionId: string) => {
     const target = document.getElementById(sectionId);
@@ -569,7 +569,7 @@ export default function MainPage() {
         onNavigate={(path) => navigate(path)}
       />
 
-      <GuidesPreviewSection />
+      <GuidesPreviewSection onLayoutChange={handleRefreshScrollTriggers} />
 
       <FaqSection onLayoutChange={handleRefreshScrollTriggers} />
 
