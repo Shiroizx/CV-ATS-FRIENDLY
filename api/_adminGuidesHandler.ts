@@ -20,9 +20,11 @@ const MAX_GUIDE_BODY_BYTES = 1400 * 1024;
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+type AdminSupabaseClient = NonNullable<ReturnType<typeof createSupabaseAdmin>>;
+
 type AdminCallerResult =
-  | { ok: false; response: Response }
-  | { ok: true; supabaseAdmin: NonNullable<ReturnType<typeof createSupabaseAdmin>> };
+  | { ok: false; response: Response; supabaseAdmin?: AdminSupabaseClient }
+  | { ok: true; response?: Response; supabaseAdmin: AdminSupabaseClient };
 
 async function requireAdminCaller(request: Request): Promise<AdminCallerResult> {
   if (request.method !== 'GET' && !isTrustedRequestOrigin(request)) {
@@ -35,7 +37,10 @@ async function requireAdminCaller(request: Request): Promise<AdminCallerResult> 
   const authHeader = request.headers.get('authorization') || '';
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   if (!bearer) {
-    return { ok: false, response: jsonResponse({ ok: false, error: 'Token otentikasi diperlukan.' }, 401) };
+    return {
+      ok: false,
+      response: jsonResponse({ ok: false, error: 'Token otentikasi diperlukan.' }, 401),
+    };
   }
 
   const supabaseAdmin = createSupabaseAdmin();
@@ -55,7 +60,10 @@ async function requireAdminCaller(request: Request): Promise<AdminCallerResult> 
   }
 
   if (!isAdminAppUser(authData.user)) {
-    return { ok: false, response: jsonResponse({ ok: false, error: 'Akses ditolak: khusus Admin FreeBuild CV.' }, 403) };
+    return {
+      ok: false,
+      response: jsonResponse({ ok: false, error: 'Akses ditolak: khusus Admin FreeBuild CV.' }, 403),
+    };
   }
 
   const rl = await checkDistributedRateLimit({
@@ -82,11 +90,15 @@ async function requireAdminCaller(request: Request): Promise<AdminCallerResult> 
   return { ok: true, supabaseAdmin };
 }
 
+type UploadCoverResult =
+  | { ok: true; publicUrl: string; storagePath: string; error?: string }
+  | { ok: false; publicUrl?: string; storagePath?: string; error: string };
+
 async function uploadGuideCoverWebp(
-  supabaseAdmin: NonNullable<ReturnType<typeof createSupabaseAdmin>>,
+  supabaseAdmin: AdminSupabaseClient,
   slug: string,
   coverImageDataUrl: string
-): Promise<{ ok: true; publicUrl: string; storagePath: string } | { ok: false; error: string }> {
+): Promise<UploadCoverResult> {
   const decoded = decodeAndValidateWebpDataUrl(coverImageDataUrl);
   if (!decoded.ok) {
     return { ok: false, error: decoded.error };
@@ -115,7 +127,7 @@ async function uploadGuideCoverWebp(
 }
 
 async function cleanupGuideCoverUrl(
-  supabaseAdmin: NonNullable<ReturnType<typeof createSupabaseAdmin>>,
+  supabaseAdmin: AdminSupabaseClient,
   oldUrl: string | null | undefined,
   currentUrl?: string | null
 ) {
@@ -125,7 +137,7 @@ async function cleanupGuideCoverUrl(
   await supabaseAdmin.storage.from(GUIDE_BUCKET).remove([relPath]).catch(() => {});
 }
 
-export async function GET(request: Request): Promise<Response> {
+export async function handleAdminGuidesGet(request: Request): Promise<Response> {
   const auth = await requireAdminCaller(request);
   if (!auth.ok) return auth.response;
   const { supabaseAdmin } = auth;
@@ -153,7 +165,7 @@ export async function GET(request: Request): Promise<Response> {
   });
 }
 
-export async function POST(request: Request): Promise<Response> {
+export async function handleAdminGuidesPost(request: Request): Promise<Response> {
   const auth = await requireAdminCaller(request);
   if (!auth.ok) return auth.response;
   const { supabaseAdmin } = auth;
@@ -184,7 +196,7 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
-  const validated = validateAndBuildGuideDbPayload(body, { refreshUpdatedAt: true });
+  const validated = validateAndBuildGuideDbPayload(body);
   if (!validated.valid) {
     return jsonResponse({ ok: false, error: validated.error }, 400);
   }
@@ -237,7 +249,7 @@ export async function POST(request: Request): Promise<Response> {
   );
 }
 
-export async function PUT(request: Request): Promise<Response> {
+export async function handleAdminGuidesPut(request: Request): Promise<Response> {
   const auth = await requireAdminCaller(request);
   if (!auth.ok) return auth.response;
   const { supabaseAdmin } = auth;
@@ -322,7 +334,7 @@ export async function PUT(request: Request): Promise<Response> {
   });
 }
 
-export async function DELETE(request: Request): Promise<Response> {
+export async function handleAdminGuidesDelete(request: Request): Promise<Response> {
   const auth = await requireAdminCaller(request);
   if (!auth.ok) return auth.response;
   const { supabaseAdmin } = auth;

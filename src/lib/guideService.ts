@@ -219,7 +219,7 @@ async function parseApiJson<T>(res: Response): Promise<T> {
 
 export async function fetchAdminGuides(): Promise<AdminGuidesListResponse> {
   const headers = await getAdminAuthHeaders();
-  const res = await fetch('/api/admin-guides', {
+  const res = await fetch('/api/admin-qr-domains?__scope=guides', {
     method: 'GET',
     headers: { Authorization: headers.Authorization },
   });
@@ -231,7 +231,7 @@ export async function saveAdminGuide(
 ): Promise<{ ok: true; guide: CareerGuide }> {
   const headers = await getAdminAuthHeaders();
   const isUpdate = Boolean(payload.id);
-  const res = await fetch('/api/admin-guides', {
+  const res = await fetch('/api/admin-qr-domains?__scope=guides', {
     method: isUpdate ? 'PUT' : 'POST',
     headers,
     body: JSON.stringify(payload),
@@ -243,7 +243,7 @@ export async function saveAdminGuide(
 
 export async function deleteAdminGuide(id: string): Promise<void> {
   const headers = await getAdminAuthHeaders();
-  const res = await fetch(`/api/admin-guides?id=${encodeURIComponent(id)}`, {
+  const res = await fetch(`/api/admin-qr-domains?__scope=guides&id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { Authorization: headers.Authorization },
   });
@@ -253,7 +253,7 @@ export async function deleteAdminGuide(id: string): Promise<void> {
 
 export async function seedDefaultGuidesToDb(): Promise<{ inserted: number; total: number }> {
   const headers = await getAdminAuthHeaders();
-  const res = await fetch('/api/admin-guides', {
+  const res = await fetch('/api/admin-qr-domains?__scope=guides', {
     method: 'POST',
     headers,
     body: JSON.stringify({ action: 'seed-defaults' }),

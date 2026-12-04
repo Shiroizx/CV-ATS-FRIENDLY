@@ -185,7 +185,7 @@ export function extractStoragePathFromPublicUrl(
 export function decodeAndValidateWebpDataUrl(
   dataUrl: string,
   maxBytes = 900 * 1024
-): { ok: true; buffer: Buffer } | { ok: false; error: string } {
+): { ok: true; buffer: Buffer; error?: string } | { ok: false; buffer?: Buffer; error: string } {
   if (!dataUrl || typeof dataUrl !== 'string') {
     return { ok: false, error: 'Data gambar WebP kosong.' };
   }
@@ -299,8 +299,8 @@ export function validateAndBuildGuideDbPayload(
   input: Record<string, unknown>,
   options?: { refreshUpdatedAt?: boolean }
 ):
-  | { valid: true; payload: Record<string, unknown> }
-  | { valid: false; error: string } {
+  | { valid: true; payload: Record<string, unknown>; error?: string }
+  | { valid: false; payload?: Record<string, unknown>; error: string } {
   const title = typeof input.title === 'string' ? input.title.trim() : '';
   if (title.length < 5 || title.length > 180) {
     return { valid: false, error: 'Judul panduan wajib diisi antara 5 hingga 180 karakter.' };

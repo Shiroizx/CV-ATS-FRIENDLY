@@ -165,7 +165,8 @@ export default async function middleware(request: Request): Promise<Response | u
   // 4. Rewrite crawler mesin pencari & bot pratinjau media sosial untuk rute /panduan dan /panduan/:slug ke SSR SEO
   const isPanduanRoute = pathname === '/panduan' || pathname.startsWith('/panduan/');
   if (isPanduanRoute && (GOOD_SEARCH_BOT_REGEX.test(ua) || SOCIAL_PREVIEW_BOT_REGEX.test(ua))) {
-    const rewriteUrl = new URL('/api/panduan-seo', url.origin);
+    const rewriteUrl = new URL('/api/og-preview', url.origin);
+    rewriteUrl.searchParams.set('__kind', 'panduan-seo');
     if (pathname.startsWith('/panduan/')) {
       const slug = pathname.slice('/panduan/'.length).split('/')[0];
       if (slug) {

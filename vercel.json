@@ -26,7 +26,19 @@
         },
         {
             "source": "/sitemap.xml",
-            "destination": "/api/sitemap"
+            "destination": "/api/og-preview?__kind=sitemap"
+        },
+        {
+            "source": "/api/sitemap",
+            "destination": "/api/og-preview?__kind=sitemap"
+        },
+        {
+            "source": "/api/panduan-seo",
+            "destination": "/api/og-preview?__kind=panduan-seo"
+        },
+        {
+            "source": "/api/admin-guides",
+            "destination": "/api/admin-qr-domains?__scope=guides"
         },
         {
             "source": "/((?!api/).*)",

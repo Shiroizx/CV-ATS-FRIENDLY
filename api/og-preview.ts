@@ -1,3 +1,4 @@
+import { handlePanduanSeoGet, handleSitemapGet } from './_panduanPublicHandlers.js';
 import { createSupabaseAdmin } from './_partnerAuth.js';
 import { extractQRContentSummary } from './_qrContentMapper.js';
 import {
@@ -72,6 +73,13 @@ function buildHtml(meta: {
 
 export async function GET(request: Request): Promise<Response> {
   const reqUrl = new URL(request.url);
+  const __kind = reqUrl.searchParams.get('__kind');
+  if (__kind === 'sitemap') {
+    return handleSitemapGet();
+  }
+  if (__kind === 'panduan-seo') {
+    return handlePanduanSeoGet(request);
+  }
   const rawHost =
     request.headers.get('x-forwarded-host') ||
     request.headers.get('host') ||

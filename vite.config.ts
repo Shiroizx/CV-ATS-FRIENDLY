@@ -3,9 +3,19 @@ import react from "@vitejs/plugin-react-swc";
 import tailwindcss from "@tailwindcss/vite";
 import type { Plugin } from "vite";
 import { POST as aiCvPost } from "./api/ai-cv";
-import { GET as adminGuidesGet, POST as adminGuidesPost, PUT as adminGuidesPut, DELETE as adminGuidesDelete } from "./api/admin-guides";
-import { GET as panduanSeoGet } from "./api/panduan-seo";
-import { GET as sitemapGet } from "./api/sitemap";
+import {
+  DELETE as adminQrDomainsDelete,
+  GET as adminQrDomainsGet,
+  POST as adminQrDomainsPost,
+  PUT as adminQrDomainsPut,
+} from "./api/admin-qr-domains";
+import {
+  handleAdminGuidesDelete,
+  handleAdminGuidesGet,
+  handleAdminGuidesPost,
+  handleAdminGuidesPut,
+} from "./api/_adminGuidesHandler";
+import { handlePanduanSeoGet, handleSitemapGet } from "./api/_panduanPublicHandlers";
 import { POST as trackVisitPost } from "./api/track-visit";
 import { POST as verifyQrPasswordPost } from "./api/verify-qr-password";
 import { POST as authLoginPost } from "./api/auth-login";
@@ -114,17 +124,27 @@ function localApiDevPlugin(env: Record<string, string>): Plugin {
       mountApiRoute("/api/verify-qr-password", { POST: verifyQrPasswordPost });
       mountApiRoute("/api/auth-login", { POST: authLoginPost });
       mountApiRoute(
-        "/api/admin-guides",
+        "/api/admin-qr-domains",
         {
-          GET: adminGuidesGet,
-          POST: adminGuidesPost,
-          PUT: adminGuidesPut,
-          DELETE: adminGuidesDelete,
+          GET: adminQrDomainsGet,
+          POST: adminQrDomainsPost,
+          PUT: adminQrDomainsPut,
+          DELETE: adminQrDomainsDelete,
         },
         ADMIN_GUIDES_MAX_DEV_BODY_BYTES
       );
-      mountApiRoute("/api/sitemap", { GET: sitemapGet });
-      mountApiRoute("/api/panduan-seo", { GET: panduanSeoGet });
+      mountApiRoute(
+        "/api/admin-guides",
+        {
+          GET: handleAdminGuidesGet,
+          POST: handleAdminGuidesPost,
+          PUT: handleAdminGuidesPut,
+          DELETE: handleAdminGuidesDelete,
+        },
+        ADMIN_GUIDES_MAX_DEV_BODY_BYTES
+      );
+      mountApiRoute("/api/sitemap", { GET: handleSitemapGet });
+      mountApiRoute("/api/panduan-seo", { GET: handlePanduanSeoGet });
     },
   };
 }

@@ -134,7 +134,7 @@ export async function readJsonBodyWithLimit<T extends Record<string, unknown>>(
   request: Request,
   maxBytes: number,
   options?: { requireJsonContentType?: boolean }
-): Promise<{ ok: true; data: T } | { ok: false; response: Response }> {
+): Promise<{ ok: true; data: T; response?: Response } | { ok: false; data?: T; response: Response }> {
   const requireJson = options?.requireJsonContentType !== false;
   if (requireJson) {
     const ct = (request.headers.get('content-type') || '').toLowerCase();

@@ -5,11 +5,41 @@ import {
   buildDynamicPanduanIndexSemanticHtml,
   buildDynamicPanduanSemanticHtml,
   buildGuideSeoMeta,
+  buildSitemapXml,
   escapeHtmlText,
   getSeoMetaForPath,
 } from '../src/lib/seoCore.js';
 import { selectPublicGuidesFromRpcResult } from './_guideMapper.js';
 import { createSupabaseAdmin } from './_partnerAuth.js';
+
+async function loadPublicGuidesWithFallback() {
+  const supabaseAdmin = createSupabaseAdmin();
+  if (!supabaseAdmin) return CAREER_GUIDES;
+
+  try {
+    const { data, error } = await supabaseAdmin.rpc('get_public_career_guides');
+    if (!error && data) {
+      return selectPublicGuidesFromRpcResult(data, CAREER_GUIDES);
+    }
+  } catch {
+    // Fallback ke built-in saat database sementara tidak merespons
+  }
+  return CAREER_GUIDES;
+}
+
+export async function handleSitemapGet(): Promise<Response> {
+  const guides = await loadPublicGuidesWithFallback();
+  const xml = buildSitemapXml(guides);
+
+  return new Response(xml, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
 
 function renderFullSeoDocument(params: {
   title: string;
@@ -61,22 +91,10 @@ ${jsonLdScripts}
 </html>`;
 }
 
-export async function GET(request: Request): Promise<Response> {
+export async function handlePanduanSeoGet(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const slug = (url.searchParams.get('slug') || '').trim().toLowerCase();
-
-  let guides = CAREER_GUIDES;
-  const supabaseAdmin = createSupabaseAdmin();
-  if (supabaseAdmin) {
-    try {
-      const { data, error } = await supabaseAdmin.rpc('get_public_career_guides');
-      if (!error && data) {
-        guides = selectPublicGuidesFromRpcResult(data, CAREER_GUIDES);
-      }
-    } catch {
-      // Fallback aman ke built-in bila DB sementara tidak merespons
-    }
-  }
+  const guides = await loadPublicGuidesWithFallback();
 
   if (!slug) {
     const indexMeta = getSeoMetaForPath('/panduan');

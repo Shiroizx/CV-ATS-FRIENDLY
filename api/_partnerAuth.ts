@@ -87,7 +87,7 @@ export function verifyPartnerJwt(
   token: string,
   secretOverride?: string,
   expectedAction?: 'launch' | 'partner_logout' | 'delete_qr'
-): { valid: true; payload: PartnerJwtPayload } | { valid: false; error: string } {
+): { valid: true; payload: PartnerJwtPayload; error?: string } | { valid: false; payload?: PartnerJwtPayload; error: string } {
   const secret = (secretOverride ?? getPartnerSecret()).trim();
   if (secret.length < 16) {
     return {

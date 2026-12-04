@@ -1,4 +1,10 @@
 import {
+  handleAdminGuidesDelete,
+  handleAdminGuidesGet,
+  handleAdminGuidesPost,
+  handleAdminGuidesPut,
+} from './_adminGuidesHandler.js';
+import {
   createSupabaseAdmin,
   jsonResponse,
   notifyNaraWebhook,
@@ -87,6 +93,9 @@ async function requireAdminCaller(request: Request) {
 }
 
 export async function GET(request: Request): Promise<Response> {
+  if (new URL(request.url).searchParams.get('__scope') === 'guides') {
+    return handleAdminGuidesGet(request);
+  }
   try {
     const auth = await requireAdminCaller(request);
     if ('error' in auth && auth.error) return auth.error;
@@ -334,7 +343,24 @@ export async function PATCH(request: Request): Promise<Response> {
   }
 }
 
+export async function POST(request: Request): Promise<Response> {
+  if (new URL(request.url).searchParams.get('__scope') === 'guides') {
+    return handleAdminGuidesPost(request);
+  }
+  return jsonResponse({ ok: false, error: 'Method tidak didukung.' }, 405);
+}
+
+export async function PUT(request: Request): Promise<Response> {
+  if (new URL(request.url).searchParams.get('__scope') === 'guides') {
+    return handleAdminGuidesPut(request);
+  }
+  return jsonResponse({ ok: false, error: 'Method tidak didukung.' }, 405);
+}
+
 export async function DELETE(request: Request): Promise<Response> {
+  if (new URL(request.url).searchParams.get('__scope') === 'guides') {
+    return handleAdminGuidesDelete(request);
+  }
   try {
     const auth = await requireAdminCaller(request);
     if ('error' in auth && auth.error) return auth.error;
