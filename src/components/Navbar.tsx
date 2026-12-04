@@ -8,7 +8,6 @@ import {
     Briefcase,
     ChevronDown,
     Download,
-    FileCheck,
     FolderKanban,
     Home,
     Info,
@@ -16,16 +15,17 @@ import {
     LogOut,
     Mail,
     Menu,
-    Palette,
-    Presentation,
-    QrCode,
-    ScanSearch,
     Settings,
     ShieldAlert,
     Sparkles,
     User,
     X,
 } from 'lucide-react';
+import LayananMegaMenu from './navbar/LayananMegaMenu';
+import {
+    SERVICE_PILLAR_CARDS,
+    SERVICE_QUICK_TOOLS,
+} from './navbar/layananMenuData';
 import type { LucideIcon } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useAuth } from '../contexts/AuthContext';
@@ -219,6 +219,7 @@ export default function Navbar() {
     });
     const [mobileServicesToggled, setMobileServicesToggled] = useState<boolean | null>(null);
     const servicesDropdownRef = useRef<HTMLDivElement | null>(null);
+    const megaMenuRef = useRef<HTMLDivElement | null>(null);
     const closeServicesTimerRef = useRef<number | null>(null);
     const [scrolledPastThreshold, setScrolledPastThreshold] = useState(false);
     const [creditInfo, setCreditInfo] = useState<{ count: number; max: number; remaining: number } | null>(null);
@@ -340,11 +341,10 @@ export default function Navbar() {
             }
         };
         const onPointerDown = (event: MouseEvent) => {
-            if (
-                isServicesOpen &&
-                servicesDropdownRef.current &&
-                !servicesDropdownRef.current.contains(event.target as Node)
-            ) {
+            const target = event.target as Node | null;
+            const inTrigger = servicesDropdownRef.current?.contains(target) ?? false;
+            const inMegaMenu = megaMenuRef.current?.contains(target) ?? false;
+            if (isServicesOpen && !inTrigger && !inMegaMenu) {
                 setOpenPanel({ kind: null, path: location.pathname });
             }
         };
@@ -424,38 +424,7 @@ export default function Navbar() {
         { id: 'hero', label: 'Home', icon: Home },
     ];
 
-    const serviceLinks: { to: string; label: string; desc: string; icon: LucideIcon }[] = [
-        {
-            to: '/builder',
-            label: 'CV ATS Simple',
-            desc: 'Satu kolom bersih ramah mesin ATS & HRD',
-            icon: FileCheck,
-        },
-        {
-            to: '/builder/creative-management',
-            label: 'Creative & Management CV',
-            desc: 'Tata letak modern untuk peran kreatif & manajerial',
-            icon: Palette,
-        },
-        {
-            to: '/builder/portfolio',
-            label: 'Portfolio Builder',
-            desc: 'Deck portofolio interaktif siap ekspor PDF & PPTX',
-            icon: Presentation,
-        },
-        {
-            to: '/cek-cv',
-            label: 'Cek Kualitas CV',
-            desc: 'Audit skor ATS, struktur, dan kelengkapan isi CV',
-            icon: ScanSearch,
-        },
-        {
-            to: '/qr-generator',
-            label: 'QR Code & vCard Generator',
-            desc: 'Kartu nama digital & QR kustom berdomain pribadi',
-            icon: QrCode,
-        },
-    ];
+    const mobileServiceLinks = [...SERVICE_PILLAR_CARDS, ...SERVICE_QUICK_TOOLS];
 
     const routeLinks: { to: string; label: string; icon: LucideIcon }[] = [
         { to: '/panduan', label: 'Panduan', icon: BookOpen },
@@ -470,8 +439,17 @@ export default function Navbar() {
         return location.pathname === to || location.pathname.startsWith(`${to}/`);
     };
 
-    const isToolRouteActive = serviceLinks.some((item) => isServiceItemActive(item.to));
+    const isToolRouteActive = mobileServiceLinks.some((item) => isServiceItemActive(item.to));
     const isMobileServicesOpen = mobileServicesToggled ?? isToolRouteActive;
+
+    const handleServicesFocusBlur = (relatedTarget: Node | null) => {
+        const inTrigger = servicesDropdownRef.current?.contains(relatedTarget) ?? false;
+        const inMegaMenu = megaMenuRef.current?.contains(relatedTarget) ?? false;
+        if (!inTrigger && !inMegaMenu) {
+            cancelServicesCloseTimer();
+            setIsServicesOpen(false);
+        }
+    };
 
     const handleSignOut = async () => {
         setIsMenuOpen(false);
@@ -644,7 +622,7 @@ export default function Navbar() {
                                     );
                                 })}
 
-                                {/* Dropdown Layanan */}
+                                {/* Trigger Layanan (Mega-Menu dirender terpusat di bawah nav) */}
                                 <div
                                     ref={servicesDropdownRef}
                                     className="relative"
@@ -653,12 +631,7 @@ export default function Navbar() {
                                         openServicesHover();
                                     }}
                                     onMouseLeave={scheduleServicesClose}
-                                    onBlur={(e) => {
-                                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                                            cancelServicesCloseTimer();
-                                            setIsServicesOpen(false);
-                                        }
-                                    }}
+                                    onBlur={(e) => handleServicesFocusBlur(e.relatedTarget as Node | null)}
                                 >
                                     <button
                                         type="button"
@@ -674,7 +647,7 @@ export default function Navbar() {
                                         }`}
                                     >
                                         <AnimatePresence>
-                                            {hoveredIndex === navLinks.length && (
+                                            {(hoveredIndex === navLinks.length || isServicesOpen) && (
                                                 <motion.span
                                                     layoutId="navLiquidHoverPill"
                                                     initial={NAV_HOVER_INITIAL}
@@ -702,71 +675,6 @@ export default function Navbar() {
                                             }`}
                                         />
                                     </button>
-
-                                    <AnimatePresence>
-                                        {isServicesOpen && (
-                                            <motion.div
-                                                initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                                                transition={{ duration: 0.16 }}
-                                                role="menu"
-                                                aria-label="Menu Layanan FreeBuild CV"
-                                                className="absolute left-0 top-full pt-2 z-50"
-                                            >
-                                                <div className="w-[330px] rounded-2xl border border-zinc-200/90 bg-white/98 backdrop-blur-xl shadow-[0_20px_48px_-14px_rgba(15,23,42,0.2)] p-2">
-                                                    <div className="px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                                                        Tools &amp; Layanan Karier
-                                                    </div>
-                                                    <div className="space-y-0.5">
-                                                        {serviceLinks.map((service) => {
-                                                            const SvcIcon = service.icon;
-                                                            const activeItem = isServiceItemActive(service.to);
-                                                            return (
-                                                                <Link
-                                                                    key={service.to}
-                                                                    to={service.to}
-                                                                    role="menuitem"
-                                                                    onClick={() => {
-                                                                        cancelServicesCloseTimer();
-                                                                        setOpenPanel({ kind: null, path: service.to });
-                                                                        clearNavHover();
-                                                                    }}
-                                                                    className={`flex items-start gap-3 px-2.5 py-2 rounded-xl transition-colors ${
-                                                                        activeItem
-                                                                            ? 'bg-[#4318FF]/8 text-[#4318FF]'
-                                                                            : 'text-zinc-800 hover:bg-zinc-100/80'
-                                                                    }`}
-                                                                >
-                                                                    <div
-                                                                        className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-                                                                            activeItem
-                                                                                ? 'bg-white border-[#4318FF]/25 text-[#4318FF]'
-                                                                                : 'bg-zinc-50 border-zinc-200/80 text-zinc-600'
-                                                                        }`}
-                                                                    >
-                                                                        <SvcIcon className="w-4 h-4" />
-                                                                    </div>
-                                                                    <div className="min-w-0">
-                                                                        <div
-                                                                            className={`text-[13px] font-semibold leading-tight ${
-                                                                                activeItem ? 'text-[#4318FF]' : 'text-zinc-900'
-                                                                            }`}
-                                                                        >
-                                                                            {service.label}
-                                                                        </div>
-                                                                        <div className="text-[11.5px] text-zinc-500 leading-snug mt-0.5 line-clamp-2">
-                                                                            {service.desc}
-                                                                        </div>
-                                                                    </div>
-                                                                </Link>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                </div>
-                                            </motion.div>
-                                        )}
-                                    </AnimatePresence>
                                 </div>
 
                                 {routeLinks.map((link, routeIdx) => {
@@ -971,6 +879,21 @@ export default function Navbar() {
                             {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                         </button>
                     </div>
+
+                    <LayananMegaMenu
+                        isOpen={isServicesOpen}
+                        prefersReducedMotion={Boolean(prefersReducedMotion)}
+                        menuRef={megaMenuRef}
+                        isItemActive={isServiceItemActive}
+                        onMouseEnter={openServicesHover}
+                        onMouseLeave={scheduleServicesClose}
+                        onFocusWithinBlur={handleServicesFocusBlur}
+                        onSelectItem={(to) => {
+                            cancelServicesCloseTimer();
+                            setOpenPanel({ kind: null, path: to });
+                            clearNavHover();
+                        }}
+                    />
                 </nav>
 
                 {/* Mobile Drawer Panel */}
@@ -1022,33 +945,46 @@ export default function Navbar() {
                                         }`}
                                     />
                                 </button>
-                                {isMobileServicesOpen && (
-                                    <div className="px-2 pb-2 space-y-1">
-                                        {serviceLinks.map((service) => {
-                                            const SvcIcon = service.icon;
-                                            const activeItem = isServiceItemActive(service.to);
-                                            return (
-                                                <Link
-                                                    key={service.to}
-                                                    to={service.to}
-                                                    onClick={() => setIsMenuOpen(false)}
-                                                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                                                        activeItem
-                                                            ? 'bg-blue-50 text-blue-700 font-semibold'
-                                                            : 'text-zinc-700 hover:bg-white hover:text-zinc-950 font-medium'
-                                                    }`}
-                                                >
-                                                    <SvcIcon
-                                                        className={`w-4 h-4 shrink-0 ${
-                                                            activeItem ? 'text-blue-600' : 'text-zinc-500'
+                                <AnimatePresence initial={false}>
+                                    {isMobileServicesOpen && (
+                                        <motion.div
+                                            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0, scaleY: 0.94 }}
+                                            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, height: 'auto', scaleY: 1 }}
+                                            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0, scaleY: 0.94 }}
+                                            transition={
+                                                prefersReducedMotion
+                                                    ? { duration: 0.14 }
+                                                    : { type: 'spring', stiffness: 360, damping: 28 }
+                                            }
+                                            style={{ transformOrigin: 'top center' }}
+                                            className="px-2 pb-2 space-y-1 overflow-hidden"
+                                        >
+                                            {mobileServiceLinks.map((service) => {
+                                                const SvcIcon = service.icon;
+                                                const activeItem = isServiceItemActive(service.to);
+                                                return (
+                                                    <Link
+                                                        key={service.to}
+                                                        to={service.to}
+                                                        onClick={() => setIsMenuOpen(false)}
+                                                        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                                                            activeItem
+                                                                ? 'bg-[#F4F7FE] text-[#4318FF] font-semibold'
+                                                                : 'text-[#2B3674] hover:bg-white hover:text-[#1B2559] font-medium'
                                                         }`}
-                                                    />
-                                                    <span className="truncate">{service.label}</span>
-                                                </Link>
-                                            );
-                                        })}
-                                    </div>
-                                )}
+                                                    >
+                                                        <SvcIcon
+                                                            className={`w-4 h-4 shrink-0 ${
+                                                                activeItem ? 'text-[#4318FF]' : 'text-[#707EAE]'
+                                                            }`}
+                                                        />
+                                                        <span className="truncate">{service.label}</span>
+                                                    </Link>
+                                                );
+                                            })}
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
                             </div>
 
                             {routeLinks.map((link) => {
