@@ -28,6 +28,7 @@ import {
     resolvePageDimensions,
 } from "../lib/portfolioLayout";
 import { getPortfolioResumeById, savePortfolioResume } from "../lib/resumeService";
+import AdSenseBanner from "../components/ads/AdSenseBanner";
 import {
     createEmptyProjectPage,
     createPortfolioItemId,
@@ -640,6 +641,7 @@ export default function PortfolioBuilderPage() {
                                 onUpdateClosing={handleUpdateClosing}
                                 onOpenCropModal={handleOpenCropModal}
                             />
+                            <AdSenseBanner placement="builder_portfolio" compact className="mt-6" />
                         </div>
                     </div>
 

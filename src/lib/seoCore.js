@@ -811,6 +811,50 @@ ${faqHtml}
   );
 }
 
+export const ADSENSE_CLIENT_ID = 'ca-pub-5130327248259316';
+
+export function buildPanduanSsrHtmlDocument(params) {
+  const jsonLdScripts = (params.jsonLd || [])
+    .map(
+      (schema) =>
+        `  <script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>`
+    )
+    .join('\n');
+
+  const isGuideCoverImage = params.ogImage && params.ogImage !== DEFAULT_OG_IMAGE;
+
+  return `<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtmlText(params.title)}</title>
+  <meta name="description" content="${escapeHtmlText(params.description)}" />
+  <meta name="keywords" content="${escapeHtmlText((params.keywords || []).join(', '))}" />
+  <meta name="robots" content="${escapeHtmlText(params.robots)}" />
+  <link rel="canonical" href="${escapeHtmlText(params.canonicalUrl)}" />
+  <meta name="google-adsense-account" content="${ADSENSE_CLIENT_ID}" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}" crossorigin="anonymous"></script>
+  <meta property="og:type" content="${escapeHtmlText(params.ogType)}" />
+  <meta property="og:site_name" content="${escapeHtmlText(SITE_NAME)}" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:title" content="${escapeHtmlText(params.title)}" />
+  <meta property="og:description" content="${escapeHtmlText(params.description)}" />
+  <meta property="og:url" content="${escapeHtmlText(params.canonicalUrl)}" />
+  <meta property="og:image" content="${escapeHtmlText(params.ogImage)}" />
+  ${isGuideCoverImage ? '<meta property="og:image:width" content="1200" />\n  <meta property="og:image:height" content="750" />' : '<meta property="og:image:width" content="1200" />\n  <meta property="og:image:height" content="630" />'}
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtmlText(params.title)}" />
+  <meta name="twitter:description" content="${escapeHtmlText(params.description)}" />
+  <meta name="twitter:image" content="${escapeHtmlText(params.ogImage)}" />
+${jsonLdScripts}
+</head>
+<body>
+  <main id="root">${params.bodyHtml}</main>
+</body>
+</html>`;
+}
+
 export function buildSitemapXml(guidesList = CAREER_GUIDES) {
   const urls = [];
   for (const [routePath, cfg] of Object.entries(STATIC_ROUTE_CONFIGS)) {

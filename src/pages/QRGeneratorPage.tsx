@@ -92,6 +92,7 @@ import QRVCardContentForm from '../components/qr-generator/QRVCardContentForm';
 import QRBusinessContentForm from '../components/qr-generator/QRBusinessContentForm';
 import QRCustomizer from '../components/qr-generator/QRCustomizer';
 import QRPreview from '../components/qr-generator/QRPreview';
+import AdSenseBanner from '../components/ads/AdSenseBanner';
 
 const DRAFT_STORAGE_KEY = 'freebuild_qr_draft_v1';
 const DRAFT_PWD_KEY = 'freebuild_qr_pwd_v1';
@@ -1869,6 +1870,8 @@ export default function QRGeneratorPage() {
                 </motion.div>
               )}
             </AnimatePresence>
+
+            <AdSenseBanner placement="qr_generator" compact className="mt-6 mb-24" />
           </div>
 
           {/* Panel Kanan: Sticky Mockup Ponsel (Desktop) */}

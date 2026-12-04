@@ -18,6 +18,7 @@ import DonateSection from '../components/home/DonateSection';
 import ChangelogSection from '../components/home/ChangelogSection';
 import AboutContactSection from '../components/home/AboutContactSection';
 import FooterSection from '../components/home/FooterSection';
+import AdSenseBanner from '../components/ads/AdSenseBanner';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -570,6 +571,12 @@ export default function MainPage() {
       />
 
       <GuidesPreviewSection onLayoutChange={handleRefreshScrollTriggers} />
+
+      <AdSenseBanner
+        placement="home_mid"
+        onLayoutChange={handleRefreshScrollTriggers}
+        className="w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] max-w-[1152px] mx-auto my-8"
+      />
 
       <FaqSection onLayoutChange={handleRefreshScrollTriggers} />
 

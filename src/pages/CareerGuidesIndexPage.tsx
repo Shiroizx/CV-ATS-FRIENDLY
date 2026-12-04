@@ -6,6 +6,7 @@ import { CAREER_GUIDES, type CareerGuide } from '../data/careerGuides';
 import { fetchPublicCareerGuides } from '../lib/guideService';
 import GuideCardStack from '../components/guides/GuideCardStack';
 import { getGuideCategoryTheme } from '../components/guides/guideCategoryThemes';
+import AdSenseBanner from '../components/ads/AdSenseBanner';
 import { usePageSeo } from '../hooks/usePageSeo';
 
 const CATEGORY_PILL_SPRING = {
@@ -250,6 +251,8 @@ export default function CareerGuidesIndexPage() {
         )}
 
         {/* Standar Editorial & Transparansi (E-E-A-T) */}
+        <AdSenseBanner placement="panduan_index" className="mt-10" />
+
         <section className="mt-10 bg-white rounded-[20px] p-6 sm:p-8 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4318FF]">

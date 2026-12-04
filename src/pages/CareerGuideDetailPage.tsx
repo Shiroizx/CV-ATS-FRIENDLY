@@ -26,6 +26,7 @@ import { sanitizeGuideHtml } from '../utils/sanitizeHtml';
 import ExpandableTipsCard from '../components/guides/ExpandableTipsCard';
 import GuideCardStack from '../components/guides/GuideCardStack';
 import { getGuideCategoryTheme } from '../components/guides/guideCategoryThemes';
+import AdSenseBanner from '../components/ads/AdSenseBanner';
 import { usePageSeo } from '../hooks/usePageSeo';
 
 const READING_FONT_SCALES = [
@@ -550,6 +551,8 @@ export default function CareerGuideDetailPage() {
             )}
 
             {/* Editorial Author & E-E-A-T Attribution */}
+            <AdSenseBanner placement="panduan_detail_inline" className="mt-8" />
+
             <aside className="mt-8 rounded-2xl border border-[#E9EDF7] bg-[#F8FAFC] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1B2559]">
@@ -703,6 +706,8 @@ export default function CareerGuideDetailPage() {
                 </a>
               </div>
             </div>
+
+            <AdSenseBanner placement="panduan_detail_sidebar" />
           </aside>
         </div>
 

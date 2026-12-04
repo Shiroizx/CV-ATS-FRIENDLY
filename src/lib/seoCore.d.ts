@@ -30,4 +30,16 @@ export function getSeoMetaForPath(rawPathname: string): PageSeoMeta;
 export function buildDynamicPanduanSemanticHtml(guide: import('../data/careerGuidesData.d.ts').CareerGuide): string;
 export function buildDynamicPanduanIndexSemanticHtml(guidesList?: readonly import('../data/careerGuidesData.d.ts').CareerGuide[]): string;
 export function buildPrerenderSemanticHtml(rawPathname: string): string;
+export const ADSENSE_CLIENT_ID: string;
+export function buildPanduanSsrHtmlDocument(params: {
+  title: string;
+  description: string;
+  keywords: string[];
+  canonicalUrl: string;
+  robots: string;
+  ogType: string;
+  ogImage: string;
+  jsonLd: Array<Record<string, unknown>>;
+  bodyHtml: string;
+}): string;
 export function buildSitemapXml(guidesList?: readonly import('../data/careerGuidesData.d.ts').CareerGuide[]): string;

@@ -20,6 +20,7 @@ import type { CVData } from "../types";
 import { initialCVData } from "../types";
 import CVForm from "../components/cv-form";
 import { CvPdfFormatControls, CvPdfPreviewSurface } from "../components/cv-preview";
+import AdSenseBanner from "../components/ads/AdSenseBanner";
 import { useAuth } from "../contexts/AuthContext";
 import { isAdminUser } from "../lib/authRole";
 import { dummyCVData } from "../lib/dummyData";
@@ -478,6 +479,7 @@ export default function CVBuilderPage() {
               onChange={handleFormChange}
               onPreview={handleOpenMobilePreview}
             />
+            <AdSenseBanner placement="builder_ats" compact className="mt-4 mb-6 mx-4 sm:mx-6 !w-auto" />
           </div>
         </section>
 

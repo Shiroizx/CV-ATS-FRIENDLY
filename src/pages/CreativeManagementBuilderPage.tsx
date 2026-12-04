@@ -9,6 +9,7 @@ import { dummyCreativeManagementData } from "../lib/dummyData";
 import CreativeManagementForm from "../components/creative-management/CreativeManagementForm";
 import CreativeManagementPreview from "../components/creative-management/CreativeManagementPreview";
 import { CreativeManagementPDF } from "../components/creative-management/CreativeManagementPDF";
+import AdSenseBanner from "../components/ads/AdSenseBanner";
 import { useAuth } from "../contexts/AuthContext";
 import { isAdminUser } from "../lib/authRole";
 import { getRemainingDownloads } from "../lib/downloadCredit";
@@ -281,6 +282,7 @@ export default function CreativeManagementBuilderPage() {
         <div className="w-full lg:w-1/2 overflow-y-auto bg-white border-r border-gray-200">
           <div className="max-w-2xl mx-auto py-8 px-4 sm:px-6 pb-24 lg:pb-8">
             <CreativeManagementForm data={cvData} onChange={handleFormChange} />
+            <AdSenseBanner placement="builder_creative" compact className="mt-6" />
           </div>
         </div>
 

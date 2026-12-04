@@ -25,6 +25,7 @@ import {
   AiAuditProgressCard,
   AiButtonProgressContent,
 } from '../components/AiProgressLoading';
+import AdSenseBanner from '../components/ads/AdSenseBanner';
 import { CV_REVIEW_PROGRESS_STEPS } from '../lib/aiProgressSteps';
 import { runGuardedAiCvReview } from '../lib/aiCvService';
 import {
@@ -1076,6 +1077,8 @@ export default function CVReviewPage() {
                 </div>
               </div>
             )}
+
+            <AdSenseBanner placement="cek_cv" />
           </section>
         </div>
       </div>
