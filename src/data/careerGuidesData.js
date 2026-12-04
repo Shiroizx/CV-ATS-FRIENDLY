@@ -2,21 +2,35 @@ export const CAREER_GUIDES = [
   {
     slug: 'cara-membuat-cv-ats-friendly-fresh-graduate',
     title: 'Panduan Lengkap Membuat CV ATS-Friendly untuk Fresh Graduate & Mahasiswa',
+    seoTitle: 'Cara Membuat CV ATS Friendly untuk Fresh Graduate',
     subtitle:
       'Pelajari struktur, tata letak satu kolom, dan cara menulis pengalaman organisasi atau magang agar CV Anda lolos penyaringan sistem ATS dan mudah dibaca HRD.',
     category: 'CV & ATS',
+    badge: 'Populer',
     readMinutes: 7,
     publishedAt: '2026-11-18',
     updatedAt: '2026-12-04',
     author: 'Tim Redaksi FreeBuild CV',
     metaDescription:
-      'Panduan menyusun CV ATS-friendly untuk mahasiswa dan fresh graduate: struktur satu kolom, kata kunci lowongan, dan contoh pengalaman magang.',
+      'Panduan lengkap cara membuat CV ATS friendly untuk fresh graduate: struktur satu kolom, kata kunci lowongan, dan contoh pengalaman.',
+    focusKeywords: ['cara membuat cv', 'cv ats friendly', 'fresh graduate'],
     keywords: [
       'cara membuat cv ats friendly',
       'cv fresh graduate',
       'contoh cv mahasiswa',
       'struktur cv ats',
       'cv lamaran kerja indonesia',
+    ],
+    executivePoints: [
+      'Gunakan tata letak satu kolom vertikal bersih tanpa tabel bertingkat agar parser ATS membaca urutan teks secara linear.',
+      'Susun poin pengalaman organisasi, kepanitiaan, dan proyek kuliah memakai pola Action Verb + Konteks + Dampak Terukur.',
+      'Padatkan CV fresh graduate dalam 1 halaman A4 memakai font standar 10–11.5 pt dan PDF berbasis teks (bukan gambar).',
+      'Sesuaikan kata kunci pada bagian Summary dan Skills dengan istilah kompetensi yang tertulis pada iklan lowongan.',
+    ],
+    keyTakeaways: [
+      'Format satu kolom PDF berbasis teks adalah standar teraman untuk portal rekrutmen online',
+      'Pengalaman magang, skripsi, dan proyek kampus bernilai kuat bila disertai angka dampak',
+      'Selalu uji seleksi/salin teks PDF sebelum mengirim berkas ke HRD',
     ],
     ctaLabel: 'Buat CV ATS Gratis Sekarang',
     ctaPath: '/builder',
@@ -147,6 +161,7 @@ export const CAREER_GUIDES = [
   {
     slug: 'daftar-action-verbs-dan-kata-kunci-cv',
     title: '50+ Action Verbs & Kata Kunci CV yang Disukai HRD dan Mesin ATS',
+    seoTitle: 'Daftar Action Verbs dan Kata Kunci CV yang Efektif',
     subtitle:
       'Ganti kalimat pasif di riwayat kerja Anda dengan kata kerja aktif yang kuat agar kontribusi Anda terbaca lebih tajam dan profesional.',
     category: 'CV & ATS',
@@ -155,12 +170,23 @@ export const CAREER_GUIDES = [
     updatedAt: '2026-12-04',
     author: 'Tim Redaksi FreeBuild CV',
     metaDescription:
-      'Daftar 50+ action verbs bahasa Indonesia dan Inggris serta cara menempatkan kata kunci lowongan di CV agar lolos penyaringan ATS dan HRD.',
+      'Daftar action verbs bahasa Indonesia dan Inggris serta cara menempatkan kata kunci CV secara alami agar pengalaman kerja lolos screening ATS dan HRD.',
+    focusKeywords: ['daftar action verbs', 'action verbs', 'kata kunci cv'],
     keywords: [
       'action verbs cv',
       'kata kerja aktif cv',
       'kata kunci cv ats',
       'contoh poin pengalaman kerja cv',
+    ],
+    executivePoints: [
+      'Awali setiap poin pengalaman kerja dengan kata kerja aktif spesifik alih-alih frasa pasif seperti "Bertanggung jawab atas".',
+      'Padukan kata kerja dengan skala pekerjaan atau angka pencapaian agar rekruter langsung memahami dampak nyata Anda.',
+      'Petakan kata kunci teknis, alat kerja, dan kompetensi inti langsung dari teks deskripsi lowongan resmi.',
+    ],
+    keyTakeaways: [
+      'Satu kata kerja aktif yang tepat lebih kuat daripada dua kalimat deskripsi tugas rutin',
+      'Sertakan versi istilah Inggris dan Indonesia (mis. SEO / Search Engine Optimization) agar cocok dengan pencarian HRD',
+      'Hindari menyembunyikan teks kata kunci berukuran kecil karena akan terdeteksi sebagai spam ATS',
     ],
     ctaLabel: 'Terapkan Langsung di CV Builder',
     ctaPath: '/builder',
@@ -169,31 +195,46 @@ export const CAREER_GUIDES = [
         id: 'mengapa-action-verbs-penting',
         heading: 'Mengapa Kata Kerja Aktif Mengubah Kesan CV Anda?',
         paragraphs: [
-          'Kalimat seperti "Bertanggung jawab atas laporan mingguan" hanya menjelaskan kewajiban, bukan aksi atau hasil. Sebaliknya, kata kerja aktif (action verbs) langsung menunjukkan peran Anda sebagai penggerak pekerjaan.',
-          'Selain membuat HRD lebih yakin dengan kemampuan eksekusi Anda, penggunaan kata kerja yang tepat juga sering beririsan dengan kata kunci pencarian yang dimasukkan perekrut di sistem ATS.',
+          'Kalimat seperti "Bertanggung jawab atas laporan mingguan" hanya menjelaskan kewajiban, bukan aksi atau hasil. Sebaliknya, kata kerja aktif (action verbs) langsung menunjukkan peran Anda sebagai penggerak pekerjaan yang bertanggung jawab atas solusi dan pencapaian.',
+          'Selain membuat HRD lebih yakin dengan kemampuan eksekusi Anda sejak pemindaian singkat, penggunaan kata kerja yang tepat juga sering beririsan dengan kata kunci pencarian yang dimasukkan perekrut maupun sistem ATS saat memfilter kandidat potensial.',
         ],
+        tip: 'Hindari mengulang kata kerja yang sama berturut-turut dalam satu blok pengalaman; variasikan antara kata kerja eksekusi, analisis, dan koordinasi tim.',
       },
       {
         id: 'daftar-action-verbs-kategori',
         heading: 'Daftar Action Verbs Berdasarkan Bidang Pekerjaan',
         paragraphs: [
-          'Pilih kata kerja yang paling akurat menggambarkan kontribusi nyata Anda (tersedia padanan Indonesia dan Inggris untuk CV bilingual):',
+          'Pilih kata kerja yang paling akurat menggambarkan kontribusi nyata Anda. Daftar berikut menyediakan padanan Bahasa Indonesia dan Inggris untuk memudahkan penyusunan CV lokal maupun bilingual:',
         ],
         bullets: [
-          'Kepemimpinan & Manajemen: Memimpin (Led), Mengoordinasikan (Coordinated), Menginisiasi (Initiated), Membimbing (Mentored), Mengarahkan (Directed), Mendelegasikan (Delegated).',
-          'Analisis & Operasional: Menganalisis (Analyzed), Mengaudit (Audited), Mengoptimalkan (Optimized), Menyederhanakan (Streamlined), Mengevaluasi (Evaluated), Memetakan (Mapped).',
+          'Kepemimpinan & Manajemen: Memimpin (Led), Mengoordinasikan (Coordinated), Menginisiasi (Initiated), Membimbing (Mentored), Mengarahkan (Directed), Mendelegasikan (Delegated), Mengawasi (Supervised).',
+          'Analisis & Operasional: Menganalisis (Analyzed), Mengaudit (Audited), Mengoptimalkan (Optimized), Menyederhanakan (Streamlined), Mengevaluasi (Evaluated), Memetakan (Mapped), Merekonsiliasi (Reconciled).',
           'Teknologi & Pengembangan Produk: Merancang (Architected), Mengembangkan (Developed), Mengimplementasikan (Implemented), Mengotomatisasi (Automated), Mengintegrasikan (Integrated), Memperbaiki (Resolved).',
           'Pemasaran, Penjualan & Komunikasi: Meningkatkan (Increased), Menghasilkan (Generated), Meluncurkan (Launched), Mempresentasikan (Presented), Menegosiasikan (Negotiated), Berkolaborasi (Collaborated).',
-          'Kreatif & Konten: Memproduksi (Produced), Mengkurasi (Curated), Mendesain (Designed), Menyunting (Edited), Mengonsep (Conceptualized).',
+          'Kreatif & Konten: Memproduksi (Produced), Mengkurasi (Curated), Mendesain (Designed), Menyunting (Edited), Mengonsep (Conceptualized), Memvisualisasikan (Visualized).',
         ],
       },
       {
         id: 'cara-menempatkan-kata-kunci',
         heading: 'Cara Menempatkan Kata Kunci Lowongan Tanpa Terkesan Spam',
         paragraphs: [
-          'Membaca deskripsi pekerjaan (Job Description) adalah cara tercepat mengetahui kata kunci apa yang dicari perusahaan. Catat nama perangkat lunak, metodologi, dan kompetensi inti yang muncul berulang kali.',
-          'Pastikan istilah tersebut muncul secara natural di bagian Ringkasan Profil, poin pengalaman kerja, dan daftar Keahlian (Skills). Hindari trik menyembunyikan teks putih berukuran kecil karena sistem ATS modern menandai perilaku tersebut sebagai manipulasi.',
+          'Membaca deskripsi pekerjaan (Job Description) adalah cara tercepat mengetahui kata kunci apa yang dicari perusahaan. Catat nama perangkat lunak, metodologi kerja, serta kompetensi inti yang muncul berulang kali pada kualifikasi wajib.',
+          'Pastikan istilah tersebut muncul secara natural di bagian Ringkasan Profil, poin pengalaman kerja yang relevan, dan daftar Keahlian (Skills). Hindari trik menyembunyikan teks putih berukuran kecil karena sistem ATS modern membaca seluruh stream teks secara transparan dan dapat menandai manipulasi tersebut.',
         ],
+      },
+      {
+        id: 'contoh-transformasi-kalimat-cv',
+        heading: 'Contoh Perubahan Kalimat Pasif Menjadi Poin Berbasis Dampak',
+        paragraphs: [
+          'Perbandingan berikut menunjukkan bagaimana penggantian kata kerja awal dan penambahan konteks mengubah kesan kandidat secara instan:',
+        ],
+        bullets: [
+          'Kurang Tajam: "Membantu membuat laporan stok gudang bulanan." -> Lebih Kuat: "Merekonsiliasi data persediaan 1.200+ SKU bulanan di Excel dan memangkas selisih pencatatan hingga 40%."',
+          'Kurang Tajam: "Mengurus akun Instagram organisasi." -> Lebih Kuat: "Merancang kalender konten mingguan dan menganalisis metrik jangkauan Instagram, menaikkan interaksi audiens sebesar 55% dalam satu semester."',
+          'Kurang Tajam: "Menangani perbaikan bug website kampus." -> Lebih Kuat: "Mengoptimalkan kueri database dan memperbaiki 12 kendala antarmuka pada portal akademik yang diakses 3.000+ mahasiswa aktif."',
+          'Kurang Tajam: "Melayani keluhan pelanggan toko online." -> Lebih Kuat: "Menangani rata-rata 45+ tiket pertanyaan pelanggan per hari dengan tingkat kepuasan resolusi pertama mencapai 94% selama program magang."',
+        ],
+        tip: 'Bacalah kembali setiap kalimat pada pengalaman kerja Anda: jika kata pertamanya masih berupa kata benda atau kata kerja pasif, segera ganti dengan action verb yang paling akurat mencerminkan tindakan utama Anda.',
       },
     ],
     faqs: [
@@ -201,11 +242,16 @@ export const CAREER_GUIDES = [
         q: 'Apakah kata kunci di CV harus persis sama dengan iklan lowongan?',
         a: 'Idealnya gunakan istilah baku yang sama dengan deskripsi pekerjaan (misalnya menulis "Search Engine Optimization (SEO)" sekaligus singkatannya) agar pencocokan oleh ATS dan pembaca manusia sama-sama akurat.',
       },
+      {
+        q: 'Bolehkah mencampurkan action verbs Bahasa Indonesia dan istilah teknis Bahasa Inggris?',
+        a: 'Boleh dan wajar di Indonesia, asalkan konsisten. Gunakan kata kerja Bahasa Indonesia sebagai penggerak kalimat, lalu pertahankan nama perangkat lunak atau istilah industri baku (seperti SQL, Pivot Table, Figma, atau Scrum).',
+      },
     ],
   },
   {
     slug: 'cara-menulis-ringkasan-profil-cv-menarik',
     title: 'Cara Menulis Summary / Profil Singkat di CV agar Langsung Dilirik Rekruter',
+    seoTitle: 'Cara Menulis Ringkasan Profil CV yang Memikat HRD',
     subtitle:
       'Formula 3 kalimat untuk merangkum identitas profesional, keahlian inti, dan target kontribusi Anda pada bagian paling atas CV.',
     category: 'CV & ATS',
@@ -214,12 +260,23 @@ export const CAREER_GUIDES = [
     updatedAt: '2026-12-04',
     author: 'Tim Redaksi FreeBuild CV',
     metaDescription:
-      'Formula menulis bagian Summary atau Tentang Saya di CV untuk fresh graduate dan profesional beserta contoh perbandingan sebelum dan sesudah.',
+      'Pelajari cara menulis ringkasan profil CV yang singkat dengan formula tiga kalimat, kata kunci posisi target, serta contoh perbandingan siap pakai.',
+    focusKeywords: ['cara menulis', 'ringkasan profil cv', 'profil cv'],
     keywords: [
       'cara menulis summary cv',
       'tentang saya cv',
       'contoh deskripsi diri cv',
       'career summary fresh graduate',
+    ],
+    executivePoints: [
+      'Tempatkan ringkasan profil tepat di bawah header kontak agar HRD langsung menangkap nilai jual utama dalam 5 detik pertama.',
+      'Gunakan rumus 3 kalimat: Identitas & Bidang + Bukti Alat/Dampak + Target Posisi yang Dilamar.',
+      'Hindari kata sifat klise tanpa pembuktian dan sisipkan 2–3 kata kunci utama dari lowongan tujuan.',
+    ],
+    keyTakeaways: [
+      'Ringkasan profil ideal berisi 40 hingga 70 kata (3–4 baris) agar padat dan tidak membosankan',
+      'Fresh graduate dapat menonjolkan program studi, magang, proyek akhir, atau sertifikasi relevan',
+      'Sesuaikan kalimat terakhir setiap kali melamar jalur posisi yang berbeda',
     ],
     ctaLabel: 'Tulis Summary di Editor CV',
     ctaPath: '/builder',
@@ -228,19 +285,20 @@ export const CAREER_GUIDES = [
         id: 'fungsi-ringkasan-profil',
         heading: 'Mengapa 3 Baris Pertama di CV Sangat Krusial?',
         paragraphs: [
-          'Rekruter sering kali memindai CV secara cepat untuk menilai kecocokan awal sebelum membaca detail pengalaman kerja hingga bawah. Bagian Summary atau Tentang Saya berfungsi sebagai jembatan pengantar yang langsung menjawab pertanyaan: siapa Anda, apa keahlian utama Anda, dan mengapa Anda relevan untuk posisi ini.',
+          'Rekruter sering kali memindai CV secara cepat dalam hitungan detik untuk menilai kecocokan awal sebelum memutuskan apakah layak membaca detail pengalaman kerja hingga ke bagian bawah halaman. Bagian Summary, Tentang Saya, atau Ringkasan Profil berfungsi sebagai jembatan pengantar yang langsung menjawab tiga pertanyaan inti HRD: siapa Anda, apa keahlian teknis utama Anda, dan mengapa profil Anda relevan untuk lowongan tersebut.',
+          'Tanpa paragraf pembuka yang terarah, pembaca harus menyimpulkan sendiri fokus karier Anda dari daftar riwayat kuliah atau pekerjaan yang terpisah-pisah. Hal itu sering membuat kandidat kompeten kalah cepat dibanding pelamar lain yang profilnya lebih jelas terbaca.',
         ],
       },
       {
         id: 'formula-tiga-kalimat',
         heading: 'Formula Sederhana 3 Kalimat yang Selalu Bekerja',
         paragraphs: [
-          'Anda tidak perlu menulis paragraf panjang penuh kata sifat klise seperti "pekerja keras dan mudah beradaptasi". Gunakan struktur ringkas berikut:',
+          'Anda tidak perlu menulis esai panjang penuh kata sifat umum seperti "jujur, pekerja keras, dan mudah beradaptasi". Susun ringkasan profil Anda secara objektif dengan kerangka tiga kalimat berikut:',
         ],
         bullets: [
-          'Kalimat 1 (Identitas & Fokus): Sebutkan status atau pengalaman utama Anda dan bidang keahlian (misalnya: Lulusan Sistem Informasi dengan pengalaman 6 bulan magang sebagai Product Analyst).',
-          'Kalimat 2 (Bukti & Tools): Sebutkan keahlian teknis utama atau pencapaian terukur (misalnya: Terampil menggunakan SQL, Figma, dan Google Analytics untuk menyusun laporan retensi pengguna).',
-          'Kalimat 3 (Nilai yang Ditawarkan): Jelaskan kesiapan kontribusi untuk peran yang dilamar.',
+          'Kalimat 1 (Identitas & Fokus): Sebutkan status akademik atau lama pengalaman Anda beserta spesialisasi utama, misalnya: Lulusan Sistem Informasi dengan pengalaman 6 bulan magang sebagai Product Analyst.',
+          'Kalimat 2 (Bukti, Tools & Metrik): Sebutkan perangkat kerja, metodologi, serta pencapaian terukur yang paling mendukung posisi tujuan, misalnya: Terampil menggunakan SQL, Figma, dan Google Analytics untuk menyusun laporan retensi pengguna.',
+          'Kalimat 3 (Nilai Kontribusi & Target Posisi): Jelaskan fokus kontribusi yang siap Anda bawa untuk tim atau perusahaan pada jabatan yang dilamar.',
         ],
         tip: 'Hindari kata ganti orang pertama berlebihan seperti "Saya adalah seorang..." di setiap awal kalimat. Gaya bahasa CV yang ringkas tanpa subjek berulang terasa jauh lebih profesional.',
       },
@@ -248,8 +306,16 @@ export const CAREER_GUIDES = [
         id: 'contoh-perbandingan',
         heading: 'Contoh Ringkasan Profil yang Kurang Kuat vs Siap Kirim',
         paragraphs: [
-          'Kurang Kuat: "Saya lulusan baru yang jujur, disiplin, pekerja keras, mampu bekerja secara tim maupun individu, serta siap belajar hal baru di perusahaan Anda."',
-          'Siap Kirim: "Lulusan Manajemen Pemasaran dengan pengalaman mengelola kampanye media sosial dan riset pasar selama program magang di sektor ritel. Berpengalaman menggunakan Meta Business Suite, Google Analytics, dan copywriting untuk meningkatkan engagement konten hingga 40%. Siap berkontribusi sebagai Digital Marketing Specialist."',
+          'Kurang Kuat (terlalu generik): "Saya lulusan baru yang jujur, disiplin, pekerja keras, mampu bekerja secara tim maupun individu, serta siap belajar hal baru dan berkontribusi bagi kemajuan perusahaan Anda."',
+          'Siap Kirim (spesifik dan bernilai ATS): "Lulusan Manajemen Pemasaran dengan pengalaman mengelola kampanye media sosial dan riset pasar selama program magang di sektor ritel. Berpengalaman menggunakan Meta Business Suite, Google Analytics, dan copywriting untuk meningkatkan engagement konten hingga 40%. Siap berkontribusi sebagai Digital Marketing Specialist."',
+        ],
+      },
+      {
+        id: 'adaptasi-ringkasan-profil-berbagai-level',
+        heading: 'Menyesuaikan Ringkasan Profil untuk Fresh Graduate vs Profesional',
+        paragraphs: [
+          'Bagi mahasiswa tingkat akhir atau fresh graduate, fokuskan paragraf pembuka pada relevansi mata kuliah inti, topik tugas akhir, pengalaman organisasi kampus, atau studi independen yang memakai alat kerja industri yang sama dengan kualifikasi posisi tujuan.',
+          'Sementara bagi kandidat yang sudah bekerja 2 hingga 5 tahun atau sedang berpindah jalur karier (career switcher), tonjolkan irisan keahlian yang dapat ditransfer (transferable skills), skala tanggung jawab terakhir, jumlah tim yang pernah dikelola, serta proyek pendukung yang sudah selesai dikerjakan dan siap dibuktikan hasilnya dalam sesi wawancara.',
         ],
       },
     ],
@@ -258,11 +324,16 @@ export const CAREER_GUIDES = [
         q: 'Apakah bagian Summary wajib ada di setiap CV?',
         a: 'Sangat disarankan karena langsung memosisikan profil Anda di hadapan HRD, terutama bagi fresh graduate atau pelamar pindah jalur karier (career switcher) agar relevansinya langsung terbaca.',
       },
+      {
+        q: 'Bolehkah memakai Career Objective dibandingkan Professional Summary?',
+        a: 'Untuk lulusan baru tanpa riwayat kerja penuh waktu, Career Objective tetap efektif asalkan menekankan kontribusi dan keahlian teknis yang sudah dimiliki, bukan sekadar keinginan pribadi mencari pengalaman.',
+      },
     ],
   },
   {
     slug: 'cara-menyusun-portofolio-tanpa-pengalaman-kerja',
     title: 'Cara Menyusun Portofolio Digital yang Meyakinkan Meski Belum Pernah Bekerja',
+    seoTitle: 'Cara Menyusun Portofolio Tanpa Pengalaman Kerja',
     subtitle:
       'Langkah praktis mengubah proyek kuliah, studi kasus mandiri, atau karya organisasi menjadi deck portofolio terstruktur yang siap memikat user wawancara.',
     category: 'Portofolio',
@@ -271,12 +342,23 @@ export const CAREER_GUIDES = [
     updatedAt: '2026-12-04',
     author: 'Tim Redaksi FreeBuild CV',
     metaDescription:
-      'Panduan menyusun portofolio digital berbentuk deck PDF atau PPTX bagi mahasiswa dan pemula tanpa pengalaman kerja formal.',
+      'Panduan menyusun portofolio digital tanpa pengalaman kerja formal melalui studi kasus proyek kuliah, kerangka slide PDF/PPTX, serta tips presentasi.',
+    focusKeywords: ['menyusun portofolio', 'tanpa pengalaman kerja', 'portofolio'],
     keywords: [
       'cara membuat portofolio kerja',
       'portofolio tanpa pengalaman',
       'portfolio deck pdf',
       'contoh studi kasus portofolio',
+    ],
+    executivePoints: [
+      'Rekruter menilai alur berpikir dan penyelesaian masalah Anda, sehingga proyek kuliah, hackathon, dan studi kasus mandiri sangat layak masuk portofolio.',
+      'Susun setiap karya dalam kerangka 4 tahap: Latar Belakang Masalah, Peran & Tools, Proses Pengerjaan, dan Hasil Akhir.',
+      'Siapkan file PDF 16:9 yang ringan untuk lampiran lamaran dan salinan PPTX jika diminta presentasi langsung saat wawancara user.',
+    ],
+    keyTakeaways: [
+      'Tiga sampai lima studi kasus berkualitas jauh lebih kuat dibanding sepuluh tangkapan layar tanpa penjelasan',
+      'Cantumkan peran spesifik Anda apabila karya tersebut dikerjakan dalam kelompok',
+      'Lampirkan tautan demo aktif, GitHub, Figma, atau QR Code di halaman akhir deck',
     ],
     ctaLabel: 'Susun Portfolio Deck Sekarang',
     ctaPath: '/builder/portfolio',
@@ -285,31 +367,40 @@ export const CAREER_GUIDES = [
         id: 'mitos-pengalaman-klien',
         heading: 'Portofolio Tidak Harus Berasal dari Proyek Berbayar',
         paragraphs: [
-          'Banyak mahasiswa dan career switcher menunda membuat portofolio karena merasa belum pernah menangani klien resmi. Faktanya, perekrut dan manajer desain atau teknis melihat portofolio untuk menilai cara berpikir Anda dalam memecahkan masalah, bukan semata-mata merek kliennya.',
-          'Anda dapat menggunakan tugas akhir, proyek hackathon, proyek sukarela untuk UMKM sekitar, hingga studi kasus desain ulang (redesign) produk yang sudah ada.',
+          'Banyak mahasiswa dan career switcher menunda membuat portofolio karena merasa belum pernah menangani klien resmi di perusahaan. Faktanya, perekrut maupun manajer teknis melihat portofolio terutama untuk menilai cara berpikir terstruktur Anda dalam memecahkan masalah, konsistensi eksekusi visual atau teknis, dan kejelasan dokumentasi kerja.',
+          'Anda dapat mengolah tugas akhir, proyek hackathon, inisiatif sukarela membantu digitalisasi UMKM sekitar, hingga studi kasus desain ulang (redesign) aplikasi populer menjadi aset portofolio yang sangat kredibel.',
         ],
       },
       {
         id: 'struktur-slide-portofolio',
         heading: 'Struktur Halaman Ideal untuk Setiap Studi Kasus Proyek',
         paragraphs: [
-          'Alih-alih hanya menempelkan tangkapan layar hasil akhir tanpa konteks, susun setiap proyek Anda layaknya cerita singkat dalam 1 hingga 2 slide atau halaman:',
+          'Alih-alih hanya menempelkan tangkapan layar hasil akhir tanpa konteks atau narasi, susun setiap proyek Anda layaknya cerita singkat dalam 1 hingga 2 slide yang nyaman dipindai:',
         ],
         bullets: [
-          'Latar Belakang & Masalah: Apa masalah pengguna atau target bisnis yang ingin diselesaikan?',
-          'Peran & Tools Anda: Sebutkan kontribusi spesifik Anda (terutama bila proyek dikerjakan dalam tim) serta perangkat lunak yang dipakai.',
-          'Proses Pengerjaan: Tunjukkan sketsa awal, alur kerja, arsitektur, atau pertimbangan desain sebelum versi final.',
-          'Hasil & Pembelajaran: Tampilkan hasil visual terbaik beserta metrik atau pelajaran penting yang Anda peroleh.',
+          'Latar Belakang & Masalah: Jelaskan masalah pengguna, kendala operasional, atau target bisnis yang ingin diselesaikan melalui proyek ini.',
+          'Peran Spesifik & Tools: Sebutkan tanggung jawab pribadi Anda (sangat penting bila proyek dikerjakan dalam tim kuliah) serta perangkat lunak atau framework yang dipakai.',
+          'Proses Pengerjaan: Tunjukkan sketsa awal, alur riset pengguna, wireframe, arsitektur data, atau pertimbangan teknis sebelum mencapai bentuk akhir.',
+          'Hasil, Metrik & Pembelajaran: Tampilkan hasil visual terbaik beserta temuan pengujian, dampak terukur, maupun evaluasi hal yang bisa ditingkatkan pada iterasi berikutnya.',
         ],
       },
       {
         id: 'format-pdf-dan-pptx',
         heading: 'Menyiapkan Versi PDF untuk Lampiran & PPTX untuk Presentasi',
         paragraphs: [
-          'Saat mengirim lamaran lewat email atau formulir daring, format PDF (16:9 atau A4) adalah standar terbaik karena tata letaknya tidak akan berantakan di perangkat HRD mana pun.',
-          'Namun ketika Anda dipanggil ke tahap wawancara user dan diminta mempresentasikan karya secara langsung melalui Zoom atau ruang rapat, memiliki salinan PPTX yang bisa disesuaikan sangat membantu.',
+          'Saat mengirim lamaran lewat email atau portal karier, format PDF rasio lanskap (16:9) maupun A4 menjadi standar paling aman karena ukuran huruf, posisi gambar, dan warna tidak akan bergeser di perangkat penerima mana pun.',
+          'Namun ketika Anda dipanggil ke tahap wawancara user dan diminta mempresentasikan karya secara langsung via video call atau proyektor ruang rapat, memiliki salinan PowerPoint (.pptx) mempermudah penyesuaian urutan slide mengikuti durasi presentasi.',
         ],
         tip: 'Gunakan Portfolio Builder di FreeBuild CV untuk menyusun sampul, halaman profil, dan showcase proyek, lalu ekspor ke PDF maupun PPTX dari satu proyek yang sama.',
+      },
+      {
+        id: 'kesalahan-portofolio-pemula',
+        heading: 'Kesalahan Umum saat Membuat Portofolio Pertama dan Cara Menghindarinya',
+        paragraphs: [
+          'Pemula sering membuat file deck berukuran terlalu besar di atas 25 MB akibat mengunggah gambar mentah beresolusi tinggi sehingga lambat dibuka HRD saat mengunduh melalui koneksi seluler. Kompres tangkapan layar proyek secukupnya dan jaga ukuran total berkas PDF tetap nyaman pada kisaran 2 hingga 8 MB tanpa mengurangi ketajaman detail visual penting.',
+          'Selain itu, pastikan sampul depan portofolio menampilkan nama lengkap, spesialisasi peran tujuan, kota domisili, serta kontak atau tautan LinkedIn aktif agar berkas portofolio tetap mudah dikenali meskipun disimpan atau diteruskan oleh tim HRD secara terpisah dari dokumen CV utama Anda.',
+          'Terakhir, sertakan satu halaman ringkas di bagian akhir yang merangkum tautan demo langsung, repositori kode GitHub, prototipe Figma, maupun QR Code kontak agar pewawancara dapat mengeksplorasi karya Anda lebih jauh hanya dalam satu kali klik atau pemindaian singkat.',
+        ],
       },
     ],
     faqs: [
@@ -317,11 +408,16 @@ export const CAREER_GUIDES = [
         q: 'Berapa jumlah proyek ideal di dalam satu portofolio pemula?',
         a: 'Tiga hingga lima studi kasus terbaik jauh lebih efektif dibanding sepuluh proyek setengah matang. Pilih karya yang paling relevan dengan posisi yang dilamar dan jelaskan proses pengerjaannya.',
       },
+      {
+        q: 'Lebih baik mengirim portofolio dalam bentuk file PDF atau link website?',
+        a: 'Keduanya saling melengkapi. Kirim file PDF jika portal atau email meminta lampiran dokumen langsung, lalu cantumkan juga tautan situs pribadi, GitHub, Figma, atau QR Code di dalamnya bagi perekrut yang ingin melihat pratinjau interaktif.',
+      },
     ],
   },
   {
     slug: 'kesalahan-fatal-cv-yang-membuat-gagal-ats',
     title: '7 Kesalahan Format CV yang Sering Membuat Lamaran Gagal di Tahap Screening ATS',
+    seoTitle: 'Kesalahan Fatal CV dan Format CV yang Gagal ATS',
     subtitle:
       'Kenali penyebab umum CV tidak terbaca sistem atau langsung dilewati perekrut, serta langkah cepat memperbaikinya dalam hitungan menit.',
     category: 'CV & ATS',
@@ -330,41 +426,61 @@ export const CAREER_GUIDES = [
     updatedAt: '2026-12-04',
     author: 'Tim Redaksi FreeBuild CV',
     metaDescription:
-      'Kenali 7 kesalahan format dan isi CV yang membuat lamaran gagal di screening ATS atau langsung dilewati HRD, lengkap dengan cara mengatasinya.',
+      'Kenali daftar kesalahan fatal CV dan format CV yang sering membuat lamaran gagal ATS saat screening otomatis, lengkap dengan langkah memperbaikinya.',
+    focusKeywords: ['kesalahan fatal cv', 'gagal ats', 'format cv'],
     keywords: [
       'kesalahan membuat cv',
       'penyebab cv ditolak ats',
       'cara lolos screening ats',
       'kesalahan format pdf cv',
     ],
+    executivePoints: [
+      'Jangan pernah mengekspor CV sebagai file gambar JPG/PNG atau PDF hasil screenshot karena mesin ATS tidak bisa membaca teks mati.',
+      'Hindari grafik batang keahlian (skill bar), ikon pengganti label kontak, serta tata letak dua kolom bersarang untuk portal otomatis.',
+      'Gunakan judul bagian standar industri seperti Pengalaman Kerja, Pendidikan, dan Keahlian agar parser mengelompokkan data secara akurat.',
+    ],
+    keyTakeaways: [
+      'Masalah format PDF non-seleksi dan tata letak kolom acak adalah penyebab utama gagal ATS paling sering',
+      'Menyesuaikan kata kunci per jenis posisi lebih efektif dibanding mengirim satu CV generik ke semua lowongan',
+      'Audit typo dan kebersihan teks stream PDF wajib dilakukan tepat sebelum menekan tombol kirim',
+    ],
     ctaLabel: 'Perbaiki Format CV Anda',
     ctaPath: '/builder',
     sections: [
       {
         id: 'kesalahan-teknis-file',
-        heading: 'Kesalahan Teknis File & Tata Letak',
+        heading: 'Kesalahan Teknis File & Tata Letak yang Mengacaukan Parser ATS',
         paragraphs: [
-          'Banyak kandidat memiliki kualifikasi akademik dan pengalaman yang bagus, namun gugur lebih awal karena masalah teknis dokumen yang sebenarnya sangat mudah dicegah.',
+          'Banyak kandidat sebenarnya memiliki latar belakang akademik, proyek, dan magang yang sangat sesuai kualifikasi perusahaan, tetapi gugur lebih awal pada tahap penyaringan otomatis. Penyebab utamanya hampir selalu berasal dari persoalan teknis format dokumen yang sebenarnya dapat dibereskan dalam beberapa menit.',
+          'Saat parser ATS memindai PDF Anda, perangkat lunak mengekstrak aliran huruf polos sesuai urutan koordinat blok dokumen. Kesalahan tata letak di bawah ini paling sering memutus alur pembacaan sistem:',
         ],
         bullets: [
-          'Mengirim CV dalam format JPG/PNG atau PDF hasil screenshot Canva yang teksnya menjadi gambar mati sehingga tidak terbaca ATS.',
-          'Memakai diagram persentase atau bintang (misalnya "Excel 4/5 bintang") yang tidak memberi tolok ukur jelas kepada perekrut maupun mesin.',
-          'Meletakkan kontak penting di dalam header atau footer dokumen Word yang kadang diabaikan oleh parser ATS lama.',
-          'Menggunakan judul bagian yang terlalu puitis (misalnya "Perjalanan Hidupku") alih-alih istilah baku seperti "Pengalaman Kerja" atau "Pendidikan".',
+          'Mengirim CV dalam format JPG/PNG atau PDF hasil screenshot desain grafis yang teksnya menjadi gambar mati sehingga terbaca kosong oleh ATS.',
+          'Memakai diagram persentase, lingkaran skor, atau rating bintang (misalnya "Excel 4/5 bintang") yang tidak memberi tolok ukur kompetensi jelas baik bagi mesin maupun perekrut manusia.',
+          'Meletakkan nama lengkap dan nomor kontak penting di dalam fitur header atau footer dokumen Word yang kerap dilewati oleh parser ATS versi lama.',
+          'Menggunakan judul bagian yang terlalu puitis (misalnya "Jejak Langkahku") alih-alih istilah baku seperti "Pengalaman Kerja", "Pendidikan", dan "Keahlian".',
         ],
       },
       {
         id: 'kesalahan-isi-dan-konten',
-        heading: 'Kesalahan Isi & Kebiasaan Melamar',
+        heading: 'Kesalahan Isi CV & Kebiasaan Melamar yang Mengurangi Peluang Panggilan',
         paragraphs: [
-          'Selain tata letak teknis, isi CV yang terlalu generik juga mengurangi peluang Anda dipanggil wawancara.',
+          'Selain faktor keterbacaan teknis, cara menyusun isi pengalaman kerja dan kebiasaan pengiriman berkas yang seragam juga sering menjadi alasan CV dilewati dalam hitungan detik oleh tim rekrutmen:',
         ],
         bullets: [
-          'Satu CV yang sama persis dikirim ke lima bidang pekerjaan yang bertolak belakang tanpa penyesuaian ringkasan dan keahlian.',
-          'Mencantumkan informasi pribadi sensitif yang tidak diperlukan (seperti nomor KTP, status pernikahan, agama, atau tinggi badan) kecuali diminta khusus oleh instansi tertentu.',
-          'Kesalahan ketik (typo) pada nama perusahaan, alamat email, atau istilah teknis bidang Anda sendiri.',
+          'Satu CV yang sama persis dikirim ke lima bidang pekerjaan bertolak belakang tanpa penyesuaian Ringkasan Profil maupun urutan daftar keahlian.',
+          'Mencantumkan data pribadi sensitif yang tidak diperlukan untuk seleksi awal (seperti nomor NIK/KTP, status pernikahan, agama, atau alamat rumah terlalu detail) kecuali diminta khusus oleh instansi pemerintahan.',
+          'Kesalahan ketik (typo) pada alamat email aktif, tautan LinkedIn rusak, atau penulisan istilah teknis utama di bidang pekerjaan Anda sendiri.',
         ],
         tip: 'Simpan template dasar CV Anda di akun FreeBuild CV, lalu buat salinan terpisah per kategori posisi tujuan (misalnya versi Admin, versi Digital Marketing, dan versi Data Analyst).',
+      },
+      {
+        id: 'langkah-perbaikan-cepat-cv',
+        heading: 'Urutan Perbaikan 15 Menit agar CV Anda Lolos Audit ATS',
+        paragraphs: [
+          'Mulailah dengan memindahkan seluruh informasi CV lama Anda ke tata letak satu kolom berfont standar (Arial, Calibri, Inter, atau Plus Jakarta Sans) dengan ukuran isi 10 hingga 11.5 pt dan spasi antarbaris yang lega. Setelah itu, blok seluruh teks pada file PDF hasil ekspor dan tempel ke Notepad untuk memeriksa apakah urutannya rapi lurus dari bagian kontak paling atas hingga daftar sertifikasi paling bawah.',
+          'Jika susunan sudah linear dan seluruh kata kunci dari iklan lowongan tercantum secara wajar di Ringkasan Profil, pengalaman kerja, dan keahlian, jalankan pemeriksaan akhir memakai fitur Cek Kualitas CV untuk memastikan skor keterbacaan stream PDF optimal sebelum Anda melamar ke portal perusahaan.',
+        ],
       },
     ],
     faqs: [
@@ -372,11 +488,16 @@ export const CAREER_GUIDES = [
         q: 'Bagaimana cara mengecek apakah file PDF CV sudah terbaca rapi oleh ATS?',
         a: 'Coba blok seluruh teks di PDF Anda lalu salin ke Notepad, atau unggah langsung ke fitur Cek Kualitas CV di FreeBuild CV untuk memeriksa urutan stream teks dan kelengkapan elemen ATS.',
       },
+      {
+        q: 'Apakah menggunakan warna tipis atau garis pemisah diperbolehkan pada CV ATS?',
+        a: 'Garis horizontal tipis, teks tebal (bold) pada judul bagian, dan warna aksen gelap yang kontras masih aman untuk ATS selama tidak membungkus teks dalam kotak gambar atau tabel kompleks.',
+      },
     ],
   },
   {
     slug: 'tips-menggunakan-qr-code-pada-cv-lamaran',
     title: 'Cara Memanfaatkan QR Code Portofolio & vCard di CV agar Lebih Profesional',
+    seoTitle: 'Tips Memakai QR Code pada CV Lamaran Profesional',
     subtitle:
       'Memudahkan HRD membuka portofolio, LinkedIn, atau menyimpan kontak Anda langsung dari CV cetak maupun PDF lewat satu kali pemindaian QR Code.',
     category: 'Personal Branding',
@@ -385,12 +506,23 @@ export const CAREER_GUIDES = [
     updatedAt: '2026-12-04',
     author: 'Tim Redaksi FreeBuild CV',
     metaDescription:
-      'Manfaat menyematkan QR Code portofolio dan kartu nama digital vCard pada CV cetak maupun PDF agar HRD mudah mengakses karya dan kontak Anda.',
+      'Manfaat menyematkan QR Code pada CV lamaran dan kartu nama digital vCard agar HRD mudah memindai portofolio, LinkedIn, maupun kontak Anda cepat.',
+    focusKeywords: ['qr code pada cv', 'cv lamaran', 'qr code'],
     keywords: [
       'qr code di cv',
       'kartu nama digital vcard',
       'qr code portofolio',
       'personal branding pelamar kerja',
+    ],
+    executivePoints: [
+      'QR Code menjembatani CV cetak saat wawancara tatap muka langsung menuju portofolio digital, GitHub, atau vCard pelamar.',
+      'Pertahankan email, nomor telepon, dan tautan teks asli di header agar parser ATS tetap membaca informasi kontak sepenuhnya.',
+      'Gunakan ukuran cetak minimal 2 x 2 cm dengan kontras gelap-terang tinggi serta selalu uji pindai sebelum PDF dikirim.',
+    ],
+    keyTakeaways: [
+      'Tautan portofolio atau kartu nama digital vCard adalah isi QR Code paling relevan di CV',
+      'Selalu berikan label singkat di bawah kode QR seperti "Scan Portofolio" atau "Simpan Kontak"',
+      'Pisahkan versi CV ATS polos untuk portal otomatis dan versi ber-QR untuk email langsung atau wawancara fisik',
     ],
     ctaLabel: 'Buat QR Code & vCard Gratis',
     ctaPath: '/qr-generator',
@@ -399,27 +531,36 @@ export const CAREER_GUIDES = [
         id: 'mengapa-qr-code-di-cv',
         heading: 'Jembatan Cepat antara Dokumen Statis dan Karya Digital',
         paragraphs: [
-          'Saat HRD mencetak CV Anda untuk dibawa ke meja wawancara tatap muka, tautan URL panjang seperti https://behance.net/nama-anda/proyek-terbaru tidak mungkin diklik langsung di atas kertas. Di sinilah QR Code berfungsi sangat efektif.',
-          'Dengan memindai QR Code kecil yang rapi di pojok kanan atas atau di samping ringkasan kontak, pewawancara dapat langsung membuka situs portofolio, repositori GitHub, atau profil kartu nama digital (vCard) Anda di ponsel mereka.',
+          'Saat HRD mencetak CV Anda untuk dibawa ke meja wawancara tatap muka maupun pameran bursa kerja (job fair), tautan URL panjang tidak mungkin diklik langsung di atas selembar kertas dan terlalu merepotkan bila harus diketik manual huruf per huruf. Di sinilah peran QR Code menjadi sangat efektif.',
+          'Dengan memindai satu QR Code kecil yang rapi di area kontak atau pojok kanan atas tata letak Creative Management, pewawancara bisa langsung membuka situs portofolio proyek, halaman demo aplikasi, atau profil kartu nama digital (vCard) Anda di ponsel mereka hanya dalam dua detik.',
         ],
       },
       {
         id: 'jenis-qr-untuk-pelamar',
         heading: 'Jenis Tautan Terbaik untuk Dipasang sebagai QR Code CV',
         paragraphs: [
-          'Agar tidak membingungkan, pastikan setiap QR Code disertai label teks singkat di bawahnya sehingga orang tahu apa yang akan terbuka sebelum memindai.',
+          'Agar tidak membingungkan penerima lamaran, pastikan setiap QR Code selalu disertai label teks singkat di bawah atau sampingnya sehingga orang mengetahui tujuan tautan sebelum memindai kamera:',
         ],
         bullets: [
-          'QR vCard (Kartu Nama Digital): Berisi nama, foto profesional, tombol cepat WhatsApp, email, LinkedIn, dan tombol Simpan Kontak (.vcf).',
-          'QR Portofolio / Demo Proyek: Mengarah langsung ke halaman daftar proyek terbaik Anda.',
-          'QR Video Perkenalan atau Sertifikat Terverifikasi: Berguna untuk posisi komunikasi, pengajar, atau presenter.',
+          'QR vCard (Kartu Nama Digital): Berisi nama lengkap, foto profesional, jabatan target, tombol cepat WhatsApp, email, tautan LinkedIn, serta tombol Simpan Kontak (.vcf).',
+          'QR Portofolio / Demo Proyek: Mengarah langsung ke daftar studi kasus proyek terbaik Anda bagi kandidat desain, pemasaran digital, maupun pengembang perangkat lunak.',
+          'QR Video Perkenalan atau Sertifikat Terverifikasi: Bermanfaat untuk posisi komunikasi publik, pengajar, trainer, atau kandidat dengan portofolio multimedia.',
         ],
       },
       {
         id: 'aturan-desain-qr-agar-terpindai',
         heading: 'Aturan Ukuran dan Kontras QR agar Selalu Mudah Dipindai',
         paragraphs: [
-          'Jangan memperkecil QR Code hingga terlalu rapat atau menggunakan warna modul yang terlalu tipis di atas latar terang. Pastikan kontras warna gelap-terang tetap tinggi, gunakan ukuran minimal sekitar 2 x 2 cm pada cetakan A4, dan selalu uji pindai dengan kamera ponsel sebelum mengirim PDF.',
+          'Jangan memperkecil QR Code hingga modulnya terlalu rapat atau memakai warna pastel tipis di atas latar putih yang sulit ditangkap kamera ponsel dalam cahaya ruangan redup. Pastikan kontras warna gelap-terang tetap tajam, sisakan ruang putih (quiet zone) di sekeliling kotak QR, gunakan ukuran minimal sekitar 2 x 2 cm untuk cetakan kertas A4, serta selalu uji pindai langsung menggunakan dua perangkat ponsel berbeda sebelum mengirim PDF.',
+        ],
+      },
+      {
+        id: 'kesalahan-penempatan-qr-cv',
+        heading: 'Kesalahan Teknis saat Memasang QR Code di CV Cetak & Digital',
+        paragraphs: [
+          'Kesalahan yang paling sering terjadi adalah mengganti seluruh alamat email dan nomor telepon di header menjadi QR Code semata tanpa menyertakan tulisan teksnya. Apabila file tersebut diunggah ke portal ATS, sistem pembacaan teks tidak dapat memindai gambar kotak QR sehingga informasi kontak Anda berisiko terbaca kosong atau gagal terindeks.',
+          'Kesalahan lainnya adalah menautkan QR Code ke folder penyimpanan cloud yang masih terkunci (akses dibatasi) sehingga pewawancara gagal melihat berkas portofolio saat mencoba membukanya. Pastikan seluruh tautan di balik kode QR bersifat publik atau dapat dilihat siapa saja yang memiliki tautan.',
+          'Solusi terbaik adalah tetap menulis seluruh identitas kontak sebagai teks normal yang bisa diklik di bagian atas dokumen, menyiapkan versi satu kolom bersih untuk portal rekrutmen otomatis, serta menambahkan QR Code sebagai pelengkap visual berlabel jelas pada template Creative Management maupun cetakan kertas yang dibawa saat wawancara luring.',
         ],
       },
     ],
@@ -428,11 +569,16 @@ export const CAREER_GUIDES = [
         q: 'Apakah memasang QR Code di CV akan mengganggu mesin ATS?',
         a: 'Selama informasi kontak utama (nama, email, nomor telepon, dan tautan teks) tetap ditulis sebagai teks biasa di header CV, penambahan QR Code kecil di template kreatif atau cetakan fisik tidak menghilangkan data teks yang dibaca ATS.',
       },
+      {
+        q: 'Apakah URL di balik QR Code CV perlu dipersingkat terlebih dahulu?',
+        a: 'Sangat disarankan memakai URL singkat atau halaman tautan terpusat seperti fitur Halaman QR FreeBuild CV agar pola titik QR Code tidak terlalu padat dan lebih cepat terpindai kamera.',
+      },
     ],
   },
   {
     slug: 'persiapan-melamar-kerja-magang-sampai-interview',
     title: 'Checklist Melamar Kerja & Magang: Dari Optimasi CV hingga Follow-Up HRD',
+    seoTitle: 'Persiapan Melamar Kerja Magang sampai Interview',
     subtitle:
       'Alur kerja sistematis mencari kerja agar proses melamar Anda lebih terarah, terukur, dan meningkatkan rasio panggilan wawancara.',
     category: 'Tips Karier',
@@ -441,12 +587,23 @@ export const CAREER_GUIDES = [
     updatedAt: '2026-12-04',
     author: 'Tim Redaksi FreeBuild CV',
     metaDescription:
-      'Panduan langkah demi langkah persiapan melamar kerja dan magang: riset posisi, penyesuaian CV, menulis email lamaran, hingga etika follow-up HRD.',
+      'Panduan persiapan melamar kerja magang dari optimasi CV, pengiriman email lamaran, pelacakan status rekrutmen, hingga menghadapi tahap interview HRD.',
+    focusKeywords: ['persiapan melamar kerja', 'melamar kerja magang', 'interview'],
     keywords: [
       'persiapan melamar kerja',
       'checklist melamar magang',
       'etika follow up hrd',
       'cara kirim cv lewat email',
+    ],
+    executivePoints: [
+      'Fokus pada 2–3 target posisi utama dengan versi CV yang disesuaikan daripada mengirim satu draf seragam secara acak.',
+      'Kirim email lamaran dengan subjek jelas, badan email tiga paragraf singkat, dan lampiran PDF ringan di bawah 5 MB.',
+      'Catat seluruh lamaran dalam tabel tracker sederhana agar siap saat mendapat panggilan mendadak dari tim HRD.',
+    ],
+    keyTakeaways: [
+      'Kualitas penyesuaian kata kunci jauh lebih menentukan peluang panggilan dibanding kuantitas sebar CV acak',
+      'Follow-up sopan dapat dikirim satu kali setelah 7–10 hari kerja tanpa kabar dari email lamaran langsung',
+      'Persiapan H-1 interview mencakup riset profil perusahaan, latihan cerita proyek berbasis STAR, dan uji teknis perangkat',
     ],
     ctaLabel: 'Siapkan Dokumen Lamaran Anda',
     ctaPath: '/builder',
@@ -455,29 +612,38 @@ export const CAREER_GUIDES = [
         id: 'tahap-riset-dan-penyesuaian',
         heading: '1. Kelompokkan Target Posisi dan Lakukan Penyesuaian CV',
         paragraphs: [
-          'Mengirim 100 lamaran secara acak dengan dokumen yang sama biasanya memberikan hasil lebih rendah daripada mengirim 20 lamaran yang terukur dan disesuaikan.',
-          'Tentukan maksimal 2 hingga 3 jalur peran yang paling sesuai dengan bekal Anda, lalu buat versi CV khusus untuk masing-masing jalur tersebut agar ringkasan profil, urutan proyek, dan keahlian terasa tepat sasaran.',
+          'Mengirim 100 lamaran secara acak memakai dokumen yang sama persis biasanya memberikan rasio panggilan lebih rendah dibandingkan mengirim 20 lamaran yang diriset dan disesuaikan dengan kebutuhan tiap lowongan.',
+          'Tentukan maksimal 2 hingga 3 jalur peran yang paling selaras dengan latar belakang studi atau pengalaman proyek Anda, lalu siapkan versi CV khusus per jalur agar Ringkasan Profil, urutan pengalaman relevan, dan daftar keahlian terasa tepat sasaran bagi perekrut.',
         ],
       },
       {
         id: 'etika-email-lamaran',
         heading: '2. Menulis Subjek & Badan Email Lamaran yang Sopan dan Padat',
         paragraphs: [
-          'Jika lowongan meminta pengiriman lewat email, jangan pernah mengirim dokumen kosong tanpa kalimat pengantar di badan email.',
+          'Jika lowongan mencantumkan alamat email rekrutmen langsung, jangan pernah mengirim dokumen kosong tanpa kalimat pengantar di badan email karena hal tersebut mencerminkan ketidaksiapan komunikasi profesional.',
         ],
         bullets: [
-          'Subjek Email: Ikuti format yang diminta lowongan; jika tidak ada, gunakan format: Lamaran [Nama Posisi] - [Nama Lengkap].',
-          'Isi Email (3 paragraf pendek): Sapaan sopan, posisi yang dilamar dan dari mana mengetahui lowongan, 2 sampai 3 poin kekuatan paling relevan Anda, serta pernyataan lampiran CV dan portofolio.',
-          'Ukuran Lampiran: Usahakan total ukuran PDF CV dan portofolio tetap ringan (di bawah 3 hingga 5 MB) agar cepat dibuka di perangkat penerima.',
+          'Subjek Email: Ikuti aturan format yang tertulis pada poster lowongan; apabila tidak ditentukan, gunakan pola ringkas: Lamaran [Nama Posisi] - [Nama Lengkap].',
+          'Isi Email (3 Paragraf Pendek): Sapaan sopan, posisi yang dilamar beserta sumber informasi lowongan, 2–3 kalimat ringkas berisi bukti kontribusi paling relevan, serta daftar lampiran CV dan portofolio.',
+          'Ukuran & Nama File Lampiran: Usahakan total file PDF tetap ringan (di bawah 3–5 MB) dan gunakan nama berkas profesional tanpa spasi berantakan atau kata "Final Revisi".',
         ],
       },
       {
         id: 'tracking-dan-followup',
         heading: '3. Catat Lamaran dan Lakukan Follow-Up dengan Profesional',
         paragraphs: [
-          'Gunakan tabel sederhana (spreadsheet atau catatan pribadi) untuk mencatat nama perusahaan, tanggal melamar, tautan lowongan, dan versi CV yang Anda kirim. Catatan ini sangat menyelamatkan ketika HRD menelepon mendadak beberapa minggu kemudian.',
-          'Jika belum ada kabar setelah 7 hingga 10 hari kerja sejak penutupan atau pengiriman email langsung, Anda boleh mengirim satu pesan follow-up singkat yang sopan untuk menanyakan status proses rekrutmen tanpa terkesan mendesak.',
+          'Gunakan tabel pelacakan sederhana di spreadsheet atau catatan pribadi untuk menyimpan nama perusahaan, posisi yang dilamar, tanggal pengiriman, tautan iklan lowongan, serta versi CV mana yang Anda unggah. Catatan ini sangat menyelamatkan ketika tim HRD menghubungi mendadak dua minggu kemudian.',
+          'Apabila belum menerima pembaruan status setelah 7 hingga 10 hari kerja sejak penutupan pendaftaran atau pengiriman email langsung, Anda boleh mengirimkan satu pesan follow-up singkat yang sopan guna menanyakan kelanjutan proses rekrutmen tanpa terkesan memaksa.',
         ],
+      },
+      {
+        id: 'persiapan-dasar-menuju-interview',
+        heading: '4. Persiapan Teknis H-1 Menjelang Undangan Interview Kerja',
+        paragraphs: [
+          'Begitu panggilan wawancara masuk, baca kembali iklan lowongan beserta salinan versi CV yang Anda kirimkan untuk perusahaan tersebut agar jawaban Anda konsisten dengan dokumen yang dipegang pewawancara. Siapkan setidaknya 3 cerita pencapaian nyata atau penyelesaian masalah memakai metode STAR (Situation, Task, Action, Result) sehingga penjelasan mengenai pengalaman magang, proyek kuliah, ataupun koordinasi tim terdengar runtut dan konkret.',
+          'Untuk wawancara daring melalui Zoom atau Google Meet, uji koneksi internet, kualitas mikrofon, pencahayaan wajah, serta kerapian latar ruangan minimal 30 menit sebelumnya. Siapkan pula salinan deck portofolio dalam format PDF di layar perangkat Anda apabila pewawancara meminta Anda mempresentasikan studi kasus karya secara langsung.',
+        ],
+        tip: 'Sebelum sesi wawancara berakhir, siapkan dua pertanyaan cerdas untuk pewawancara, misalnya mengenai target tim dalam 90 hari pertama atau budaya kolaborasi antar divisi.',
       },
     ],
     faqs: [
@@ -485,11 +651,16 @@ export const CAREER_GUIDES = [
         q: 'Kapan waktu terbaik mengirim email lamaran kerja?',
         a: 'Hari kerja (Senin sampai Kamis) sekitar pukul 08.30 hingga 11.00 WIB biasanya paling ideal karena kotak masuk HRD aktif dipantau di awal jam kerja.',
       },
+      {
+        q: 'Apa yang harus dilakukan jika dihubungi HRD lewat WhatsApp atau telepon mendadak?',
+        a: 'Jawab dengan salam sopan dan tenang. Jika Anda sedang berada di lokasi bising, tanyakan apakah boleh menelepon balik dalam 10–15 menit agar Anda bisa membuka catatan lamaran dan berbicara di tempat kondusif.',
+      },
     ],
   },
   {
     slug: 'panduan-cek-skor-cv-ats-sebelum-melamar',
     title: 'Cara Mengevaluasi Kualitas dan Struktur Teknis CV PDF Sebelum Dikirim ke HRD',
+    seoTitle: 'Panduan Cek Skor CV ATS Sebelum Melamar Kerja',
     subtitle:
       'Audit mandiri untuk memastikan teks PDF terbaca linear, kontras rapi, kata kunci terukur, dan bebas jebakan format sebelum Anda menekan tombol kirim.',
     category: 'CV & ATS',
@@ -498,13 +669,24 @@ export const CAREER_GUIDES = [
     updatedAt: '2026-12-04',
     author: 'Tim Redaksi FreeBuild CV',
     metaDescription:
-      'Pelajari cara mengecek kualitas teknis PDF, keterbacaan stream teks ATS, ukuran file, dan kelengkapan isi CV sebelum melamar kerja.',
+      'Pelajari cara cek skor CV ATS sebelum melamar kerja: uji stream teks PDF, kelengkapan bagian inti, kata kunci, hingga ukuran file yang optimal HRD.',
+    focusKeywords: ['cek skor cv ats', 'skor cv ats', 'sebelum melamar'],
     keywords: [
       'cek skor cv ats',
       'audit cv pdf',
       'cek kualitas cv online',
       'urutan stream teks pdf',
       'review cv ats gratis',
+    ],
+    executivePoints: [
+      'Lakukan audit teknis struktur PDF sebelum melamar agar urutan stream teks terbaca berurutan dari atas ke bawah oleh sistem ATS.',
+      'Pastikan 4 komponen wajib lengkap: identitas kontak teks, struktur bagian standar, kata kunci bernilai angka, serta ukuran file ringan.',
+      'Perbaiki temuan kritis terlebih dahulu mulai dari keterbacaan teks PDF sebelum memoles aspek estetika sekunder.',
+    ],
+    keyTakeaways: [
+      'CV yang terlihat rapi di layar belum tentu memiliki urutan teks internal (stream order) yang runtut',
+      'Ukuran PDF ideal untuk CV teks 1–2 halaman adalah di bawah 2 MB agar cepat dibuka lewat jaringan seluler',
+      'Pemeriksaan mandiri dengan alat audit CV menghemat waktu sebelum mengirim lamaran massal',
     ],
     ctaLabel: 'Cek Kualitas CV Anda Sekarang',
     ctaPath: '/cek-cv',
@@ -513,23 +695,32 @@ export const CAREER_GUIDES = [
         id: 'mengapa-audit-pdf-penting',
         heading: 'Mengapa Tampilan Bagus di Layar Belum Tentu Terbaca Baik oleh ATS',
         paragraphs: [
-          'Banyak pelamar hanya mengecek tampilan CV secara visual di layar laptop, padahal parser ATS membaca struktur teks internal (stream order) di dalam file PDF. Pada desain berbasis kotak teks mengambang, susunan kalimat bisa melompat dari kolom kanan ke kiri lalu kembali ke tengah.',
-          'Pemeriksaan sebelum kirim membantu Anda mendeteksi apakah judul bagian, tanggal pengalaman, dan rincian skill terbaca secara berurutan dari atas ke bawah.',
+          'Banyak pelamar hanya mengecek tampilan CV secara visual di layar laptop, padahal parser ATS bekerja dengan membaca aliran objek teks internal (stream order) di dalam kode file PDF. Pada desain yang dibuat dengan kotak teks mengambang (text box) berlapis, susunan kalimat saat diekstrak bisa melompat dari kolom kanan ke kiri lalu kembali ke tengah sehingga merusak konteks riwayat kerja.',
+          'Pemeriksaan menyeluruh sebelum menekan tombol kirim membantu Anda mendeteksi dini apakah nama lengkap, judul bagian, rentang tanggal pengalaman, hingga daftar skill terbaca utuh secara berurutan dari atas ke bawah.',
         ],
       },
       {
         id: 'empat-indikator-audit-cv',
         heading: 'Empat Indikator Utama dalam Audit Mandiri CV',
         paragraphs: [
-          'Gunakan daftar pemeriksaan berikut setiap kali Anda selesai mengekspor file PDF baru:',
+          'Gunakan daftar pemeriksaan teknis dan konten berikut setiap kali Anda selesai mengekspor salinan PDF baru dari editor mana pun:',
         ],
         bullets: [
-          'Integritas Teks & Alur Linear: Pastikan seluruh teks dapat diseleksi dan disalin secara berurutan tanpa karakter rusak.',
-          'Kelengkapan Identitas & Bagian Inti: Periksa keberadaan nama lengkap, nomor aktif, email profesional, ringkasan profil, pendidikan, pengalaman/proyek, dan daftar keahlian.',
-          'Kepadatan Kata Kunci & Angka Dampak: Pastikan poin pengalaman memakai kata kerja aktif dan mencantumkan metrik atau skala pekerjaan bila memungkinkan.',
-          'Ukuran File & Jumlah Halaman: Idealnya di bawah 2 MB untuk CV teks 1 sampai 2 halaman agar cepat diunggah pada koneksi seluler.',
+          'Integritas Teks & Alur Linear: Pastikan seluruh teks dapat diblok dan disalin secara berurutan tanpa huruf terpotong, karakter aneh, atau lompatan kolom.',
+          'Kelengkapan Identitas & Bagian Inti: Periksa keberadaan nama lengkap, nomor aktif, email profesional, Ringkasan Profil, Pendidikan, Pengalaman atau Proyek, serta daftar Keahlian.',
+          'Kepadatan Kata Kunci & Angka Dampak: Pastikan poin pengalaman memakai kata kerja aktif dan mencantumkan metrik atau skala pekerjaan terukur bila memungkinkan.',
+          'Ukuran File & Jumlah Halaman: Idealnya di bawah 2 MB untuk CV teks 1 sampai 2 halaman agar cepat diunggah pada portal karier melalui koneksi seluler.',
         ],
         tip: 'Anda dapat mengunggah PDF CV yang sudah ada ke halaman Cek CV di FreeBuild CV untuk melihat analisis urutan stream teks dan rekomendasi perbaikan per bagian secara otomatis.',
+      },
+      {
+        id: 'interpretasi-hasil-cek-cv',
+        heading: 'Cara Membaca Temuan Audit CV dan Menentukan Prioritas Perbaikan',
+        paragraphs: [
+          'Ketika hasil audit CV menunjukkan skor rendah atau peringatan merah pada bagian pembacaan teks, prioritaskan perbaikan fondasi berkas lebih dulu: hilangkan elemen grafis di balik huruf, singkirkan grafik batang persentase keahlian (skill bar), ubah tata letak multi-kolom bersarang menjadi satu kolom vertikal, dan ekspor ulang langsung menjadi PDF berbasis teks terseleksi bukan tangkapan gambar.',
+          'Setelah masalah keterbacaan teks internal beres dan seluruh bagian utama terbaca berurutan dari atas ke bawah, barulah Anda masuk ke tahap optimasi isi seperti menyelaraskan judul bagian baku (Pengalaman Kerja, Pendidikan, Keahlian), menambahkan kata kunci kompetensi dari iklan lowongan target pada Ringkasan Profil, serta mengganti kalimat tugas umum dengan poin pencapaian terukur yang disertai angka dampak nyata.',
+          'Lakukan pengujian ulang satu kali lagi setelah melakukan revisi untuk memastikan skor audit meningkat, tidak ada pemutusan baris aneh di sudut halaman, ukuran dokumen tetap ringan di bawah 2 MB, serta tautan email maupun LinkedIn dapat diklik aktif sebelum berkas dikirim ke portal rekrutmen maupun email HRD.',
+        ],
       },
     ],
     faqs: [
@@ -537,11 +728,16 @@ export const CAREER_GUIDES = [
         q: 'Apakah file CV berformat Word (.docx) lebih aman daripada PDF?',
         a: 'Mayoritas sistem ATS modern membaca PDF berbasis teks dengan baik sekaligus menjaga tata letak agar tidak bergeser seperti di DOCX. Pastikan saja PDF diekspor langsung dari teks, bukan hasil pindaian gambar.',
       },
+      {
+        q: 'Apakah skor CV 85 ke atas menjamin pasti dipanggil interview?',
+        a: 'Skor teknis memastikan CV Anda lolos membaca mesin dan nyaman dipindai perekrut tanpa hambatan format. Keputusan panggilan wawancara tetap ditentukan oleh kecocokan kualifikasi pengalaman, keahlian inti, dan kebutuhan tim saat itu.',
+      },
     ],
   },
   {
     slug: 'panduan-menulis-cover-letter-dan-email-lamaran',
     title: 'Cara Menulis Cover Letter & Badan Email Lamaran Kerja yang Rapi Beserta Contoh',
+    seoTitle: 'Panduan Menulis Cover Letter dan Email Lamaran Rapi',
     subtitle:
       'Struktur surat lamaran kerja singkat yang langsung menjawab kebutuhan posisi, tanpa kalimat bertele-tele, dalam Bahasa Indonesia maupun Bahasa Inggris.',
     category: 'Tips Karier',
@@ -550,12 +746,23 @@ export const CAREER_GUIDES = [
     updatedAt: '2026-12-04',
     author: 'Tim Redaksi FreeBuild CV',
     metaDescription:
-      'Panduan praktis menulis cover letter dan badan email lamaran kerja untuk HRD lengkap dengan struktur tiga paragraf dan contoh Bahasa Indonesia serta Inggris.',
+      'Panduan menulis cover letter dan badan email lamaran kerja untuk HRD lengkap dengan kerangka tiga paragraf padat serta contoh bahasa Indonesia.',
+    focusKeywords: ['menulis cover letter', 'cover letter', 'email lamaran'],
     keywords: [
       'contoh email lamaran kerja',
       'cara membuat cover letter',
       'body email lamaran kerja hrd',
       'template surat lamaran kerja',
+    ],
+    executivePoints: [
+      'Gunakan panjang ringkas 120–180 kata (3 paragraf) agar nyaman dibaca cepat oleh HRD baik dari layar desktop maupun ponsel.',
+      'Tonjolkan 1–2 bukti pengalaman magang atau pencapaian kerja yang paling relevan, alih-alih menyalin ulang isi CV kata per kata.',
+      'Pastikan subjek email jelas, nama perusahaan tujuan benar, dan berkas PDF lampiran siap dibuka sebelum menekan tombol kirim.',
+    ],
+    keyTakeaways: [
+      'Paragraf pembuka menjawab posisi yang dilamar dan latar belakang utama dalam 2 kalimat',
+      'Paragraf tengah menonjolkan kontribusi dan angka pencapaian yang menjawab kebutuhan lowongan',
+      'Selalu uji kirim ke email pribadi lebih dulu guna mengecek lampiran dan penulisan nama perusahaan',
     ],
     ctaLabel: 'Susun CV Pendamping Gratis',
     ctaPath: '/builder',
@@ -564,20 +771,20 @@ export const CAREER_GUIDES = [
         id: 'peran-cover-letter',
         heading: 'Fungsi Cover Letter dan Badan Email di Mata HRD',
         paragraphs: [
-          'Jika CV merangkum riwayat Anda secara terstruktur, cover letter atau badan email pengantar memberi konteks mengapa Anda melamar ke perusahaan tersebut dan bagian pengalaman mana yang paling relevan untuk dibaca lebih dulu.',
-          'HRD biasanya hanya punya waktu puluhan detik untuk membaca email masuk. Paragraf pembuka yang terlalu panjang atau menyalin isi CV kata demi kata justru menurunkan minat baca.',
+          'Jika CV merangkum riwayat pendidikan dan pengalaman secara terstruktur, cover letter atau badan email pengantar memberi konteks mengapa Anda melamar ke perusahaan tersebut serta bagian pengalaman mana yang paling layak diperhatikan HRD lebih dulu.',
+          'Tim rekrutmen sering menerima ratusan email masuk setiap minggu dan hanya punya puluhan detik per pelamar. Paragraf pengantar yang terlalu bertele-tele atau menyalin isi CV kata demi kata justru menurunkan minat baca penerima.',
         ],
       },
       {
         id: 'kerangka-tiga-paragraf',
         heading: 'Kerangka 3 Paragraf yang Padat (120 sampai 180 Kata)',
         paragraphs: [
-          'Susun badan email maupun surat lamaran PDF dalam tiga bagian singkat berikut:',
+          'Susun badan email maupun surat lamaran PDF dalam tiga bagian singkat yang mengalir jelas berikut:',
         ],
         bullets: [
-          'Paragraf Pembuka: Sebutkan posisi yang dilamar, sumber informasi lowongan, dan latar belakang ringkas Anda saat ini.',
-          'Paragraf Nilai & Bukti: Pilih 1 atau 2 pengalaman proyek, magang, atau pencapaian kerja yang paling cocok dengan syarat utama pada lowongan.',
-          'Paragraf Penutup: Sampaikan keterbukaan untuk tahap wawancara, daftar lampiran (CV dan portofolio), serta salam penutup profesional lengkap dengan nomor kontak.',
+          'Paragraf Pembuka: Sebutkan nama posisi yang dilamar secara tepat, sumber informasi lowongan, serta latar belakang akademik atau pengalaman Anda saat ini secara ringkas.',
+          'Paragraf Nilai & Bukti: Pilih 1 atau 2 proyek, pengalaman magang, atau pencapaian kerja dengan hasil terukur yang paling sesuai dengan syarat utama pada lowongan.',
+          'Paragraf Penutup: Sampaikan keterbukaan untuk diskusi atau wawancara lanjutan, daftar lampiran (CV dan portofolio), serta salam penutup profesional beserta nomor WhatsApp dan email aktif.',
         ],
       },
       {
@@ -589,11 +796,23 @@ export const CAREER_GUIDES = [
         ],
         tip: 'Selalu kirim email percobaan ke alamat email Anda sendiri terlebih dahulu untuk memastikan file lampiran PDF bisa dibuka dan nama perusahaan tujuan tertulis benar.',
       },
+      {
+        id: 'kesalahan-email-lamaran-dan-contoh-inggris',
+        heading: 'Contoh Singkat Bahasa Inggris & Kesalahan yang Harus Dihindari',
+        paragraphs: [
+          'Untuk lowongan perusahaan multinasional atau startup yang mencantumkan iklan berbahasa Inggris, terapkan kerangka tiga paragraf yang sama dengan nada profesional yang lugas dan sopan: awali dengan menyebutkan posisi tujuan serta latar studi atau pengalaman singkat, lanjutkan dengan satu bukti kontribusi atau proyek terukur yang paling relevan, dan akhiri dengan kesiapan berdiskusi lebih lanjut serta penyebutan berkas CV PDF terlampir.',
+          'Sebaliknya, hindari beberapa kesalahan fatal yang sering langsung menggugurkan pelamar pada tahap penyaringan email, seperti lupa mengganti nama perusahaan tujuan dari draf email lamaran sebelumnya (copy-paste), mengirim dari alamat email bernuansa tidak formal, mengosongkan subjek email, atau lupa melampirkan file CV dan portofolio padahal di badan kalimat tertulis "terlampir dokumen lamaran saya". Luangkan waktu satu menit mengecek seluruh detail sebelum menekan tombol kirim.',
+        ],
+      },
     ],
     faqs: [
       {
         q: 'Apakah badan email lamaran perlu dibuat sama panjang dengan surat lamaran PDF?',
         a: 'Tidak. Untuk email, cukup 3 paragraf pendek yang mudah dibaca di layar HP. Jika perusahaan meminta file Cover Letter PDF terpisah, Anda bisa menuliskan detail motivasi yang sedikit lebih lengkap dalam 1 halaman A4.',
+      },
+      {
+        q: 'Bagaimana jika nama HRD penerima tidak tercantum di iklan lowongan?',
+        a: 'Anda dapat menggunakan sapaan netral dan sopan seperti "Yth. Tim Rekrutmen [Nama Perusahaan]" dalam Bahasa Indonesia, atau "Dear Hiring Team at [Company Name]" untuk lamaran berbahasa Inggris.',
       },
     ],
   },

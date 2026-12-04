@@ -10,13 +10,14 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  Sparkles,
   Star,
   Trash2,
 } from 'lucide-react';
 import { GUIDE_CATEGORIES } from '../../data/careerGuides';
 import type { CareerGuide } from '../../data/careerGuidesData.d.ts';
 import { getJakartaDateString } from '../../lib/deviceInfo';
-import { evaluateGuideSeoScore } from '../../lib/guideSeoCore.js';
+import { evaluateGuideSeoScore, getGuideEffectiveContentHtml } from '../../lib/guideSeoCore.js';
 import {
   type AdminGuideFormValues,
   createEmptyGuideDraft,
@@ -25,6 +26,7 @@ import {
   guideToFormValues,
   saveAdminGuide,
   seedDefaultGuidesToDb,
+  syncBuiltinSeoGuidesToDb,
 } from '../../lib/guideService';
 import { showConfirm, showDeleteConfirm, showError, showSuccess } from '../../utils/swal';
 import AdminGuideEditor from './AdminGuideEditor';
@@ -55,6 +57,7 @@ export default function AdminGuidesTab({
   const [editorKeepOpen, setEditorKeepOpen] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isSeeding, setIsSeeding] = useState<boolean>(false);
+  const [isSyncingSeo, setIsSyncingSeo] = useState<boolean>(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -103,6 +106,33 @@ export default function AdminGuidesTab({
       );
     } finally {
       setIsSeeding(false);
+    }
+  };
+
+  const handleSyncBuiltinSeo = async () => {
+    const confirm = await showConfirm(
+      'Optimalkan SEO Panduan Bawaan?',
+      'Hanya panduan bawaan dengan skor di bawah 100/100 yang akan diperbarui judul SEO Google, meta description, kata kunci sasaran, dan kedalaman naskahnya (400+ kata). Panduan yang sudah 100/100 maupun foto sampul yang sudah Anda unggah tidak akan ditimpa.',
+      'Optimalkan Sekarang',
+      'Batal'
+    );
+    if (!confirm.isConfirmed) return;
+
+    setIsSyncingSeo(true);
+    try {
+      const res = await syncBuiltinSeoGuidesToDb();
+      await showSuccess(
+        'Optimasi SEO Selesai',
+        `${res.updated} panduan diperbarui, ${res.skippedAlready100} panduan sudah 100/100 dilewati, dan foto sampul yang sudah ada tetap dipertahankan.`
+      );
+      await loadGuides();
+    } catch (err) {
+      await showError(
+        'Gagal Mengoptimalkan SEO',
+        err instanceof Error ? err.message : 'Terjadi kesalahan saat menyinkronkan data SEO.'
+      );
+    } finally {
+      setIsSyncingSeo(false);
     }
   };
 
@@ -310,6 +340,23 @@ export default function AdminGuidesTab({
               <option value="draft">Draft</option>
             </select>
 
+            {hasAnyRows && (
+              <button
+                type="button"
+                onClick={handleSyncBuiltinSeo}
+                disabled={isSyncingSeo || loading}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#422AFB]/25 bg-[#F4F7FE] hover:bg-[#E9E6FF] text-[#422AFB] text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                title="Optimalkan naskah & metadata SEO panduan bawaan tanpa menimpa foto sampul maupun panduan yang sudah 100/100"
+              >
+                {isSyncingSeo ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" />
+                )}
+                Optimalkan SEO Bawaan
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => void loadGuides()}
@@ -370,9 +417,7 @@ export default function AdminGuidesTab({
                     slug: g.slug,
                     metaDescription: g.metaDescription,
                     focusKeywords: g.focusKeywords?.length ? g.focusKeywords : g.keywords.slice(0, 3),
-                    contentHtml:
-                      g.contentHtml ||
-                      (g.sections || []).map((s) => `${s.heading} ${s.paragraphs.join(' ')}`).join(' '),
+                    contentHtml: getGuideEffectiveContentHtml(g),
                     coverImageUrl: g.coverImageUrl,
                     ctaPath: g.ctaPath,
                   });

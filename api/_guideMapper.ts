@@ -2,16 +2,21 @@ import type { CareerGuide, GuideFaqItem, GuideSection } from '../src/data/career
 import {
   GUIDE_TEXT_ALIGN_TAGS,
   ensureHeadingIdsInHtml,
+  evaluateGuideSeoScore,
   extractSafeTextAlign,
+  getGuideEffectiveContentHtml,
   getJakartaTodayDateString,
   mapDbRowToCareerGuide,
+  sectionsToGuideHtml,
   selectPublicGuidesFromRpcResult,
   slugifyHeadingId,
 } from '../src/lib/guideSeoCore.js';
 
 export {
+  getGuideEffectiveContentHtml,
   getJakartaTodayDateString,
   mapDbRowToCareerGuide,
+  sectionsToGuideHtml,
   selectPublicGuidesFromRpcResult,
 };
 
@@ -273,37 +278,171 @@ function asSectionsArray(value: unknown): GuideSection[] {
 export function buildSeedDbRowsFromBuiltInGuides(
   builtInGuides: readonly CareerGuide[]
 ): Array<Record<string, unknown>> {
-  return builtInGuides.map((g, idx) => ({
-    slug: normalizeGuideSlug(g.slug),
-    title: g.title,
-    seo_title: null,
-    category: g.category || 'CV & ATS',
-    badge: idx < 2 ? 'Populer' : null,
-    read_minutes: g.readMinutes || 5,
-    display_order: idx + 1,
-    is_featured: idx === 0,
-    is_published: true,
-    published_at: g.publishedAt || '2026-12-01',
-    updated_at_date: g.updatedAt || '2026-12-04',
-    author: g.author || 'Tim Redaksi FreeBuild CV',
-    author_title: 'Tim Redaksi & Career Research',
-    author_specialty: 'CV ATS & Strategi Rekrutmen Indonesia',
-    author_bio: 'Tim penyusun panduan karier FreeBuild CV berbasis standar ATS modern.',
-    cover_image_url: null,
-    cover_image_alt: null,
-    cover_image_caption: null,
-    excerpt: g.subtitle || g.metaDescription,
-    meta_description: g.metaDescription || g.subtitle,
-    cta_label: g.ctaLabel || CTA_LABEL_BY_PATH[g.ctaPath] || 'Buat CV ATS Gratis Sekarang',
-    cta_path: ALLOWED_GUIDE_CTA_PATHS.has(g.ctaPath) ? g.ctaPath : '/builder',
-    executive_points: [],
-    key_takeaways: [],
-    focus_keywords: g.keywords.slice(0, 3),
-    keywords: g.keywords,
-    content_html: '',
-    sections: g.sections || [],
-    faqs: g.faqs || [],
-  }));
+  return builtInGuides.map((g, idx) => {
+    const focus = (g.focusKeywords?.length ? g.focusKeywords : g.keywords).slice(0, 3);
+    const derivedContentHtml = sanitizeGuideHtmlServer(getGuideEffectiveContentHtml(g));
+    return {
+      slug: normalizeGuideSlug(g.slug),
+      title: g.title,
+      seo_title: g.seoTitle || null,
+      category: g.category || 'CV & ATS',
+      badge: g.badge || (idx < 2 ? 'Populer' : null),
+      read_minutes: g.readMinutes || 5,
+      display_order: g.displayOrder ?? idx + 1,
+      is_featured: g.isFeatured ?? idx === 0,
+      is_published: g.isPublished ?? true,
+      published_at: g.publishedAt || '2026-12-01',
+      updated_at_date: g.updatedAt || '2026-12-04',
+      author: g.author || 'Tim Redaksi FreeBuild CV',
+      author_title: g.authorTitle || 'Tim Redaksi & Career Research',
+      author_specialty: g.authorSpecialty || 'CV ATS & Strategi Rekrutmen Indonesia',
+      author_bio:
+        g.authorBio || 'Tim penyusun panduan karier FreeBuild CV berbasis standar ATS modern.',
+      cover_image_url: g.coverImageUrl || null,
+      cover_image_alt: g.coverImageAlt || null,
+      cover_image_caption: g.coverImageCaption || null,
+      excerpt: g.subtitle || g.metaDescription,
+      meta_description: g.metaDescription || g.subtitle,
+      cta_label: g.ctaLabel || CTA_LABEL_BY_PATH[g.ctaPath] || 'Buat CV ATS Gratis Sekarang',
+      cta_path: ALLOWED_GUIDE_CTA_PATHS.has(g.ctaPath) ? g.ctaPath : '/builder',
+      executive_points: g.executivePoints || [],
+      key_takeaways: g.keyTakeaways || [],
+      focus_keywords: focus,
+      keywords: g.keywords,
+      content_html: derivedContentHtml,
+      sections: g.sections || [],
+      faqs: g.faqs || [],
+    };
+  });
+}
+
+export interface BuiltInSeoSyncPlanItem {
+  id: string;
+  slug: string;
+  previousScore: number;
+  projectedScore: number;
+  patch: Record<string, unknown>;
+}
+
+export interface BuiltInSeoSyncPlan {
+  updates: BuiltInSeoSyncPlanItem[];
+  skippedAlready100: string[];
+  skippedAlreadySynced: string[];
+  skippedCustom: string[];
+}
+
+export function selectBuiltInSeoSyncUpdates(
+  dbRows: ReadonlyArray<Record<string, unknown>>,
+  builtInGuides: readonly CareerGuide[],
+  todayWib: string = getJakartaTodayDateString()
+): BuiltInSeoSyncPlan {
+  const builtInBySlug = new Map<string, CareerGuide>();
+  for (const guide of builtInGuides) {
+    builtInBySlug.set(normalizeGuideSlug(guide.slug), guide);
+  }
+
+  const updates: BuiltInSeoSyncPlanItem[] = [];
+  const skippedAlready100: string[] = [];
+  const skippedAlreadySynced: string[] = [];
+  const skippedCustom: string[] = [];
+
+  for (const row of dbRows) {
+    const id = typeof row.id === 'string' ? row.id.trim() : '';
+    const slug = normalizeGuideSlug(typeof row.slug === 'string' ? row.slug : '');
+    if (!id || !slug) continue;
+
+    const builtIn = builtInBySlug.get(slug);
+    if (!builtIn) {
+      skippedCustom.push(slug);
+      continue;
+    }
+
+    const mapped = mapDbRowToCareerGuide(row);
+    const currentReport = evaluateGuideSeoScore({
+      title: mapped.title,
+      seoTitle: mapped.seoTitle,
+      slug: mapped.slug,
+      excerpt: mapped.subtitle,
+      metaDescription: mapped.metaDescription,
+      focusKeywords:
+        mapped.focusKeywords && mapped.focusKeywords.length > 0
+          ? mapped.focusKeywords
+          : mapped.keywords.slice(0, 3),
+      contentHtml: getGuideEffectiveContentHtml(mapped),
+      coverImageUrl: mapped.coverImageUrl,
+      ctaPath: mapped.ctaPath,
+    });
+
+    if (currentReport.score >= 100) {
+      skippedAlready100.push(slug);
+      continue;
+    }
+
+    const targetFocusKeywords = (
+      builtIn.focusKeywords?.length ? builtIn.focusKeywords : builtIn.keywords
+    ).slice(0, 3);
+    const targetContentHtml = sanitizeGuideHtmlServer(getGuideEffectiveContentHtml(builtIn));
+    const targetCtaPath = ALLOWED_GUIDE_CTA_PATHS.has(builtIn.ctaPath)
+      ? builtIn.ctaPath
+      : '/builder';
+    const targetCtaLabel =
+      builtIn.ctaLabel || CTA_LABEL_BY_PATH[targetCtaPath] || 'Buat CV ATS Gratis Sekarang';
+
+    const projectedReport = evaluateGuideSeoScore({
+      title: builtIn.title,
+      seoTitle: builtIn.seoTitle,
+      slug,
+      excerpt: builtIn.subtitle || builtIn.metaDescription,
+      metaDescription: builtIn.metaDescription,
+      focusKeywords: targetFocusKeywords,
+      contentHtml: targetContentHtml,
+      coverImageUrl: mapped.coverImageUrl,
+      ctaPath: targetCtaPath,
+    });
+
+    const alreadyHasRichStructure =
+      Boolean(mapped.seoTitle && mapped.seoTitle === (builtIn.seoTitle || '')) &&
+      Boolean(mapped.contentHtml && mapped.contentHtml.trim()) &&
+      (mapped.executivePoints?.length ?? 0) > 0 &&
+      currentReport.score >= projectedReport.score;
+
+    if (alreadyHasRichStructure) {
+      skippedAlreadySynced.push(slug);
+      continue;
+    }
+
+    // Sengaja tidak menyentuh cover_image_url agar gambar unggahan pengguna tetap aman.
+    updates.push({
+      id,
+      slug,
+      previousScore: currentReport.score,
+      projectedScore: projectedReport.score,
+      patch: {
+        title: builtIn.title,
+        seo_title: builtIn.seoTitle || null,
+        read_minutes: builtIn.readMinutes || mapped.readMinutes || 5,
+        excerpt: builtIn.subtitle || builtIn.metaDescription,
+        meta_description: builtIn.metaDescription || builtIn.subtitle,
+        cta_path: targetCtaPath,
+        cta_label: targetCtaLabel,
+        executive_points: builtIn.executivePoints || [],
+        key_takeaways: builtIn.keyTakeaways || [],
+        focus_keywords: targetFocusKeywords,
+        keywords: builtIn.keywords,
+        content_html: targetContentHtml,
+        sections: builtIn.sections || [],
+        faqs: builtIn.faqs || [],
+        updated_at_date: todayWib,
+      },
+    });
+  }
+
+  return {
+    updates,
+    skippedAlready100,
+    skippedAlreadySynced,
+    skippedCustom,
+  };
 }
 
 export function validateAndBuildGuideDbPayload(

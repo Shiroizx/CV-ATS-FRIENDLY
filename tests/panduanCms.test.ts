@@ -4,14 +4,17 @@ import {
   ensureHeadingIdsInHtml,
   evaluateGuideSeoScore,
   extractTocFromHtml,
+  getGuideEffectiveContentHtml,
 } from '../src/lib/guideSeoCore.js';
 import { CAREER_GUIDES } from '../src/data/careerGuidesData.js';
 import {
+  buildSeedDbRowsFromBuiltInGuides,
   decodeAndValidateWebpDataUrl,
   extractStoragePathFromPublicUrl,
   mapDbRowToCareerGuide,
   normalizeGuideSlug,
   sanitizeGuideHtmlServer,
+  selectBuiltInSeoSyncUpdates,
   selectPublicGuidesFromRpcResult,
   validateAndBuildGuideDbPayload,
 } from '../api/_guideMapper.ts';
@@ -256,4 +259,104 @@ test('decodeAndValidateWebpDataUrl enforces image/webp RIFF WEBP header and reje
 
   const jpegDataUrl = `data:image/jpeg;base64,${validHeaderBytes.toString('base64')}`;
   assert.equal(decodeAndValidateWebpDataUrl(jpegDataUrl).ok, false);
+});
+
+test('all 9 non-exception built-in guides score 90/100 without cover image and 100/100 once cover image is provided', () => {
+  const targeted = CAREER_GUIDES.filter((g) => g.slug !== 'perbedaan-cv-ats-dan-cv-kreatif');
+  assert.equal(targeted.length, 9);
+
+  for (const guide of targeted) {
+    assert.equal(guide.coverImageUrl, undefined);
+    const fk = guide.focusKeywords?.length ? guide.focusKeywords : guide.keywords.slice(0, 3);
+    const html = getGuideEffectiveContentHtml(guide);
+
+    const noCoverReport = evaluateGuideSeoScore({
+      title: guide.title,
+      seoTitle: guide.seoTitle,
+      slug: guide.slug,
+      excerpt: guide.subtitle,
+      metaDescription: guide.metaDescription,
+      focusKeywords: fk,
+      contentHtml: html,
+      coverImageUrl: '',
+      ctaPath: guide.ctaPath,
+    });
+    assert.equal(noCoverReport.score, 90, `Expected 90 without cover for ${guide.slug}`);
+
+    const withCoverReport = evaluateGuideSeoScore({
+      title: guide.title,
+      seoTitle: guide.seoTitle,
+      slug: guide.slug,
+      excerpt: guide.subtitle,
+      metaDescription: guide.metaDescription,
+      focusKeywords: fk,
+      contentHtml: html,
+      coverImageUrl: 'https://proj.supabase.co/storage/v1/object/public/panduan-images/guides/user.webp',
+      ctaPath: guide.ctaPath,
+    });
+    assert.equal(withCoverReport.score, 100, `Expected 100 with cover for ${guide.slug}`);
+  }
+});
+
+test('selectBuiltInSeoSyncUpdates skips 100/100 and custom rows while preserving existing user covers', () => {
+  const longHtml = '<p>' + Array.from({ length: 440 }, (_, i) => `kata${i}`).join(' ') + '</p>';
+  const dbRows = [
+    {
+      id: 'id-1',
+      slug: 'cara-membuat-cv-ats-friendly-fresh-graduate',
+      title: 'Panduan Lengkap Membuat CV ATS-Friendly untuk Fresh Graduate & Mahasiswa',
+      seo_title: null,
+      excerpt: 'Ringkasan lama.',
+      meta_description: 'Meta lama.',
+      focus_keywords: ['cv fresh graduate'],
+      keywords: ['cv fresh graduate'],
+      cover_image_url: 'https://proj.supabase.co/storage/v1/object/public/panduan-images/guides/1.webp',
+      cta_path: '/builder',
+      content_html: '',
+      sections: [],
+    },
+    {
+      id: 'id-2',
+      slug: 'perbedaan-cv-ats-dan-cv-kreatif',
+      title: 'Perbedaan CV ATS vs CV Kreatif & Waktu Tepatnya',
+      seo_title: 'Perbedaan CV ATS vs CV Kreatif & Waktu Tepatnya',
+      excerpt: 'Memahami perbedaan cv ats vs cv kreatif satu kolom dengan desain kreatif untuk melamar ke startup maupun BUMN di Indonesia.',
+      meta_description: 'Memahami perbedaan cv ats vs cv kreatif satu kolom dengan desain kreatif untuk melamar ke startup maupun BUMN di Indonesia.',
+      focus_keywords: ['perbedaan cv ats', 'cv kreatif', 'waktu tepatnya'],
+      keywords: ['perbedaan cv ats'],
+      cover_image_url: 'https://proj.supabase.co/storage/v1/object/public/panduan-images/guides/2.webp',
+      cta_path: '/#templates',
+      content_html: longHtml,
+      sections: [],
+    },
+    {
+      id: 'id-custom',
+      slug: 'panduan-buatan-sendiri',
+      title: 'Panduan Kustom',
+      seo_title: '',
+      excerpt: 'Ringkasan kustom.',
+      meta_description: 'Meta kustom.',
+      focus_keywords: ['kustom'],
+      keywords: ['kustom'],
+      cover_image_url: null,
+      cta_path: '/builder',
+      content_html: '<p>Pendek.</p>',
+      sections: [],
+    },
+  ];
+
+  const plan = selectBuiltInSeoSyncUpdates(dbRows, CAREER_GUIDES, '2026-12-04');
+  assert.deepEqual(plan.skippedAlready100, ['perbedaan-cv-ats-dan-cv-kreatif']);
+  assert.deepEqual(plan.skippedCustom, ['panduan-buatan-sendiri']);
+  assert.equal(plan.updates.length, 1);
+
+  const g1Update = plan.updates[0];
+  assert.equal(g1Update.id, 'id-1');
+  assert.equal(g1Update.projectedScore, 100);
+  assert.equal('cover_image_url' in g1Update.patch, false);
+  assert.ok(Array.isArray(g1Update.patch.executive_points) && (g1Update.patch.executive_points as string[]).length >= 3);
+
+  const seedRows = buildSeedDbRowsFromBuiltInGuides(CAREER_GUIDES);
+  assert.equal(seedRows[0].cover_image_url, null);
+  assert.ok(typeof seedRows[0].content_html === 'string' && seedRows[0].content_html.length > 200);
 });

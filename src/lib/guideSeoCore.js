@@ -10,6 +10,56 @@ const VALID_TOOL_CTA_PATHS = new Set([
 export const GUIDE_TEXT_ALIGN_TAGS = new Set(['p', 'h2', 'h3', 'h4', 'blockquote', 'li']);
 const ALLOWED_ALIGN_VALUES = new Set(['left', 'center', 'right', 'justify']);
 
+function escapeSectionTextHtml(raw) {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function sectionsToGuideHtml(sections) {
+  if (!Array.isArray(sections) || sections.length === 0) return '';
+  return sections
+    .map((sec) => {
+      if (!sec || typeof sec !== 'object') return '';
+      const headingText = typeof sec.heading === 'string' ? sec.heading.trim() : '';
+      const headingId = slugifyHeadingId(headingText);
+      const h2Html = headingText
+        ? `<h2${headingId ? ` id="${escapeSectionTextHtml(headingId)}"` : ''}>${escapeSectionTextHtml(headingText)}</h2>`
+        : '';
+      const paragraphsHtml = Array.isArray(sec.paragraphs)
+        ? sec.paragraphs
+            .filter((p) => typeof p === 'string' && p.trim())
+            .map((p) => `<p>${escapeSectionTextHtml(p.trim())}</p>`)
+            .join('')
+        : '';
+      const bulletsHtml =
+        Array.isArray(sec.bullets) && sec.bullets.length > 0
+          ? `<ul>${sec.bullets
+              .filter((b) => typeof b === 'string' && b.trim())
+              .map((b) => `<li>${escapeSectionTextHtml(b.trim())}</li>`)
+              .join('')}</ul>`
+          : '';
+      const tipHtml =
+        typeof sec.tip === 'string' && sec.tip.trim()
+          ? `<blockquote><p><strong>Tips Praktis:</strong> ${escapeSectionTextHtml(sec.tip.trim())}</p></blockquote>`
+          : '';
+      return `${h2Html}${paragraphsHtml}${bulletsHtml}${tipHtml}`;
+    })
+    .filter(Boolean)
+    .join('');
+}
+
+export function getGuideEffectiveContentHtml(guide) {
+  if (!guide || typeof guide !== 'object') return '';
+  if (typeof guide.contentHtml === 'string' && guide.contentHtml.trim()) {
+    return guide.contentHtml;
+  }
+  return sectionsToGuideHtml(guide.sections);
+}
+
 export function extractSafeTextAlign(rawStyle) {
   if (!rawStyle || typeof rawStyle !== 'string') return null;
   const parts = rawStyle.split(';');

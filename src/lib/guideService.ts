@@ -1,7 +1,10 @@
 import { CAREER_GUIDES } from '../data/careerGuides';
 import type { CareerGuide, GuideFaqItem, GuideSection } from '../data/careerGuidesData.d.ts';
 import { getJakartaDateString } from './deviceInfo';
-import { selectPublicGuidesFromRpcResult } from './guideSeoCore.js';
+import {
+  getGuideEffectiveContentHtml,
+  selectPublicGuidesFromRpcResult,
+} from './guideSeoCore.js';
 import { supabase } from './supabase';
 
 export interface AdminGuideFormValues {
@@ -92,20 +95,7 @@ export function guideToFormValues(guide: CareerGuide): AdminGuideFormValues {
   const focus = [...(guide.focusKeywords || guide.keywords || [])].slice(0, 3);
   while (focus.length < 3) focus.push('');
 
-  const derivedHtml =
-    guide.contentHtml && guide.contentHtml.trim()
-      ? guide.contentHtml
-      : (guide.sections || [])
-          .map((sec) => {
-            const pHtml = (sec.paragraphs || []).map((p) => `<p>${p}</p>`).join('');
-            const bHtml =
-              sec.bullets && sec.bullets.length > 0
-                ? `<ul>${sec.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>`
-                : '';
-            const tipHtml = sec.tip ? `<blockquote><p><strong>Tips Praktis:</strong> ${sec.tip}</p></blockquote>` : '';
-            return `<h2>${sec.heading}</h2>${pHtml}${bHtml}${tipHtml}`;
-          })
-          .join('');
+  const derivedHtml = getGuideEffectiveContentHtml(guide);
 
   return {
     id: guide.id,
@@ -261,4 +251,28 @@ export async function seedDefaultGuidesToDb(): Promise<{ inserted: number; total
   const result = await parseApiJson<{ ok: true; inserted: number; total: number }>(res);
   invalidatePublicGuidesCache();
   return { inserted: result.inserted ?? 0, total: result.total ?? 0 };
+}
+
+export interface SyncBuiltinSeoResult {
+  updated: number;
+  skippedAlready100: number;
+  skippedAlreadySynced: number;
+  skippedCustom: number;
+}
+
+export async function syncBuiltinSeoGuidesToDb(): Promise<SyncBuiltinSeoResult> {
+  const headers = await getAdminAuthHeaders();
+  const res = await fetch('/api/admin-qr-domains?__scope=guides', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ action: 'sync-seo-defaults' }),
+  });
+  const result = await parseApiJson<{ ok: true } & SyncBuiltinSeoResult>(res);
+  invalidatePublicGuidesCache();
+  return {
+    updated: result.updated ?? 0,
+    skippedAlready100: result.skippedAlready100 ?? 0,
+    skippedAlreadySynced: result.skippedAlreadySynced ?? 0,
+    skippedCustom: result.skippedCustom ?? 0,
+  };
 }

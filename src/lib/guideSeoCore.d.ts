@@ -41,6 +41,18 @@ export interface GuideSeoReport {
 
 export type GuideTextAlign = 'left' | 'center' | 'right' | 'justify';
 export const GUIDE_TEXT_ALIGN_TAGS: ReadonlySet<string>;
+export function sectionsToGuideHtml(
+  sections: readonly import('../data/careerGuidesData.d.ts').GuideSection[] | null | undefined
+): string;
+export function getGuideEffectiveContentHtml(
+  guide:
+    | {
+        contentHtml?: string;
+        sections?: readonly import('../data/careerGuidesData.d.ts').GuideSection[];
+      }
+    | null
+    | undefined
+): string;
 export function extractSafeTextAlign(rawStyle: string | null | undefined): GuideTextAlign | null;
 export function slugifyHeadingId(rawText: string): string;
 export function stripHtmlToPlainText(htmlOrText: string): string;

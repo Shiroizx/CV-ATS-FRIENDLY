@@ -3,7 +3,9 @@ import {
   buildSeedDbRowsFromBuiltInGuides,
   decodeAndValidateWebpDataUrl,
   extractStoragePathFromPublicUrl,
+  getJakartaTodayDateString,
   mapDbRowToCareerGuide,
+  selectBuiltInSeoSyncUpdates,
   validateAndBuildGuideDbPayload,
 } from './_guideMapper.js';
 import { createSupabaseAdmin, jsonResponse } from './_partnerAuth.js';
@@ -193,6 +195,47 @@ export async function handleAdminGuidesPost(request: Request): Promise<Response>
       ok: true,
       inserted: Array.isArray(data) ? data.length : 0,
       total: typeof count === 'number' ? count : seedRows.length,
+    });
+  }
+
+  if (body.action === 'sync-seo-defaults') {
+    const { data: existingRows, error: fetchErr } = await supabaseAdmin
+      .from('career_guides')
+      .select('*');
+
+    if (fetchErr) {
+      return jsonResponse(
+        { ok: false, error: `Gagal memuat data panduan untuk sinkronisasi SEO: ${fetchErr.message}` },
+        500
+      );
+    }
+
+    const rows = Array.isArray(existingRows) ? (existingRows as Array<Record<string, unknown>>) : [];
+    const plan = selectBuiltInSeoSyncUpdates(rows, CAREER_GUIDES, getJakartaTodayDateString());
+
+    for (const item of plan.updates) {
+      const { error: updErr } = await supabaseAdmin
+        .from('career_guides')
+        .update(item.patch)
+        .eq('id', item.id);
+
+      if (updErr) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: `Gagal menyinkronkan SEO untuk "${item.slug}": ${updErr.message}`,
+          },
+          500
+        );
+      }
+    }
+
+    return jsonResponse({
+      ok: true,
+      updated: plan.updates.length,
+      skippedAlready100: plan.skippedAlready100.length,
+      skippedAlreadySynced: plan.skippedAlreadySynced.length,
+      skippedCustom: plan.skippedCustom.length,
     });
   }
 
