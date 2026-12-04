@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { Lock, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { OFFICIAL_CONTACT_EMAIL } from '../lib/seo';
 
 export default function PrivacyPage() {
     useEffect(() => {
-        document.title = "Kebijakan Privasi - FreeBuild CV";
         window.scrollTo(0, 0);
     }, []);
 
@@ -93,8 +93,8 @@ export default function PrivacyPage() {
                         <div className="mt-12 p-6 bg-gray-50 rounded-xl border border-gray-100">
                             <p className="text-sm m-0">
                                 Jika Anda memiliki pertanyaan mengenai Kebijakan Privasi ini, hubungi kami di{' '}
-                                <a href="mailto:support@freebuildcv.tech" className="text-green-600 hover:underline">
-                                    support@freebuildcv.tech
+                                <a href={`mailto:${OFFICIAL_CONTACT_EMAIL}`} className="text-green-600 hover:underline">
+                                    {OFFICIAL_CONTACT_EMAIL}
                                 </a>{' '}
                                 atau kunjungi halaman{' '}
                                 <Link to="/contact" className="text-green-600 hover:underline">

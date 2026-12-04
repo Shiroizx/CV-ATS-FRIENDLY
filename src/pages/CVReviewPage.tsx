@@ -153,7 +153,6 @@ export default function CVReviewPage() {
   };
 
   useEffect(() => {
-    document.title = 'Cek Kualitas CV PDF dengan AI - FreeBuild CV';
     window.scrollTo({ top: 0 });
   }, []);
 

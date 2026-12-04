@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Check, Clock, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Clock, Mail, Search, ShieldCheck, Sparkles } from 'lucide-react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { CAREER_GUIDES, type CareerGuide } from '../data/careerGuides';
 import GuideCardStack from '../components/guides/GuideCardStack';
 import { GUIDE_CATEGORY_THEMES } from '../components/guides/guideCategoryThemes';
+import { usePageSeo } from '../hooks/usePageSeo';
 
 const CATEGORIES: Array<'Semua' | CareerGuide['category']> = [
   'Semua',
@@ -28,8 +29,9 @@ export default function CareerGuidesIndexPage() {
   const [selectedCategory, setSelectedCategory] = useState<'Semua' | CareerGuide['category']>('Semua');
   const [query, setQuery] = useState('');
 
+  usePageSeo('/panduan');
+
   useEffect(() => {
-    document.title = 'Panduan Karier & Artikel CV ATS - FreeBuild CV';
     window.scrollTo(0, 0);
   }, []);
 
@@ -220,6 +222,38 @@ export default function CareerGuidesIndexPage() {
             )}
           </div>
         )}
+
+        {/* Standar Editorial & Transparansi (E-E-A-T) */}
+        <section className="mt-10 bg-white rounded-[20px] p-6 sm:p-8 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4318FF]">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Standar Editorial FreeBuild CV</span>
+            </div>
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#1B2559]">
+              Bagaimana artikel panduan karier ini disusun dan diperbarui?
+            </h2>
+            <p className="text-sm text-[#707EAE] leading-relaxed">
+              Setiap panduan ditulis dan ditinjau ulang berdasarkan praktik penyaringan ATS (stream teks PDF linear), standar struktur CV satu kolom, serta masukan pengguna nyata di Indonesia.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#F4F7FE] hover:bg-[#E9EDF7] text-[#1B2559] text-xs font-bold transition-colors"
+            >
+              <span>Tentang Redaksi</span>
+              <ArrowRight className="w-3.5 h-3.5 text-[#4318FF]" />
+            </Link>
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#E9EDF7] hover:border-[#4318FF]/40 text-[#4318FF] text-xs font-bold transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>Usulkan Topik / Koreksi</span>
+            </Link>
+          </div>
+        </section>
 
         {/* Bottom Horizon Gradient Banner CTA */}
         <section className="mt-14">

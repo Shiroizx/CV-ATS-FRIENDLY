@@ -1,32 +1,10 @@
 import { useState } from 'react';
 import { ChevronDown, HelpCircle } from 'lucide-react';
+import { HOME_FAQ_ITEMS } from '../../lib/seo';
 
 interface FaqSectionProps {
   onLayoutChange?: () => void;
 }
-
-const FAQ_ITEMS = [
-  {
-    q: 'Apakah FreeBuild CV benar-benar gratis?',
-    a: 'Ya. Anda dapat langsung membuat dan mengunduh CV tanpa login dengan kuota 6 unduhan per hari, sedangkan mendaftar akun gratis membuka kuota 12 unduhan per hari. Seluruh kuota direset otomatis setiap pukul 00:00 WIB.',
-  },
-  {
-    q: 'Apakah data CV dan QR Code saya aman?',
-    a: 'Jika tidak masuk akun, data hanya tersimpan di browser perangkat Anda sendiri. Jika login, data CV dan halaman QR disimpan aman di database cloud agar dapat diakses ulang dari perangkat lain.',
-  },
-  {
-    q: 'Apakah template CV di sini ramah mesin ATS?',
-    a: 'Template ATS Simple dirancang khusus dengan satu kolom bersih dan teks PDF terseleksi sehingga mudah dipindai sistem Applicant Tracking System. Tersedia juga Creative Management dan Portfolio untuk kebutuhan visual.',
-  },
-  {
-    q: 'Bisakah saya mengedit ulang CV atau halaman QR yang sudah dibuat?',
-    a: 'Bisa. Semua dokumen CV maupun QR Code yang dibuat saat login otomatis masuk ke menu Riwayat CV dan Riwayat QR untuk diperbarui serta diunduh ulang kapan saja.',
-  },
-  {
-    q: 'Apakah nyaman digunakan melalui ponsel?',
-    a: 'Ya, seluruh editor formulir dan layar pratinjau dirancang responsif agar tetap nyaman diisi, dipotong rasio gambarnya, dan ditinjau langsung lewat ponsel.',
-  },
-];
 
 /**
  * Seksi FAQ dengan tata letak dua kolom asimetris, sticky header, dan akordeon grid halus.
@@ -67,7 +45,7 @@ export default function FaqSection({ onLayoutChange }: FaqSectionProps) {
 
           {/* Kolom Kanan: Daftar Akordeon Halus */}
           <div className="lg:col-span-8 space-y-3">
-            {FAQ_ITEMS.map((faq, idx) => {
+            {HOME_FAQ_ITEMS.map((faq, idx) => {
               const isOpen = openIndex === idx;
               return (
                 <div

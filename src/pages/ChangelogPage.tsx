@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, Zap, Bug, Sparkles } from 'lucide-react';
+import { OFFICIAL_CONTACT_EMAIL } from '../lib/seo';
 
 export default function ChangelogPage() {
     useEffect(() => {
-        document.title = "Changelog - FreeBuild CV";
+        window.scrollTo(0, 0);
     }, []);
 
     const changelog = [
@@ -175,8 +176,8 @@ export default function ChangelogPage() {
                 <div className="mt-12 text-center">
                     <p className="text-gray-600">
                         Punya saran atau menemukan bug? Hubungi kami di{' '}
-                        <a href="mailto:support@freebuildcv.tech" className="text-blue-600 hover:underline font-medium">
-                            support@freebuildcv.tech
+                        <a href={`mailto:${OFFICIAL_CONTACT_EMAIL}`} className="text-blue-600 hover:underline font-medium">
+                            {OFFICIAL_CONTACT_EMAIL}
                         </a>{' '}
                         atau melalui halaman{' '}
                         <Link to="/contact" className="text-blue-600 hover:underline font-medium">

@@ -477,7 +477,6 @@ export default function QRGeneratorPage() {
   const isLoadingEdit = Boolean(id && user && loadedDataId !== id);
 
   useEffect(() => {
-    document.title = 'Generator Kode QR - FreeBuild CV';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 

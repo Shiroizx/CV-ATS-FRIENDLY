@@ -110,7 +110,7 @@ export default function PortfolioBuilderPage() {
     const fetchedIdRef = useRef<string | null>(null);
 
     useEffect(() => {
-        document.title = "Portfolio Builder - FreeBuild CV";
+        window.scrollTo(0, 0);
     }, []);
 
     // Muat data dari cloud jika parameter :id ada & user sudah login

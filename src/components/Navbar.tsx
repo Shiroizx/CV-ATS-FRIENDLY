@@ -10,8 +10,10 @@ import {
     FileText,
     FolderKanban,
     Home,
+    Info,
     LogIn,
     LogOut,
+    Mail,
     Menu,
     QrCode,
     ScanSearch,
@@ -373,6 +375,8 @@ export default function Navbar() {
         { to: '/panduan', label: 'Panduan', icon: BookOpen },
         { to: '/cek-cv', label: 'Cek CV', icon: ScanSearch },
         { to: '/qr-generator', label: 'QR Generator', icon: QrCode },
+        { to: '/about', label: 'Tentang', icon: Info },
+        { to: '/contact', label: 'Kontak', icon: Mail },
     ];
 
     const handleSignOut = async () => {
@@ -488,7 +492,7 @@ export default function Navbar() {
                                     FreeBuild CV
                                 </span>
                                 <span
-                                    className={`hidden sm:block text-[11px] font-medium text-zinc-500 tracking-wide whitespace-nowrap overflow-hidden transition-all duration-200 ${
+                                    className={`hidden lg:block text-[11px] font-medium text-zinc-500 tracking-wide whitespace-nowrap overflow-hidden transition-all duration-200 ${
                                         isScrolled ? 'max-h-0 opacity-0 mt-0' : 'max-h-4 opacity-100 mt-0.5'
                                     }`}
                                 >
@@ -523,7 +527,7 @@ export default function Navbar() {
                                         (location.pathname === item.to ||
                                             location.pathname.startsWith(`${item.to}/`));
 
-                                    const sharedClassName = `relative px-3 lg:px-3.5 py-1.5 rounded-full text-[13.5px] transition-colors duration-200 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4318FF]/40 ${
+                                    const sharedClassName = `relative px-2 lg:px-3 py-1.5 rounded-full text-[12.5px] lg:text-[13.5px] transition-colors duration-200 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4318FF]/40 ${
                                         isActive
                                             ? 'text-[#4318FF] font-semibold'
                                             : isHovered

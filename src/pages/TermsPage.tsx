@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { Shield, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { OFFICIAL_CONTACT_EMAIL } from '../lib/seo';
 
 export default function TermsPage() {
     useEffect(() => {
-        document.title = "Syarat & Ketentuan - FreeBuild CV";
         window.scrollTo(0, 0);
     }, []);
 
@@ -70,8 +70,8 @@ export default function TermsPage() {
                         <div className="mt-12 p-6 bg-gray-50 rounded-xl border border-gray-100">
                             <p className="text-sm m-0">
                                 Jika Anda memiliki pertanyaan tentang Syarat dan Ketentuan ini, hubungi kami di{' '}
-                                <a href="mailto:support@freebuildcv.tech" className="text-blue-600 hover:underline">
-                                    support@freebuildcv.tech
+                                <a href={`mailto:${OFFICIAL_CONTACT_EMAIL}`} className="text-blue-600 hover:underline">
+                                    {OFFICIAL_CONTACT_EMAIL}
                                 </a>{' '}
                                 atau melalui halaman{' '}
                                 <Link to="/contact" className="text-blue-600 hover:underline">

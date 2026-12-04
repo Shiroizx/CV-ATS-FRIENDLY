@@ -50,7 +50,6 @@ export default function CreativeManagementBuilderPage() {
   }, [id, user, navigate]);
 
   useEffect(() => {
-    document.title = "Creative & Management CV - FreeBuild CV";
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     const ua = navigator.userAgent || navigator.vendor || (window as unknown as { opera?: string }).opera || "";

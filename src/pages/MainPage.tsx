@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -7,6 +7,7 @@ import Lottie from 'lottie-react';
 import { X } from 'lucide-react';
 import loginAnimation from '../assets/animations/login.json';
 import { useAuth } from '../contexts/AuthContext';
+import { usePageSeo } from '../hooks/usePageSeo';
 import HeroSection from '../components/home/HeroSection';
 import FeaturesBentoSection from '../components/home/FeaturesBentoSection';
 import WorkflowParallaxSection from '../components/home/WorkflowParallaxSection';
@@ -15,6 +16,7 @@ import GuidesPreviewSection from '../components/home/GuidesPreviewSection';
 import FaqSection from '../components/home/FaqSection';
 import DonateSection from '../components/home/DonateSection';
 import ChangelogSection from '../components/home/ChangelogSection';
+import AboutContactSection from '../components/home/AboutContactSection';
 import FooterSection from '../components/home/FooterSection';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -29,9 +31,7 @@ export default function MainPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const templatesSectionRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    document.title = 'FreeBuild CV - Buat CV ATS-Friendly Gratis | CV Builder Indonesia';
-  }, []);
+  usePageSeo('/');
 
   const handleRefreshScrollTriggers = () => {
     ScrollTrigger.refresh();
@@ -414,6 +414,21 @@ export default function MainPage() {
             },
           });
 
+          // 7b. About & Contact Section: Kemunculan dua kartu berurutan
+          gsap.from('[data-about-contact-card]', {
+            y: 22,
+            autoAlpha: 0,
+            duration: 0.65,
+            stagger: 0.1,
+            ease: 'power3.out',
+            clearProps: 'opacity,visibility,transform',
+            scrollTrigger: {
+              trigger: '[data-gsap-section="about-contact"]',
+              start: 'top 84%',
+              once: true,
+            },
+          });
+
           // 8. Footer Parallax: kedalaman latar dan kemunculan kolom bertahap
           gsap.fromTo(
             '[data-footer-parallax]',
@@ -561,6 +576,8 @@ export default function MainPage() {
       <DonateSection onLayoutChange={handleRefreshScrollTriggers} />
 
       <ChangelogSection onLayoutChange={handleRefreshScrollTriggers} />
+
+      <AboutContactSection />
 
       <FooterSection onScrollToSection={scrollToSection} />
     </div>

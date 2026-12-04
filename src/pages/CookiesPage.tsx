@@ -4,7 +4,6 @@ import { ArrowLeft, Cookie, Settings2 } from 'lucide-react';
 
 export default function CookiesPage() {
   useEffect(() => {
-    document.title = 'Kebijakan Cookie - FreeBuild CV';
     window.scrollTo(0, 0);
   }, []);
 

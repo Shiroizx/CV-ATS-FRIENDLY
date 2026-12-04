@@ -54,7 +54,7 @@ export default function DonateSection({ onLayoutChange }: DonateSectionProps) {
             Dukung FreeBuild CV
           </h2>
           <p className="text-zinc-600 text-sm sm:text-base max-w-[46ch] mx-auto mb-7 leading-relaxed">
-            Seluruh fitur pembuat CV dan QR Code dapat dipakai gratis tanpa iklan. Dukungan sukarela membantu biaya server dan pengembangan fitur baru.
+            Seluruh fitur pembuat CV dan QR Code dapat dipakai gratis tanpa paywall maupun watermark. Dukungan sukarela membantu biaya server dan pengembangan fitur baru.
           </p>
 
           <button

@@ -3,7 +3,7 @@ import { Heart, Coffee, DollarSign } from 'lucide-react';
 
 export default function DonatePage() {
     useEffect(() => {
-        document.title = "Donate - FreeBuild CV";
+        window.scrollTo(0, 0);
     }, []);
 
     return (

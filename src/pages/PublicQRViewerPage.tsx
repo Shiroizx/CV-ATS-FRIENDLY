@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { getPublicQRByCode, verifyPublicQRPassword } from '../lib/qrService';
+import { applyDocumentSeo } from '../lib/seo';
 import TurnstileWidget from '../components/TurnstileWidget';
 import { isTurnstileConfigured } from '../lib/turnstileConfig';
 import {
@@ -91,6 +92,10 @@ export default function PublicQRViewerPage({
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const formRenderedAtRef = useRef(0);
   const turnstileActive = isTurnstileConfigured();
+
+  useEffect(() => {
+    applyDocumentSeo(`/q/${shortCode || 'preview'}`);
+  }, [shortCode]);
 
   useEffect(() => {
     formRenderedAtRef.current = Date.now();

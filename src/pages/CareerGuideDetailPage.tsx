@@ -6,6 +6,8 @@ import {
   BookOpen,
   Calendar,
   Clock,
+  HelpCircle,
+  ShieldCheck,
   Sparkles,
   UserCheck,
 } from 'lucide-react';
@@ -13,6 +15,7 @@ import { CAREER_GUIDES, getCareerGuideBySlug } from '../data/careerGuides';
 import ExpandableTipsCard from '../components/guides/ExpandableTipsCard';
 import GuideCardStack from '../components/guides/GuideCardStack';
 import { GUIDE_CATEGORY_THEMES } from '../components/guides/guideCategoryThemes';
+import { usePageSeo } from '../hooks/usePageSeo';
 
 export default function CareerGuideDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -24,13 +27,14 @@ export default function CareerGuideDetailPage() {
       ? selectedSectionId
       : (guide?.sections[0]?.id ?? '');
 
+  usePageSeo(
+    guide ? `/panduan/${guide.slug}` : '/panduan/not-found',
+    undefined,
+    guide?.slug ?? slug ?? ''
+  );
+
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (guide) {
-      document.title = `${guide.title} - FreeBuild CV`;
-    } else {
-      document.title = 'Artikel Tidak Ditemukan - FreeBuild CV';
-    }
   }, [guide]);
 
   useEffect(() => {
@@ -149,7 +153,7 @@ export default function CareerGuideDetailPage() {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="w-4 h-4 text-[#A3AED0]" />
-              Diperbarui {guide.updatedAt}
+              Diperbarui <time dateTime={guide.updatedAt}>{guide.updatedAt}</time>
             </span>
           </div>
         </section>
@@ -246,6 +250,56 @@ export default function CareerGuideDetailPage() {
                 )}
               </div>
             ))}
+
+            {guide.faqs && guide.faqs.length > 0 && (
+              <section
+                id="pertanyaan-terkait"
+                className="mt-10 pt-8 border-t border-[#F4F7FE] scroll-mt-24"
+              >
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4318FF] mb-2">
+                  <HelpCircle className="w-4 h-4" />
+                  <span>Pertanyaan Terkait</span>
+                </div>
+                <h2 className="font-bold text-xl sm:text-[22px] text-[#1B2559] mb-4">
+                  Tanya Jawab Seputar Topik Ini
+                </h2>
+                <div className="space-y-3.5">
+                  {guide.faqs.map((faq) => (
+                    <div
+                      key={faq.q}
+                      className="rounded-2xl bg-[#F4F7FE]/70 border border-[#E9EDF7] p-4 sm:p-5"
+                    >
+                      <h3 className="font-bold text-sm sm:text-base text-[#1B2559] mb-1.5">
+                        {faq.q}
+                      </h3>
+                      <p className="text-sm text-[#2B3674] leading-relaxed">
+                        {faq.a}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Editorial Author & E-E-A-T Attribution */}
+            <aside className="mt-8 rounded-2xl border border-[#E9EDF7] bg-[#F8FAFC] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1B2559]">
+                  <ShieldCheck className="w-4 h-4 text-[#01B574]" />
+                  <span>Disusun oleh {guide.author}</span>
+                </div>
+                <p className="text-xs text-[#707EAE] leading-relaxed">
+                  Diterbitkan <time dateTime={guide.publishedAt}>{guide.publishedAt}</time> dan ditinjau ulang <time dateTime={guide.updatedAt}>{guide.updatedAt}</time>. Menemukan poin yang perlu diperbarui?{' '}
+                  <Link to="/contact" className="text-[#4318FF] font-semibold hover:underline">
+                    Kirim masukan ke redaksi
+                  </Link>
+                  {' '}atau baca{' '}
+                  <Link to="/about" className="text-[#4318FF] font-semibold hover:underline">
+                    standar editorial kami
+                  </Link>.
+                </p>
+              </div>
+            </aside>
 
             {/* Bottom Context CTA Banner Inside Article */}
             <div

@@ -1,0 +1,30 @@
+export interface BreadcrumbEntry {
+  name: string;
+  path: string;
+}
+
+export interface PageSeoMeta {
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  ogType: 'website' | 'article';
+  ogImage: string;
+  keywords: string[];
+  robots: string;
+  jsonLd: Array<Record<string, unknown>>;
+}
+
+export const SITE_URL: string;
+export const SITE_NAME: string;
+export const DEFAULT_OG_IMAGE: string;
+export const OFFICIAL_CONTACT_EMAIL: string;
+export const COMPANY_NAME: string;
+export const CREATOR_NAME: string;
+export const HOME_FAQ_ITEMS: ReadonlyArray<{ q: string; a: string }>;
+
+export function normalizePathname(rawPathname: string): string;
+export function escapeHtmlText(str: string): string;
+export function getPublicPrerenderPaths(): string[];
+export function getSeoMetaForPath(rawPathname: string): PageSeoMeta;
+export function buildPrerenderSemanticHtml(rawPathname: string): string;
+export function buildSitemapXml(): string;

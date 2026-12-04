@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUp, ArrowUpRight, QrCode } from 'lucide-react';
+import { ArrowRight, ArrowUp, QrCode } from 'lucide-react';
+import { COMPANY_NAME, OFFICIAL_CONTACT_EMAIL } from '../../lib/seo';
 
 interface FooterSectionProps {
   onScrollToSection: (sectionId: string) => void;
@@ -18,6 +19,7 @@ const SECTION_LINKS = [
   { label: 'Etalase Template', id: 'templates' },
   { label: 'Pertanyaan Umum', id: 'faq' },
   { label: 'Catatan Rilis', id: 'changelog' },
+  { label: 'Tentang & Kontak', id: 'about-contact' },
 ];
 
 /**
@@ -202,13 +204,10 @@ export default function FooterSection({ onScrollToSection }: FooterSectionProps)
                 </li>
                 <li>
                   <a
-                    href="https://adlzil.vercel.app/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-sm font-medium text-zinc-700 hover:text-blue-600 transition-colors py-0.5"
+                    href={`mailto:${OFFICIAL_CONTACT_EMAIL}`}
+                    className="inline-flex items-center gap-1 text-sm font-medium text-zinc-700 hover:text-blue-600 transition-colors py-0.5 break-all"
                   >
-                    <span>Profil Pengembang</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
+                    <span>{OFFICIAL_CONTACT_EMAIL}</span>
                   </a>
                 </li>
               </ul>
@@ -219,7 +218,7 @@ export default function FooterSection({ onScrollToSection }: FooterSectionProps)
         {/* Baris Bawah Hak Cipta & Navigasi Kembali ke Atas */}
         <div className="pt-6 border-t border-zinc-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs text-zinc-500">
-            <span>© {new Date().getFullYear()} FreeBuild CV</span>
+            <span>© {new Date().getFullYear()} FreeBuild CV · {COMPANY_NAME}</span>
             <span className="text-zinc-300" aria-hidden="true">
               /
             </span>

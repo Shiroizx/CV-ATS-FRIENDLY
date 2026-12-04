@@ -118,7 +118,6 @@ export default function CVBuilderPage() {
   }, [id, user, navigate]);
 
   useEffect(() => {
-    document.title = "CV ATS Builder - FreeBuild CV";
     window.scrollTo({ top: 0 });
   }, []);
 

@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useState } from "react";
 import type { ComponentType, ErrorInfo, ReactNode } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import { AnimatePresence } from "motion/react";
 import "animate.css";
@@ -29,11 +29,19 @@ import ContactPage from "./pages/ContactPage";
 import CookiesPage from "./pages/CookiesPage";
 import CareerGuidesIndexPage from "./pages/CareerGuidesIndexPage";
 import CareerGuideDetailPage from "./pages/CareerGuideDetailPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import CookieConsentBanner from "./components/CookieConsentBanner";
 import VisitorTracker from "./components/VisitorTracker";
 import AdminRoute from "./components/AdminRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { extractQRHostTargetFromHostname } from "./lib/qrHelpers";
+import { usePageSeo } from "./hooks/usePageSeo";
+
+function RouteSeoManager() {
+  const { pathname } = useLocation();
+  usePageSeo(pathname);
+  return null;
+}
 
 function lazyWithRetry<P extends object>(
   importer: () => Promise<{ default: ComponentType<P> }>,
@@ -172,6 +180,7 @@ function App() {
         )}
       </AnimatePresence>
       <Router>
+        <RouteSeoManager />
         <VisitorTracker />
         <Navbar />
         <RouteErrorBoundary>
@@ -245,10 +254,13 @@ function App() {
           <Route path="/panduan" element={<CareerGuidesIndexPage />} />
           <Route path="/panduan/:slug" element={<CareerGuideDetailPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/about-us" element={<Navigate to="/about" replace />} />
           <Route path="/contact" element={<ContactPage />} />
+          <Route path="/contact-us" element={<Navigate to="/contact" replace />} />
           <Route path="/cookies" element={<CookiesPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </RouteErrorBoundary>
         <CookieConsentBanner />
