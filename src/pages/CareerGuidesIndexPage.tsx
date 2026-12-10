@@ -83,7 +83,7 @@ export default function CareerGuidesIndexPage() {
           {/* Segmented Category Filter Pills + Search Pill */}
           <div className="mt-8 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
             <LayoutGroup id="panduan-category-filter">
-              <div className="bg-white rounded-full p-1.5 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] flex items-center gap-1 overflow-x-auto self-start max-w-full">
+              <div className="bg-white rounded-2xl lg:rounded-full p-1.5 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] flex items-center lg:flex-wrap gap-1 overflow-x-auto lg:overflow-visible self-start max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {categories.map((category) => {
                   const active = selectedCategory === category;
                   return (
@@ -91,7 +91,7 @@ export default function CareerGuidesIndexPage() {
                       key={category}
                       type="button"
                       onClick={() => setSelectedCategory(category)}
-                      className={`relative px-4 py-2 rounded-full text-xs sm:text-[13px] font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4318FF]/40 ${
+                      className={`relative px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4318FF]/40 ${
                         active ? 'text-white' : 'text-[#707EAE] hover:text-[#4318FF]'
                       }`}
                     >
@@ -113,7 +113,7 @@ export default function CareerGuidesIndexPage() {
               </div>
             </LayoutGroup>
 
-            <label className="relative w-full lg:w-80 shrink-0 block">
+            <label className="relative w-full lg:w-72 shrink-0 block">
               <Search className="w-4 h-4 text-[#707EAE] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
