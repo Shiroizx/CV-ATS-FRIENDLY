@@ -805,6 +805,288 @@ ${faqHtml}
     );
   }
 
+const RICH_ROUTE_PRERENDER_CONTENT = {
+  '/builder': {
+    heading: 'CV ATS Builder Gratis — Format Satu Kolom Standar HRD',
+    intro:
+      'Susun CV ATS-friendly satu kolom bersih langsung dari browser tanpa registrasi wajib dan tanpa watermark. Dirancang agar teks PDF terbaca berurutan oleh Applicant Tracking System (ATS) perusahaan maupun HRD.',
+    sections: [
+      {
+        title: 'Keunggulan Struktur CV ATS di FreeBuild CV',
+        bullets: [
+          'Tata letak satu kolom vertikal linear tanpa tabel bertingkat atau grafik batang yang merusak pembacaan parser ATS.',
+          'Ekspor PDF berbasis teks murni ukuran A4, Letter, atau F4 yang bisa diseleksi dan disalin dengan rapi.',
+          'Asisten AI opsional untuk membantu menyusun Ringkasan Profil dan poin deskripsi pengalaman kerja atau organisasi.',
+          'Kuota adil 6 unduhan per hari untuk tamu dan 12 unduhan per hari untuk akun terdaftar gratis (reset otomatis pukul 00:00 WIB).',
+        ],
+      },
+      {
+        title: 'Langkah Cepat Membuat CV ATS',
+        bullets: [
+          'Isi data kontak, ringkasan profil, riwayat pendidikan (SMP/SMA/SMK hingga S1/S2), pengalaman kerja atau organisasi, serta keahlian.',
+          'Pantau pratinjau PDF secara langsung di panel kanan untuk memastikan panjang halaman tetap padat (idealnya 1 halaman untuk pemula).',
+          'Unduh PDF siap kirim atau uji terlebih dahulu lewat fitur Cek Kualitas CV.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Apakah CV dari builder ini benar-benar terbaca sistem ATS?',
+        a: 'Ya. PDF yang dihasilkan menggunakan teks vektor standar satu kolom tanpa kolom ganda atau gambar teks, sehingga mesin ATS membaca setiap bagian secara berurutan.',
+      },
+      {
+        q: 'Apakah siswa SMA/SMK atau mahasiswa tanpa pengalaman kerja bisa memakai CV ATS?',
+        a: 'Bisa. Anda dapat memasukkan pengalaman magang, PKL, organisasi OSIS/kampus, kepanitiaan, proyek sekolah/kuliah, serta prestasi lomba.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/panduan/cara-membuat-cv-ats-friendly-fresh-graduate', label: 'Panduan Membuat CV ATS-Friendly' },
+      { to: '/panduan/cara-membuat-cv-siswa-sma-smk-pkl-magang', label: 'Panduan CV Siswa SMA/SMK untuk PKL & Magang' },
+      { to: '/cek-cv', label: 'Cek Skor & Kualitas CV PDF' },
+    ],
+  },
+  '/builder/creative-management': {
+    heading: 'Creative & Management CV Builder — Tata Letak Dua Kolom Modern',
+    intro:
+      'Buat CV dua kolom modern dengan aksen warna terkontrol dan dukungan foto profil profesional. Cocok untuk lamaran langsung ke email HRD, agensi kreatif, startup, maupun posisi manajerial dan pemasaran.',
+    sections: [
+      {
+        title: 'Kapan Sebaiknya Memakai Creative Management CV',
+        bullets: [
+          'Saat mengirim lamaran langsung melalui email rekruter, LinkedIn, atau sesi wawancara tatap muka.',
+          'Cocok untuk bidang desain, komunikasi, pemasaran, manajemen proyek, dan industri kreatif yang menghargai visual rapi.',
+          'Dilengkapi pengaturan warna tema, font bersih, dan ekspor PDF berkualitas cetak tanpa watermark.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Apa bedanya Creative Management CV dengan CV ATS Simple?',
+        a: 'CV ATS Simple memakai satu kolom murni agar paling aman di portal rekrutmen otomatis, sedangkan Creative Management memakai dua kolom modern untuk memaksimalkan daya tarik visual saat dibaca manusia.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/panduan/perbedaan-cv-ats-dan-cv-kreatif', label: 'Perbedaan CV ATS vs CV Kreatif' },
+      { to: '/builder', label: 'Buka CV ATS Simple' },
+      { to: '/builder/portfolio', label: 'Susun Portfolio Deck' },
+    ],
+  },
+  '/builder/portfolio': {
+    heading: 'Portfolio Deck Builder — Ekspor PDF & PowerPoint (PPTX) Tanpa Watermark',
+    intro:
+      'Ubah proyek kuliah, karya sekolah, hasil magang, atau proyek freelance menjadi deck portofolio studi kasus yang terstruktur dalam rasio presentasi 16:9 maupun dokumen A4.',
+    sections: [
+      {
+        title: 'Struktur Studi Kasus yang Meyakinkan Rekruter',
+        bullets: [
+          'Susun setiap proyek dengan latar belakang masalah, peran Anda, proses pengerjaan, alat yang dipakai, dan hasil yang dicapai.',
+          'Ekspor ke PDF siap kirim atau format PowerPoint (.pptx) agar mudah disesuaikan lebih lanjut.',
+          'Mendukung tautan proyek, gambar bukti karya, dan kartu profil pembuka yang profesional.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Apakah pemula tanpa pengalaman kerja bisa membuat portofolio?',
+        a: 'Tentu bisa. Anda dapat menampilkan proyek tugas kuliah/sekolah, studi kasus mandiri, desain latihan, kepanitiaan, atau proyek kompetisi.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/panduan/cara-menyusun-portofolio-tanpa-pengalaman-kerja', label: 'Cara Menyusun Portofolio Tanpa Pengalaman Kerja' },
+      { to: '/panduan/cara-menyusun-portofolio-prestasi-siswa-beasiswa-snbp', label: 'Panduan Portofolio Prestasi Siswa & Beasiswa' },
+      { to: '/qr-generator', label: 'Buat QR Code Tautan Portofolio' },
+    ],
+  },
+  '/cek-cv': {
+    heading: 'Cek Kualitas & Skor CV ATS PDF Gratis',
+    intro:
+      'Unggah file PDF CV Anda untuk memeriksa apakah teksnya terbaca rapi oleh sistem ATS, mengevaluasi kelengkapan bagian inti, serta mendapatkan saran perbaikan kata kunci dan kalimat pencapaian.',
+    sections: [
+      {
+        title: 'Apa Saja yang Diperiksa Saat Audit CV PDF',
+        bullets: [
+          'Keterbacaan stream teks PDF untuk mendeteksi apakah CV berupa gambar scan atau memiliki urutan teks yang meloncat-loncat.',
+          'Kelengkapan informasi kontak, ringkasan profil, pendidikan, pengalaman, dan keahlian teknis.',
+          'Kualitas penulisan poin pengalaman (penggunaan kata kerja aktif dan angka dampak terukur) serta kesesuaian dengan target posisi.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Mengapa file CV PDF hasil desain sering gagal dibaca?',
+        a: 'Biasanya karena file diekspor sebagai gambar atau memakai banyak kotak teks terpisah yang urutan pembacaannya teracak di dalam stream PDF.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/panduan/panduan-cek-skor-cv-ats-sebelum-melamar', label: 'Panduan Evaluasi Kualitas CV PDF' },
+      { to: '/panduan/kesalahan-fatal-cv-yang-membuat-gagal-ats', label: '7 Kesalahan Format CV yang Gagal ATS' },
+      { to: '/builder', label: 'Perbaiki CV di CV ATS Builder' },
+    ],
+  },
+  '/qr-generator': {
+    heading: 'QR Code Generator & Kartu Nama Digital vCard Gratis',
+    intro:
+      'Buat QR Code berbingkai kustom, sisipkan logo, dan buat halaman kartu nama digital vCard dinamis untuk ditempelkan di CV, portofolio, maupun kebutuhan acara dan bisnis.',
+    sections: [
+      {
+        title: 'Kegunaan QR Code & vCard untuk Pelamar dan Pelajar',
+        bullets: [
+          'Menghubungkan CV cetak ke portofolio daring, LinkedIn, GitHub, atau demo karya dengan satu kali pindai.',
+          'Membuat halaman vCard publik untuk menyimpan kontak profesional secara instan ke ponsel HRD atau klien.',
+          'Mendukung opsi proteksi kata sandi untuk tautan QR privat dan ekspor PNG/SVG resolusi tinggi.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Apakah aman menaruh QR Code di CV?',
+        a: 'Aman untuk CV yang dibaca manusia atau dicetak, selama tautan tetap ditulis juga dalam bentuk teks agar sistem ATS tetap dapat membacanya.',
+      },
+    ],
+    relatedLinks: [
+      { to: '/panduan/tips-menggunakan-qr-code-pada-cv-lamaran', label: 'Cara Memanfaatkan QR Code & vCard di CV' },
+      { to: '/builder', label: 'Buat CV ATS Sekarang' },
+    ],
+  },
+  '/changelog': {
+    heading: 'Catatan Rilis & Pembaruan FreeBuild CV',
+    intro:
+      'Riwayat lengkap pembaruan fitur, peningkatan stabilitas ekspor PDF/PPTX, integrasi AI audit CV, serta perbaikan pengalaman pengguna di platform FreeBuild CV.',
+    sections: [
+      {
+        title: 'Komitmen Pengembangan Berkelanjutan',
+        bullets: [
+          'Pembaruan rutin parser dan template PDF agar kompatibel dengan kebutuhan rekrutmen terbaru.',
+          'Penambahan fitur produktivitas karier gratis seperti Portfolio Deck, Cek Kualitas CV, QR & vCard, dan Panduan Karier.',
+        ],
+      },
+    ],
+    faqs: [],
+    relatedLinks: [
+      { to: '/about', label: 'Tentang FreeBuild CV' },
+      { to: '/panduan', label: 'Baca Panduan Karier' },
+    ],
+  },
+  '/donate': {
+    heading: 'Dukung Operasional FreeBuild CV',
+    intro:
+      'FreeBuild CV hadir gratis tanpa paywall maupun watermark untuk membantu pelajar, mahasiswa, dan pencari kerja di Indonesia. Dukungan sukarela membantu menjaga server, pemeliharaan template, dan kuota fitur tetap berjalan.',
+    sections: [
+      {
+        title: 'Ke Mana Dukungan Anda Digunakan',
+        bullets: [
+          'Biaya infrastruktur hosting, penyimpanan cloud, dan pemrosesan API AI.',
+          'Pengembangan template CV baru, panduan karier gratis, serta alat bantu pendidikan dan karier.',
+        ],
+      },
+    ],
+    faqs: [],
+    relatedLinks: [
+      { to: '/about', label: 'Profil & Misi Platform' },
+      { to: '/contact', label: 'Hubungi Tim Pengelola' },
+    ],
+  },
+  '/privacy': {
+    heading: 'Kebijakan Privasi FreeBuild CV',
+    intro:
+      'Penjelasan transparan mengenai bagaimana FreeBuild CV mengelola data draf lokal di browser, data akun pengguna terdaftar, penyimpanan dokumen, cookie analitik, dan hak penghapusan data pribadi.',
+    sections: [
+      {
+        title: 'Ringkasan Perlindungan Data Pengguna',
+        bullets: [
+          'Pengguna tamu dapat menyusun dan mengunduh CV langsung di browser tanpa mengirim isi CV ke server.',
+          'Data pengguna yang login dilindungi autentikasi dan kebijakan Row Level Security (RLS).',
+          'Permintaan penghapusan akun atau data dapat diajukan kapan saja melalui halaman Kontak Kami.',
+        ],
+      },
+    ],
+    faqs: [],
+    relatedLinks: [
+      { to: '/terms', label: 'Syarat & Ketentuan' },
+      { to: '/cookies', label: 'Kebijakan Cookie' },
+      { to: '/contact', label: 'Hubungi Kami' },
+    ],
+  },
+  '/terms': {
+    heading: 'Syarat & Ketentuan Penggunaan FreeBuild CV',
+    intro:
+      'Ketentuan penggunaan layanan FreeBuild CV meliputi batas kuota wajar harian, larangan penyalahgunaan sistem atau spam otomatis, hak atas dokumen yang Anda buat, serta batasan tanggung jawab layanan.',
+    sections: [
+      {
+        title: 'Poin Utama Ketentuan Layanan',
+        bullets: [
+          'Seluruh isi CV, portofolio, dan QR Code yang Anda buat sepenuhnya menjadi tanggung jawab dan hak milik Anda.',
+          'Kuota harian unduhan dan AI diterapkan untuk menjaga keadilan akses dan stabilitas server bagi seluruh pengguna.',
+        ],
+      },
+    ],
+    faqs: [],
+    relatedLinks: [
+      { to: '/privacy', label: 'Kebijakan Privasi' },
+      { to: '/about', label: 'Tentang Kami' },
+    ],
+  },
+  '/cookies': {
+    heading: 'Kebijakan Cookie FreeBuild CV',
+    intro:
+      'Informasi mengenai penggunaan cookie dan penyimpanan lokal (localStorage/sessionStorage) di FreeBuild CV untuk menjaga sesi login, menyimpan draf formulir CV di perangkat Anda, analitik kunjungan, dan penayangan iklan.',
+    sections: [
+      {
+        title: 'Jenis Penyimpanan yang Digunakan',
+        bullets: [
+          'Penyimpanan esensial untuk autentikasi pengguna dan draf lokal agar pekerjaan Anda tidak hilang saat halaman dimuat ulang.',
+          'Cookie analitik dan periklanan (Google AdSense) yang dapat dikelola melalui pengaturan persetujuan atau peramban Anda.',
+        ],
+      },
+    ],
+    faqs: [],
+    relatedLinks: [
+      { to: '/privacy', label: 'Kebijakan Privasi' },
+      { to: '/contact', label: 'Kontak Kami' },
+    ],
+  },
+};
+
+function renderRichRoutePrerenderHtml(content) {
+  const sectionsHtml = (content.sections || [])
+    .map(
+      (sec) =>
+        `<section><h2>${escapeHtmlText(sec.title)}</h2><ul>${sec.bullets
+          .map((b) => `<li>${escapeHtmlText(b)}</li>`)
+          .join('')}</ul></section>`
+    )
+    .join('\n');
+
+  const faqsHtml =
+    content.faqs && content.faqs.length > 0
+      ? `<section><h2>Pertanyaan yang Sering Ditanyakan</h2>${content.faqs
+          .map((f) => `<h3>${escapeHtmlText(f.q)}</h3><p>${escapeHtmlText(f.a)}</p>`)
+          .join('')}</section>`
+      : '';
+
+  const linksHtml =
+    content.relatedLinks && content.relatedLinks.length > 0
+      ? `<section><h2>Tautan &amp; Panduan Terkait</h2><ul>${content.relatedLinks
+          .map((l) => `<li><a href="${escapeHtmlText(l.to)}">${escapeHtmlText(l.label)}</a></li>`)
+          .join('')}</ul></section>`
+      : '';
+
+  return renderNavAndFooterShell(
+    `<article>
+<h1>${escapeHtmlText(content.heading)}</h1>
+<p>${escapeHtmlText(content.intro)}</p>
+${sectionsHtml}
+${faqsHtml}
+${linksHtml}
+</article>`
+  );
+}
+
+  const richToolContent = RICH_ROUTE_PRERENDER_CONTENT[pathname];
+  if (richToolContent) {
+    return renderRichRoutePrerenderHtml(richToolContent);
+  }
+
   return renderNavAndFooterShell(
     `<h1>${escapeHtmlText(meta.title.replace(` - ${SITE_NAME}`, ''))}</h1>
 <p>${escapeHtmlText(meta.description)}</p>`

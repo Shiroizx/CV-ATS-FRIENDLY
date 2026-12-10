@@ -816,4 +816,338 @@ export const CAREER_GUIDES = [
       },
     ],
   },
+  {
+    slug: 'cara-membuat-cv-siswa-sma-smk-pkl-magang',
+    title: 'Panduan Membuat CV Pertama untuk Siswa SMA & SMK (PKL, Magang & Part-Time)',
+    seoTitle: 'Cara Membuat CV Siswa SMA SMK untuk PKL dan Magang',
+    subtitle:
+      'Belum punya pengalaman kerja kantoran? Pelajari cara menyusun CV siswa SMA/SMK dari pengalaman OSIS, ekstrakurikuler, proyek sekolah, hingga keterampilan praktis agar diterima PKL atau magang.',
+    category: 'Fresh Graduate',
+    badge: 'Pelajar',
+    readMinutes: 6,
+    publishedAt: '2026-12-10',
+    updatedAt: '2026-12-10',
+    author: 'Tim Redaksi FreeBuild CV',
+    metaDescription:
+      'Panduan membuat CV pertama untuk siswa SMA dan SMK tanpa pengalaman kerja: struktur ATS, contoh PKL, OSIS, dan cara ekspor PDF gratis.',
+    focusKeywords: ['cv siswa sma', 'cv smk pkl', 'cv tanpa pengalaman kerja'],
+    keywords: [
+      'cara membuat cv siswa sma smk',
+      'contoh cv pkl smk',
+      'cv magang pelajar',
+      'cv tanpa pengalaman kerja',
+      'cv part time pelajar',
+    ],
+    executivePoints: [
+      'Siswa SMA/SMK dapat mengisi bagian pengalaman dengan PKL, proyek kejuruan, OSIS, MPK, panitia acara sekolah, atau kerja paruh waktu.',
+      'Cantumkan jurusan sekolah, nilai rata-rata rapor (jika baik), serta perangkat atau keahlian praktis yang dikuasai.',
+      'Gunakan satu halaman A4 yang bersih dan alamat email profesional (bukan nama panggilan alay).',
+      'Sertakan tautan portofolio karya sederhana seperti Google Drive, GitHub, Canva, atau video hasil editan jika melamar bidang kreatif/teknis.',
+    ],
+    keyTakeaways: [
+      'Pengalaman organisasi dan proyek praktik sekolah bernilai nyata di mata tempat PKL',
+      'Tulis keahlian teknis secara spesifik (misal Microsoft Excel, CapCut, Figma, atau HTML/CSS)',
+      'Simpan CV dalam format PDF teks satu kolom agar mudah dibaca pembimbing industri',
+    ],
+    ctaLabel: 'Buat CV Pelajar Gratis Sekarang',
+    ctaPath: '/builder',
+    sections: [
+      {
+        id: 'mengapa-pelajar-butuh-cv',
+        heading: 'Mengapa Siswa SMA/SMK Perlu CV Rapi untuk PKL, Magang, dan Kerja Awal?',
+        paragraphs: [
+          'Saat mendaftar Praktik Kerja Lapangan (PKL), magang liburan, atau kerja paruh waktu di kafe, toko ritel, maupun startup digital, perusahaan mitra tetap menilai keseriusan siswa dari dokumen perkenalan diri yang dikirimkan.',
+          'CV yang rapi dalam format PDF menunjukkan bahwa Anda terbiasa bekerja tertib, mampu berkomunikasi secara profesional, dan siap belajar di lingkungan kerja nyata meskipun masih berstatus pelajar.',
+        ],
+        tip: 'Pastikan alamat email yang dicantumkan pada CV memakai nama asli yang mudah dibaca, misalnya: bima.pratama@gmail.com.',
+      },
+      {
+        id: 'isi-cv-tanpa-pengalaman-kerja',
+        heading: 'Apa yang Bisa Ditulis Jika Belum Pernah Bekerja?',
+        paragraphs: [
+          'Anda tidak perlu mengarang pengalaman kerja. Fokuslah pada aktivitas nyata selama sekolah yang membuktikan tanggung jawab, kerja tim, dan keterampilan.',
+        ],
+        bullets: [
+          'Pengalaman Organisasi & Ekstrakurikuler: OSIS, MPK, Pramuka, Paskibra, PMR, atau klub sains dan bahasa.',
+          'Proyek Sekolah & Praktik Kejuruan: Tugas pembuatan website, desain poster acara sekolah, perakitan jaringan, laporan akuntansi simulasi, atau proyek P5.',
+          'Kepanitiaan & Sukarelawan: Panitia classmeeting, pentas seni, bazar kewirausahaan sekolah, atau kegiatan sosial lingkungan.',
+          'Prestasi & Sertifikat: Juara lomba tingkat sekolah/kota, peserta olimpiade, atau sertifikat pelatihan daring gratis.',
+        ],
+      },
+      {
+        id: 'contoh-penulisan-poin-pelajar',
+        heading: 'Contoh Mengubah Aktivitas Sekolah Menjadi Poin CV yang Kuat',
+        paragraphs: [
+          'Daripada hanya menulis "Anggota OSIS Sie Dokumentasi", jelaskan kontribusi nyata Anda: "Mengelola dokumentasi foto dan video pendek untuk 6 kegiatan besar sekolah serta mempublikasikannya ke akun Instagram OSIS hingga menjangkau 1.200+ penonton per unggahan."',
+          'Untuk siswa SMK, sebutkan alat kerja secara jelas. Misalnya untuk jurusan Rekayasa Perangkat Lunak atau DKV, cantumkan bahasa pemrograman, aplikasi desain, atau perangkat lunak perkantoran yang sudah pernah Anda gunakan dalam tugas praktik.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Apakah siswa SMA/SMK perlu mencantumkan nilai rapor di CV?',
+        a: 'Opsional. Anda boleh mencantumkan rata-rata nilai rapor atau nilai mata pelajaran kejuruan yang menonjol jika mendukung posisi PKL atau magang yang dituju.',
+      },
+      {
+        q: 'Apakah CV untuk daftar PKL harus memakai bahasa Inggris?',
+        a: 'Tidak wajib. Jika perusahaan mitra atau instansi tujuan berada di Indonesia dan pengumumannya berbahasa Indonesia, gunakan Bahasa Indonesia yang baku dan jelas.',
+      },
+    ],
+  },
+  {
+    slug: 'cara-menyusun-portofolio-prestasi-siswa-beasiswa-snbp',
+    title: 'Cara Menyusun Portofolio Prestasi & Karya untuk Beasiswa, OSIS, dan SNBP',
+    seoTitle: 'Cara Menyusun Portofolio Prestasi Siswa dan Beasiswa',
+    subtitle:
+      'Kumpulan sertifikat lomba, proyek sekolah, dan karya pribadi yang tercecer di galeri HP bisa disulap menjadi satu dokumen portofolio PDF yang meyakinkan panitia seleksi.',
+    category: 'Portofolio',
+    badge: 'Beasiswa',
+    readMinutes: 6,
+    publishedAt: '2026-12-10',
+    updatedAt: '2026-12-10',
+    author: 'Tim Redaksi FreeBuild CV',
+    metaDescription:
+      'Cara menyusun portofolio prestasi dan karya siswa SMP/SMA untuk beasiswa, seleksi OSIS, lomba, dan persiapan SNBP dengan rapi.',
+    focusKeywords: ['portofolio prestasi siswa', 'portofolio beasiswa', 'portofolio snbp'],
+    keywords: [
+      'cara membuat portofolio siswa',
+      'portofolio beasiswa sma',
+      'portofolio prestasi lomba',
+      'susunan portofolio snbp',
+      'dokumentasi karya pelajar',
+    ],
+    executivePoints: [
+      'Gabungkan seluruh sertifikat terbaik dan bukti proyek ke dalam satu dokumen terstruktur agar penilai tidak perlu membuka puluhan file terpisah.',
+      'Urutkan prestasi dari tingkat tertinggi (nasional/provinsi) atau yang paling relevan dengan jurusan dan beasiswa tujuan.',
+      'Tambahkan narasi singkat 2–3 kalimat di setiap karya yang menjelaskan peran, proses, dan hasil yang dicapai.',
+      'Gunakan Portfolio Deck format 16:9 atau A4 yang ringan ukurannya agar mudah diunggah ke portal pendaftaran.',
+    ],
+    keyTakeaways: [
+      'Kualitas kurasi dan penjelasan proses lebih penting daripada menumpuk sertifikat peserta',
+      'Setiap halaman karya sebaiknya memuat judul, tahun, peran Anda, dan bukti visual yang tajam',
+      'Ekspor PDF siap unggah dengan ukuran file terjaga agar tidak ditolak portal seleksi',
+    ],
+    ctaLabel: 'Susun Portfolio Deck Sekarang',
+    ctaPath: '/builder/portfolio',
+    sections: [
+      {
+        id: 'pentingnya-kurasi-portofolio-pelajar',
+        heading: 'Mengapa Portofolio Terkurasi Jauh Lebih Kuat daripada Sekadar Kumpulan Sertifikat?',
+        paragraphs: [
+          'Panitia beasiswa, pembina lomba, maupun penilai jalur prestasi sering harus memeriksa ratusan berkas dalam waktu singkat. Mengirimkan folder berisi puluhan file foto acak menyulitkan penilai memahami keunggulan Anda.',
+          'Dengan menyusunnya menjadi satu deck portofolio yang rapi—lengkap dengan halaman profil, daftar isi singkat, dan narasi di balik tiap prestasi atau karya—Anda langsung terlihat lebih siap dan terorganisir.',
+        ],
+      },
+      {
+        id: 'urutan-halaman-portofolio-prestasi',
+        heading: 'Urutan Halaman Ideal untuk Portofolio Siswa & Beasiswa',
+        bullets: [
+          'Sampul & Identitas Singkat: Nama lengkap, asal sekolah, kelas/tahun lulus, serta tujuan portofolio (misal Seleksi Beasiswa atau Prodi Desain).',
+          'Profil Diri & Minat Utama: 3–4 kalimat tentang fokus bidang yang ditekuni (sains, teknologi, seni, kepemimpinan, atau sosial).',
+          'Daftar Prestasi Pilihan: Pilih 3–6 prestasi paling kuat lengkap dengan penyelenggara, tingkat kompetisi, dan tahun perolehan.',
+          'Dokumentasi Proyek atau Karya: Tampilkan foto hasil karya, tangkapan layar aplikasi/desain, atau dokumentasi proyek sosial beserta penjelasan peran Anda.',
+        ],
+        tip: 'Jika karya Anda berupa video, aplikasi web, atau dokumen besar, tambahkan tautan aktif atau QR Code agar penilai bisa langsung membukanya.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'Bagaimana jika sertifikat yang dimiliki kebanyakan hanya sertifikat peserta?',
+        a: 'Pilih sertifikat dari kegiatan atau pelatihan yang paling berkaitan dengan bidang tujuan, lalu fokuskan portofolio pada proyek nyata atau karya mandiri yang berhasil Anda selesaikan.',
+      },
+    ],
+  },
+  {
+    slug: 'tips-menjawab-pertanyaan-interview-hrd-dan-user',
+    title: '12 Pertanyaan Interview HRD yang Sering Keluar & Cara Menjawabnya (Metode STAR)',
+    seoTitle: 'Pertanyaan Interview HRD yang Sering Keluar dan Jawabannya',
+    subtitle:
+      'Lolos seleksi CV hanyalah langkah awal. Pelajari pola jawaban terstruktur memakai metode STAR agar Anda tetap tenang dan meyakinkan saat wawancara kerja maupun magang.',
+    category: 'Interview & Negosiasi',
+    badge: 'Wawancara',
+    readMinutes: 8,
+    publishedAt: '2026-12-10',
+    updatedAt: '2026-12-10',
+    author: 'Tim Redaksi FreeBuild CV',
+    metaDescription:
+      'Kumpulan 12 pertanyaan interview HRD yang paling sering keluar beserta contoh jawaban metode STAR untuk fresh graduate dan pelamar pemula.',
+    focusKeywords: ['pertanyaan interview hrd', 'cara menjawab interview', 'metode star'],
+    keywords: [
+      'pertanyaan interview kerja hrd',
+      'contoh jawaban interview fresh graduate',
+      'metode star wawancara kerja',
+      'tips interview magang',
+      'cara jawab ceritakan tentang diri anda',
+    ],
+    executivePoints: [
+      'Gunakan formula Present–Past–Future saat menjawab "Ceritakan tentang diri Anda" agar selesai dalam 60–90 detik tanpa bertele-tele.',
+      'Terapkan metode STAR (Situation, Task, Action, Result) untuk semua pertanyaan berbasis pengalaman atau pemecahan masalah.',
+      'Siapkan 2–3 pertanyaan balik yang cerdas untuk HRD di akhir sesi sebagai tanda antusiasme dan riset Anda terhadap perusahaan.',
+    ],
+    keyTakeaways: [
+      'HRD mencari bukti pola pikir dan sikap kerja, bukan hafalan teks sempurna',
+      'Selalu hubungkan kelebihan dan pengalaman Anda dengan kebutuhan posisi yang dilamar',
+      'Latih jawaban dengan suara lantang sebelum wawancara agar artikulasi lebih natural',
+    ],
+    ctaLabel: 'Periksa Kembali CV Sebelum Interview',
+    ctaPath: '/cek-cv',
+    sections: [
+      {
+        id: 'pertanyaan-pembuka-tentang-diri',
+        heading: 'Menjawab "Ceritakan Tentang Diri Anda" Secara Singkat dan Mengena',
+        paragraphs: [
+          'Pertanyaan ini bukan undangan untuk membacakan ulang seluruh riwayat hidup dari SD. Gunakan pola Present–Past–Future: mulai dari latar belakang dan keahlian utama Anda saat ini, sebutkan 1–2 pengalaman proyek atau magang paling relevan, lalu tutup dengan alasan Anda tertarik pada posisi ini.',
+        ],
+      },
+      {
+        id: 'daftar-pertanyaan-populer-dan-strategi',
+        heading: 'Kelompok Pertanyaan HRD yang Paling Sering Muncul',
+        bullets: [
+          'Motivasi & Riset Perusahaan: "Mengapa melamar di perusahaan ini?" dan "Apa yang Anda ketahui tentang produk kami?" — Tunjukkan bahwa Anda sudah membaca profil dan posisi yang dibuka.',
+          'Kelebihan & Kekurangan: Sebutkan kelebihan yang disertai contoh nyata, lalu sampaikan kekurangan yang tidak fatal bagi pekerjaan beserta langkah perbaikan yang sedang Anda jalani.',
+          'Pengalaman Tim & Konflik: "Ceritakan saat menghadapi rekan tim yang sulit atau target mendadak." — Jawab dengan fokus pada solusi komunikasi dan hasil akhir, bukan menyalahkan orang lain.',
+          'Kesiapan Kerja & Ekspektasi Gaji: Riset kisaran standar posisi serupa di kota tersebut sebelum menjawab agar angka yang Anda ajukan tetap realistis.',
+        ],
+        tip: 'Terapkan struktur STAR (Situation: konteks masalah, Task: tugas Anda, Action: langkah nyata yang Anda ambil, Result: dampak terukurnya) agar jawaban cerita Anda terdengar runtut.',
+      },
+      {
+        id: 'pertanyaan-balik-untuk-hrd',
+        heading: 'Contoh Pertanyaan Cerdas untuk Diajukan di Akhir Sesi',
+        bullets: [
+          'Seperti apa gambaran target atau tantangan utama posisi ini dalam 3 bulan pertama?',
+          'Bagaimana alur kolaborasi tim dan proses evaluasi kinerja di divisi ini?',
+          'Apa tahapan proses rekrutmen selanjutnya dan perkiraan waktunya?',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Bagaimana jika ditanya kelemahan terbesar oleh HRD?',
+        a: 'Pilih kelemahan nyata yang bukan syarat mutlak posisi (misalnya terlalu detail memeriksa pekerjaan sehingga butuh manajemen waktu lebih ketat), lalu langsung jelaskan cara Anda mengatasinya.',
+      },
+    ],
+  },
+  {
+    slug: 'cara-mengoptimalkan-profil-linkedin-mahasiswa-fresh-graduate',
+    title: 'Panduan Optimasi Profil LinkedIn dari Nol untuk Mahasiswa & Fresh Graduate',
+    seoTitle: 'Cara Optimasi Profil LinkedIn Mahasiswa dan Fresh Graduate',
+    subtitle:
+      'Banyak rekruter kini mencari kandidat langsung lewat kata kunci di LinkedIn. Pelajari cara menata headline, ringkasan About, dan daftar proyek agar profil Anda lebih mudah ditemukan.',
+    category: 'Personal Branding',
+    badge: 'LinkedIn',
+    readMinutes: 7,
+    publishedAt: '2026-12-10',
+    updatedAt: '2026-12-10',
+    author: 'Tim Redaksi FreeBuild CV',
+    metaDescription:
+      'Panduan optimasi profil LinkedIn dari nol untuk mahasiswa dan fresh graduate: headline, about, pengalaman proyek, dan cara menjaring HRD.',
+    focusKeywords: ['optimasi linkedin', 'linkedin fresh graduate', 'linkedin mahasiswa'],
+    keywords: [
+      'cara membuat linkedin menarik',
+      'headline linkedin mahasiswa',
+      'contoh about linkedin fresh graduate',
+      'cara dapat kerja lewat linkedin',
+      'personal branding linkedin indonesia',
+    ],
+    executivePoints: [
+      'Jangan biarkan Headline hanya bertuliskan "Student at Universitas X" — cantumkan bidang minat dan keahlian utama yang ingin Anda kejar.',
+      'Isi bagian About dengan 3 paragraf singkat yang memuat kata kunci keahlian agar profil muncul di pencarian HRD.',
+      'Sinkronkan isi LinkedIn dengan CV ATS dan lampirkan tautan portofolio atau QR Code profil Anda.',
+    ],
+    keyTakeaways: [
+      'Foto profil cerah menghadap depan dan URL profil kustom meningkatkan kesan profesional',
+      'Bagian Featured dapat dipakai untuk menempelkan CV atau Portfolio Deck terbaik Anda',
+      'Konsistensi kata kunci antara CV dan LinkedIn membantu meningkatkan kepercayaan rekruter',
+    ],
+    ctaLabel: 'Buat QR Code Tautan LinkedIn',
+    ctaPath: '/qr-generator',
+    sections: [
+      {
+        id: 'headline-dan-foto-profil',
+        heading: 'Membuat Kesan Pertama Kuat di Bagian Atas Profil',
+        paragraphs: [
+          'Saat nama Anda muncul di hasil pencarian rekruter, tiga elemen pertama yang langsung terlihat adalah foto profil, nama, dan Headline. Gunakan foto setengah badan dengan pencahayaan jelas dan latar belakang rapi.',
+          'Pada Headline, kombinasikan status dan target keahlian Anda, misalnya: "Final-Year Informatics Student | Junior Web Developer (React & TypeScript) | UI/UX Enthusiast". Format ini jauh lebih informatif dan mudah dicari lewat kata kunci.',
+        ],
+      },
+      {
+        id: 'mengisi-about-dan-featured',
+        heading: 'Menyusun Bagian About, Experience, dan Featured untuk Pemula',
+        bullets: [
+          'Paragraf About: Ceritakan fokus studi atau keahlian utama, 1–2 proyek/magang yang paling dibanggakan, daftar perangkat kerja utama, serta ajakan kontak profesional.',
+          'Bagian Experience & Projects: Masukkan pengalaman magang, asisten dosen, kepanitiaan, hingga proyek akhir dengan poin pencapaian yang sejalan dengan CV Anda.',
+          'Bagian Featured: Sematkan file Portfolio Deck PDF atau tautan karya terbaik agar pengunjung profil langsung melihat bukti kemampuan Anda.',
+        ],
+        tip: 'Ubah tautan profil LinkedIn Anda di menu Public Profile & URL agar menjadi ringkas (misalnya linkedin.com/in/nama-anda) sebelum ditempelkan ke CV.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'Apakah mahasiswa semester awal sudah perlu membuat profil LinkedIn?',
+        a: 'Sangat disarankan. Membangun profil sejak dini memudahkan Anda mendokumentasikan proyek, kepanitiaan, dan koneksi profesional secara bertahap sebelum lulus.',
+      },
+    ],
+  },
+  {
+    slug: 'kesalahan-menulis-pengalaman-kerja-dan-cara-kuantifikasi-hasil',
+    title: 'Cara Mengubah Deskripsi Tugas Biasa Menjadi Pencapaian Terukur di CV ATS',
+    seoTitle: 'Cara Menulis Pencapaian Terukur di CV ATS Beserta Contoh',
+    subtitle:
+      'Menulis daftar tugas harian membuat CV terlihat pasif. Pelajari teknik kuantifikasi hasil dan contoh perbaikannya untuk bidang admin, IT, pemasaran, hingga operasional.',
+    category: 'CV & ATS',
+    badge: 'Efektif',
+    readMinutes: 6,
+    publishedAt: '2026-12-10',
+    updatedAt: '2026-12-10',
+    author: 'Tim Redaksi FreeBuild CV',
+    metaDescription:
+      'Cara mengubah deskripsi tugas biasa menjadi pencapaian terukur di CV ATS lengkap dengan contoh kalimat untuk berbagai bidang pekerjaan.',
+    focusKeywords: ['pencapaian terukur cv', 'kuantifikasi hasil cv', 'menulis pengalaman cv'],
+    keywords: [
+      'contoh deskripsi pengalaman kerja cv',
+      'cara menulis pencapaian di cv',
+      'kuantifikasi pengalaman cv ats',
+      'perbaikan kalimat cv hrd',
+      'poin pengalaman kerja efektif',
+    ],
+    executivePoints: [
+      'Ganti kalimat pasif seperti "Bertanggung jawab atas..." dengan kata kerja aksi aktif yang langsung menjelaskan tindakan dan hasilnya.',
+      'Gunakan angka, persentase, frekuensi, volume data, atau penghematan waktu untuk membuktikan dampak kerja Anda.',
+      'Jika tidak memiliki angka persentase penjualan, gunakan skala cakupan kerja seperti jumlah dokumen, peserta, atau ketepatan tenggat.',
+    ],
+    keyTakeaways: [
+      'HRD membaca ratusan CV dengan daftar tugas yang sama; angka dampak membuat CV Anda menonjol',
+      'Setiap poin idealnya menjawab: apa yang Anda lakukan, bagaimana caranya, dan apa hasilnya',
+      'Hindari melebih-lebihkan angka karena dapat diuji saat wawancara teknis atau HRD',
+    ],
+    ctaLabel: 'Rapikan Deskripsi CV di Builder',
+    ctaPath: '/builder',
+    sections: [
+      {
+        id: 'tugas-vs-pencapaian',
+        heading: 'Perbedaan Daftar Tugas (Job Description) vs Pencapaian (Achievement)',
+        paragraphs: [
+          'Kesalahan terbanyak di bagian pengalaman kerja adalah menyalin deskripsi tugas yang terlalu umum, seperti "Mengurus media sosial perusahaan" atau "Membantu input data harian". Kalimat tersebut tidak memberi tahu HRD seberapa baik Anda mengerjakannya.',
+          'Dengan menambahkan konteks skala dan hasil nyata, Anda menunjukkan nilai tambah yang Anda bawa ke dalam tim.',
+        ],
+      },
+      {
+        id: 'contoh-perbaikan-per-bidang',
+        heading: 'Contoh Perbaikan Kalimat untuk Berbagai Bidang',
+        bullets: [
+          'Administrasi: Ubah "Menginput data surat dan arsip" menjadi "Mengelola pengarsipan 150+ dokumen kontrak bulanan ke sistem digital dan memangkas waktu pencarian berkas hingga 40%."',
+          'Media Sosial / Pemasaran: Ubah "Membuat konten Instagram" menjadi "Memproduksi 16 konten edukasi per bulan untuk Instagram & TikTok yang mendorong pertumbuhan pengikut organik sebesar 22% dalam 3 bulan."',
+          'Teknologi / Web: Ubah "Membuat halaman website" menjadi "Membangun antarmuka halaman pendaftaran responsif memakai React & Tailwind CSS dan mempercepat waktu muat halaman sebesar 30%."',
+          'Layanan Pelanggan / Operasional: Ubah "Melayani keluhan pembeli" menjadi "Menangani rata-rata 35+ tiket pertanyaan pelanggan harian dengan tingkat penyelesaian di hari yang sama di atas 90%."',
+        ],
+        tip: 'Jika Anda lupa angka persisnya, gunakan perkiraan konservatif yang jujur seperti "20+ laporan mingguan" atau "sekitar 300 peserta".',
+      },
+    ],
+    faqs: [
+      {
+        q: 'Bagaimana jika pekerjaan saya tidak menghasilkan angka penjualan atau uang?',
+        a: 'Anda tetap bisa mengukur dampak lewat jumlah berkas yang diproses, durasi waktu yang berhasil dihemat, jumlah orang yang dilayani, tingkat akurasi data, atau jumlah kegiatan yang selesai tepat waktu.',
+      },
+    ],
+  },
 ];

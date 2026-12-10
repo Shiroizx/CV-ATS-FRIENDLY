@@ -89,6 +89,11 @@ const AD_BLOCKED_PATH_PREFIXES = [
   '/admin',
   '/partner-logout',
   '/q/',
+  '/privacy',
+  '/terms',
+  '/cookies',
+  '/donate',
+  '/changelog',
 ];
 
 export function sanitizeAdSlotId(raw: unknown): string | null {
