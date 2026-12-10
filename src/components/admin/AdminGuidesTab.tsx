@@ -84,8 +84,8 @@ export default function AdminGuidesTab({
 
   const handleSeedDefaults = async () => {
     const confirm = await showConfirm(
-      'Impor 10 Panduan Bawaan?',
-      'Salinan 10 panduan karier bawaan FreeBuild CV akan dimasukkan ke database Supabase sehingga Anda bisa mengedit dan menambahkan gambar WebP langsung dari CMS.',
+      'Impor Panduan Bawaan Baru?',
+      'Panduan bawaan FreeBuild CV yang belum ada di database Supabase akan ditambahkan tanpa menimpa panduan, suntingan, maupun foto sampul yang sudah ada.',
       'Ya, Impor Sekarang',
       'Batal'
     );
@@ -341,20 +341,36 @@ export default function AdminGuidesTab({
             </select>
 
             {hasAnyRows && (
-              <button
-                type="button"
-                onClick={handleSyncBuiltinSeo}
-                disabled={isSyncingSeo || loading}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#422AFB]/25 bg-[#F4F7FE] hover:bg-[#E9E6FF] text-[#422AFB] text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
-                title="Optimalkan naskah & metadata SEO panduan bawaan tanpa menimpa foto sampul maupun panduan yang sudah 100/100"
-              >
-                {isSyncingSeo ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="w-3.5 h-3.5" />
-                )}
-                Optimalkan SEO Bawaan
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleSeedDefaults}
+                  disabled={isSeeding || loading}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-600/25 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                  title="Tambahkan panduan bawaan baru dari kode ke database CMS tanpa menimpa panduan yang sudah ada"
+                >
+                  {isSeeding ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="w-3.5 h-3.5" />
+                  )}
+                  Impor Panduan Baru
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSyncBuiltinSeo}
+                  disabled={isSyncingSeo || loading}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#422AFB]/25 bg-[#F4F7FE] hover:bg-[#E9E6FF] text-[#422AFB] text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                  title="Optimalkan naskah & metadata SEO panduan bawaan tanpa menimpa foto sampul maupun panduan yang sudah 100/100"
+                >
+                  {isSyncingSeo ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  )}
+                  Optimalkan SEO Bawaan
+                </button>
+              </>
             )}
 
             <button
