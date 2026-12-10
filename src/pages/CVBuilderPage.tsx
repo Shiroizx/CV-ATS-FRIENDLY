@@ -21,6 +21,8 @@ import { initialCVData } from "../types";
 import CVForm from "../components/cv-form";
 import { CvPdfFormatControls, CvPdfPreviewSurface } from "../components/cv-preview";
 import AdSenseBanner from "../components/ads/AdSenseBanner";
+import ServiceRatingModal from "../components/feedback/ServiceRatingModal";
+import { canPromptServiceRating, markServiceRatingPrompted } from "../lib/engagementService";
 import { useAuth } from "../contexts/AuthContext";
 import { isAdminUser } from "../lib/authRole";
 import { dummyCVData } from "../lib/dummyData";
@@ -77,6 +79,7 @@ export default function CVBuilderPage() {
 
   const [isSaving, setIsSaving] = useState(false);
   const [resumeName, setResumeName] = useState("My Resume");
+  const [ratingModalOpen, setRatingModalOpen] = useState(false);
 
   const loadedResumeIdRef = useRef<string | null>(null);
   const generationSeqRef = useRef(0);
@@ -234,6 +237,10 @@ export default function CVBuilderPage() {
         contentHash,
         formatLabel: `PDF CV ATS (${resolvedConfig.paper.id.toUpperCase()})`,
       });
+      if (canPromptServiceRating("cv_ats")) {
+        markServiceRatingPrompted("cv_ats");
+        setRatingModalOpen(true);
+      }
     } catch (error) {
       console.error("Error generating ATS PDF:", error);
       Swal.fire({
@@ -594,6 +601,14 @@ export default function CVBuilderPage() {
           </div>
         </div>
       )}
+
+      <ServiceRatingModal
+        open={ratingModalOpen}
+        onClose={() => setRatingModalOpen(false)}
+        serviceKey="cv_ats"
+        actionLabel={`Download PDF CV ATS (${resolvedConfig.paper.id.toUpperCase()})`}
+        defaultAuthorName={cvData.fullName || ""}
+      />
     </div>
   );
 }

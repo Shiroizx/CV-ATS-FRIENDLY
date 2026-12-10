@@ -35,6 +35,7 @@ import HorizonShell from "../components/admin/HorizonShell";
 import HorizonOverview from "../components/admin/HorizonOverview";
 import AdminVisitorsTab from "../components/admin/AdminVisitorsTab";
 import AdminGuidesTab from "../components/admin/AdminGuidesTab";
+import AdminFeedbackTab from "../components/admin/AdminFeedbackTab";
 import DeviceBadge from "../components/admin/DeviceBadge";
 import {
     computeAdminDashboardMetrics,
@@ -651,6 +652,7 @@ export default function AdminDashboardPage() {
         else if (activeTab === "guests") void fetchGuests();
         else if (activeTab === "visitors") void fetchVisitors(visitorDays);
         else if (activeTab === "guides") setGuidesRefreshSignal((n) => n + 1);
+        else if (activeTab === "engagement") setGuidesRefreshSignal((n) => n + 1);
         else if (activeTab === "settings") void fetchSettings();
     };
 
@@ -726,6 +728,11 @@ export default function AdminDashboardPage() {
                 />
             ) : activeTab === "guides" ? (
                 <AdminGuidesTab
+                    externalSearchQuery={searchQuery}
+                    refreshSignal={guidesRefreshSignal}
+                />
+            ) : activeTab === "engagement" ? (
+                <AdminFeedbackTab
                     externalSearchQuery={searchQuery}
                     refreshSignal={guidesRefreshSignal}
                 />

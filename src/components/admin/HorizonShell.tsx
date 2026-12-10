@@ -8,6 +8,7 @@ import {
   Globe,
   Home,
   Menu,
+  MessageSquare,
   QrCode,
   RefreshCw,
   Search,
@@ -47,6 +48,7 @@ const MENU_ITEMS: SidebarMenuItem[] = [
   { id: 'visitors', label: 'Visitor & Bots', icon: Activity },
   { id: 'domains', label: 'QR & Domains', icon: QrCode },
   { id: 'guides', label: 'Panduan Karier', icon: BookOpen },
+  { id: 'engagement', label: 'Ulasan & Interaksi', icon: MessageSquare },
   { id: 'settings', label: 'App Settings', icon: Settings },
 ];
 
@@ -57,6 +59,7 @@ const TAB_TITLES: Record<AdminTabId, string> = {
   visitors: 'Visitor & Bot Traffic',
   domains: 'QR & Domains',
   guides: 'Manajemen Panduan Karier',
+  engagement: 'Statistik Panduan & Penilaian Layanan',
   settings: 'App Settings',
 };
 
@@ -67,6 +70,7 @@ const SEARCH_PLACEHOLDERS: Record<AdminTabId, string> = {
   visitors: 'Cari IP, email, path, negara, atau alasan bot...',
   domains: 'Cari di tab QR & Domains...',
   guides: 'Cari judul, slug, atau kategori panduan...',
+  engagement: 'Cari slug panduan, komentar, atau ulasan layanan...',
   settings: 'Cari di daftar users / guests...',
 };
 

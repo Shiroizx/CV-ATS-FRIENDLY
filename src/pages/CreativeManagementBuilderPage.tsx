@@ -10,6 +10,8 @@ import CreativeManagementForm from "../components/creative-management/CreativeMa
 import CreativeManagementPreview from "../components/creative-management/CreativeManagementPreview";
 import { CreativeManagementPDF } from "../components/creative-management/CreativeManagementPDF";
 import AdSenseBanner from "../components/ads/AdSenseBanner";
+import ServiceRatingModal from "../components/feedback/ServiceRatingModal";
+import { canPromptServiceRating, markServiceRatingPrompted } from "../lib/engagementService";
 import { useAuth } from "../contexts/AuthContext";
 import { isAdminUser } from "../lib/authRole";
 import { getRemainingDownloads } from "../lib/downloadCredit";
@@ -22,6 +24,7 @@ export default function CreativeManagementBuilderPage() {
   const [cvData, setCvData] = useState<CreativeManagementData>(initialCreativeManagementData);
   const [isDownloading, setIsDownloading] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [, setRemainingCredits] = useState<number | null>(null);
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -141,6 +144,10 @@ export default function CreativeManagementBuilderPage() {
         formatLabel: "PDF Creative Management",
       });
       setRemainingCredits(Math.max(0, recorded.max - recorded.count));
+      if (canPromptServiceRating("creative_cv")) {
+        markServiceRatingPrompted("creative_cv");
+        setRatingModalOpen(true);
+      }
     } catch (error) {
       console.error("Error generating PDF:", error);
       Swal.fire({
@@ -334,6 +341,14 @@ export default function CreativeManagementBuilderPage() {
       <div className="hidden print:block">
         <CreativeManagementPreview data={cvData} />
       </div>
+
+      <ServiceRatingModal
+        open={ratingModalOpen}
+        onClose={() => setRatingModalOpen(false)}
+        serviceKey="creative_cv"
+        actionLabel="Download PDF Creative Management"
+        defaultAuthorName={cvData.fullName || ""}
+      />
     </div >
   );
 }

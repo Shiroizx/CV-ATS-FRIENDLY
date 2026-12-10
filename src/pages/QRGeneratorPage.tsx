@@ -93,6 +93,8 @@ import QRBusinessContentForm from '../components/qr-generator/QRBusinessContentF
 import QRCustomizer from '../components/qr-generator/QRCustomizer';
 import QRPreview from '../components/qr-generator/QRPreview';
 import AdSenseBanner from '../components/ads/AdSenseBanner';
+import ServiceRatingModal from '../components/feedback/ServiceRatingModal';
+import { canPromptServiceRating, markServiceRatingPrompted } from '../lib/engagementService';
 
 const DRAFT_STORAGE_KEY = 'freebuild_qr_draft_v1';
 const DRAFT_PWD_KEY = 'freebuild_qr_pwd_v1';
@@ -451,6 +453,8 @@ export default function QRGeneratorPage() {
   const [showMobilePreview, setShowMobilePreview] = useState(false);
   const [hoveredType, setHoveredType] = useState<QRType | null>(null);
   const [hasDownloaded, setHasDownloaded] = useState(false);
+  const [ratingModalOpen, setRatingModalOpen] = useState(false);
+  const [lastQrAction, setLastQrAction] = useState('Download QR Code');
 
   if (prevParamId !== id) {
     setPrevParamId(id);
@@ -1578,6 +1582,11 @@ export default function QRGeneratorPage() {
       }
 
       setHasDownloaded(true);
+      if (canPromptServiceRating('qr_generator')) {
+        markServiceRatingPrompted('qr_generator');
+        setLastQrAction(`Download QR ${format.toUpperCase()}`);
+        setRatingModalOpen(true);
+      }
       if (saveResult.callbackUrl && partnerContext) {
         const syncConfirm = await showConfirm(
           'Berhasil Disimpan & Diunduh',
@@ -2073,6 +2082,13 @@ export default function QRGeneratorPage() {
           </div>
         </div>
       </footer>
+
+      <ServiceRatingModal
+        open={ratingModalOpen}
+        onClose={() => setRatingModalOpen(false)}
+        serviceKey="qr_generator"
+        actionLabel={lastQrAction}
+      />
     </div>
   );
 }

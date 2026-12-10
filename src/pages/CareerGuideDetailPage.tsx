@@ -9,9 +9,13 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Eye,
+  Heart,
   HelpCircle,
   Loader2,
   MessageCircle,
+  MessageSquare,
+  Send,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -20,11 +24,22 @@ import {
 } from 'lucide-react';
 import { CAREER_GUIDES, type CareerGuide } from '../data/careerGuides';
 import { fetchPublicCareerGuides } from '../lib/guideService';
+import {
+  canPromptGuideEndModal,
+  fetchGuideInteractions,
+  markGuideEndModalPrompted,
+  submitGuideComment,
+  toggleGuideLike,
+  trackGuideEvent,
+  type GuideCommentItem,
+  type GuidePublicStats,
+} from '../lib/engagementService';
 import { ensureHeadingIdsInHtml, extractTocFromHtml } from '../lib/guideSeoCore.js';
 import { SITE_URL, buildGuideSeoMeta } from '../lib/seo';
 import { sanitizeGuideHtml } from '../utils/sanitizeHtml';
 import ExpandableTipsCard from '../components/guides/ExpandableTipsCard';
 import GuideCardStack from '../components/guides/GuideCardStack';
+import GuideFeedbackModal from '../components/guides/GuideFeedbackModal';
 import { getGuideCategoryTheme } from '../components/guides/guideCategoryThemes';
 import AdSenseBanner from '../components/ads/AdSenseBanner';
 import { usePageSeo } from '../hooks/usePageSeo';
@@ -47,6 +62,25 @@ export default function CareerGuideDetailPage() {
   const [shareOpen, setShareOpen] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const shareMenuRef = useRef<HTMLDivElement | null>(null);
+  const endOfArticleRef = useRef<HTMLDivElement | null>(null);
+
+  const [guideStats, setGuideStats] = useState<GuidePublicStats>({
+    slug: slug || '',
+    human_views: 0,
+    bot_views: 0,
+    shares: 0,
+    cta_clicks: 0,
+    likes_count: 0,
+    comments_count: 0,
+  });
+  const [likedByMe, setLikedByMe] = useState<boolean>(false);
+  const [liking, setLiking] = useState<boolean>(false);
+  const [comments, setComments] = useState<GuideCommentItem[]>([]);
+  const [commentAuthor, setCommentAuthor] = useState<string>('');
+  const [commentInput, setCommentInput] = useState<string>('');
+  const [commentSubmitting, setCommentSubmitting] = useState<boolean>(false);
+  const [commentError, setCommentError] = useState<string>('');
+  const [endModalOpen, setEndModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -65,6 +99,42 @@ export default function CareerGuideDetailPage() {
     () => (slug ? guides.find((g) => g.slug === slug) : undefined),
     [guides, slug]
   );
+
+  useEffect(() => {
+    if (!guide?.slug) return;
+    let cancelled = false;
+    void trackGuideEvent({ slug: guide.slug, eventType: 'view' });
+    void fetchGuideInteractions(guide.slug).then((data) => {
+      if (cancelled) return;
+      setGuideStats(data.stats);
+      setLikedByMe(data.likedByMe);
+      setComments(data.comments);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [guide?.slug]);
+
+  useEffect(() => {
+    const targetSlug = guide?.slug;
+    const el = endOfArticleRef.current;
+    if (!targetSlug || !el || !canPromptGuideEndModal(targetSlug)) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          if (canPromptGuideEndModal(targetSlug)) {
+            markGuideEndModalPrompted(targetSlug);
+            setEndModalOpen(true);
+          }
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.4 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [guide?.slug]);
 
   const safeContentHtml = useMemo(() => {
     if (!guide?.contentHtml || !guide.contentHtml.trim()) return '';
@@ -187,6 +257,10 @@ export default function CareerGuideDetailPage() {
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
+      if (guide.slug) {
+        void trackGuideEvent({ slug: guide.slug, eventType: 'share', ctaTarget: 'copy_link' });
+        setGuideStats((prev) => ({ ...prev, shares: prev.shares + 1 }));
+      }
       window.setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       // Abaikan jika browser memblokir clipboard
@@ -201,9 +275,56 @@ export default function CareerGuideDetailPage() {
         text: guide.subtitle || guide.metaDescription,
         url: shareUrl,
       });
+      if (guide.slug) {
+        void trackGuideEvent({ slug: guide.slug, eventType: 'share', ctaTarget: 'native_share' });
+        setGuideStats((prev) => ({ ...prev, shares: prev.shares + 1 }));
+      }
       setShareOpen(false);
     } catch {
       // Pengguna membatalkan dialog share
+    }
+  };
+
+  const handleToggleLike = async () => {
+    if (!guide?.slug || liking) return;
+    setLiking(true);
+    try {
+      const res = await toggleGuideLike(guide.slug);
+      if (res.ok) {
+        setLikedByMe(res.liked);
+        setGuideStats((prev) => ({ ...prev, likes_count: res.likesCount }));
+      }
+    } finally {
+      setLiking(false);
+    }
+  };
+
+  const handleInlineCommentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!guide?.slug || commentSubmitting) return;
+    const trimmed = commentInput.trim();
+    if (trimmed.length < 3) {
+      setCommentError('Komentar minimal 3 karakter.');
+      return;
+    }
+    setCommentSubmitting(true);
+    setCommentError('');
+    try {
+      const res = await submitGuideComment({
+        slug: guide.slug,
+        authorName: commentAuthor.trim(),
+        commentText: trimmed,
+      });
+      if (!res.ok || !res.comment) {
+        setCommentError(res.error || 'Gagal mengirim komentar.');
+        return;
+      }
+      const newComment = res.comment;
+      setComments((prev) => [newComment, ...prev]);
+      setGuideStats((prev) => ({ ...prev, comments_count: prev.comments_count + 1 }));
+      setCommentInput('');
+    } finally {
+      setCommentSubmitting(false);
     }
   };
 
@@ -603,12 +724,132 @@ export default function CareerGuideDetailPage() {
 
               <Link
                 to={guide.ctaPath}
+                onClick={() => {
+                  void trackGuideEvent({
+                    slug: guide.slug,
+                    eventType: 'cta_click',
+                    ctaTarget: guide.ctaPath,
+                  });
+                }}
                 className="relative z-10 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-[#4318FF] font-bold text-sm shadow-lg hover:bg-[#F4F7FE] hover:scale-[1.02] transition-all whitespace-nowrap shrink-0"
               >
                 <span>{guide.ctaLabel}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
+
+            {/* Sentinel Akhir Artikel untuk Modal Like/Komentar */}
+            <div ref={endOfArticleRef} className="h-2 w-full" aria-hidden="true" />
+
+            {/* Bagian Like & Komentar Pembaca */}
+            <section className="mt-10 bg-white rounded-[20px] border border-[#E9EDF7] p-6 sm:p-8 shadow-[0px_14px_34px_rgba(112,144,176,0.08)]">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#F4F7FE]">
+                <div>
+                  <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#4318FF]">
+                    <MessageSquare className="w-4 h-4" />
+                    <span>Diskusi &amp; Apresiasi Pembaca</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 mt-2 text-xs font-semibold text-[#707EAE]">
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="w-3.5 h-3.5" />
+                      {guideStats.human_views} pembaca
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Share2 className="w-3.5 h-3.5" />
+                      {guideStats.shares} dibagikan
+                    </span>
+                    <span>{comments.length} komentar</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleToggleLike()}
+                  disabled={liking}
+                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    likedByMe
+                      ? 'bg-rose-500 text-white shadow-md shadow-rose-500/25'
+                      : 'bg-[#F4F7FE] text-[#1B2559] hover:bg-rose-50 hover:text-rose-600'
+                  }`}
+                >
+                  <Heart className={`w-4 h-4 ${likedByMe ? 'fill-current' : ''}`} />
+                  <span>{likedByMe ? 'Disukai' : 'Suka Panduan Ini'}</span>
+                  <span>({guideStats.likes_count})</span>
+                </button>
+              </div>
+
+              <form onSubmit={handleInlineCommentSubmit} className="mt-5 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input
+                    type="text"
+                    value={commentAuthor}
+                    onChange={(e) => setCommentAuthor(e.target.value)}
+                    maxLength={60}
+                    placeholder="Nama kamu (opsional)"
+                    className="sm:col-span-1 px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-sm text-[#1B2559] focus:outline-none focus:ring-2 focus:ring-[#4318FF]/30"
+                  />
+                  <div className="sm:col-span-2 flex gap-2">
+                    <input
+                      type="text"
+                      value={commentInput}
+                      onChange={(e) => setCommentInput(e.target.value)}
+                      maxLength={800}
+                      placeholder="Tulis komentar atau pertanyaanmu..."
+                      className="flex-1 px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-sm text-[#1B2559] focus:outline-none focus:ring-2 focus:ring-[#4318FF]/30"
+                    />
+                    <button
+                      type="submit"
+                      disabled={commentSubmitting || !commentInput.trim()}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#4318FF] hover:bg-[#3311DB] disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+                    >
+                      {commentSubmitting ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
+                      <span>Kirim</span>
+                    </button>
+                  </div>
+                </div>
+                {commentError && (
+                  <p className="text-xs font-semibold text-rose-600">{commentError}</p>
+                )}
+              </form>
+
+              <div className="mt-6 space-y-3">
+                {comments.length === 0 ? (
+                  <p className="text-xs text-[#707EAE] text-center py-4">
+                    Belum ada komentar. Jadilah yang pertama memberi tanggapan!
+                  </p>
+                ) : (
+                  comments.map((c) => (
+                    <div
+                      key={c.id}
+                      className="rounded-2xl bg-[#F8FAFC] border border-[#E9EDF7] p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-[#1B2559]">
+                            {c.author_name || 'Pengunjung'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9EDF7] text-[#4318FF]">
+                            {c.visitor_kind === 'user' ? 'Member' : 'Tamu'}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-[#A3AED0]">
+                          {new Date(c.created_at).toLocaleDateString('id-ID', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </span>
+                      </div>
+                      <p className="text-sm text-[#2B3674] leading-relaxed">{c.comment_text}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
           </article>
 
           {/* Right Sticky Sidebar: Daftar Isi, CTA Alat, & Share */}
@@ -657,6 +898,13 @@ export default function CareerGuideDetailPage() {
               </p>
               <Link
                 to={guide.ctaPath}
+                onClick={() => {
+                  void trackGuideEvent({
+                    slug: guide.slug,
+                    eventType: 'cta_click',
+                    ctaTarget: `sidebar:${guide.ctaPath}`,
+                  });
+                }}
                 className="bg-[#4318FF] hover:bg-[#3311DB] text-white font-bold py-3 px-5 rounded-full shadow-[0px_10px_20px_rgba(67,24,255,0.25)] flex items-center justify-center gap-2 w-full transition-all text-sm text-center"
               >
                 <span>{guide.ctaLabel}</span>
@@ -690,6 +938,10 @@ export default function CareerGuideDetailPage() {
                   href={`https://wa.me/?text=${encodeURIComponent(`${guide.title} - ${shareUrl}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    void trackGuideEvent({ slug: guide.slug, eventType: 'share', ctaTarget: 'whatsapp' });
+                    setGuideStats((prev) => ({ ...prev, shares: prev.shares + 1 }));
+                  }}
                   className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#E6FAF5] hover:bg-[#CEF2E7] text-xs font-bold text-[#018A58] transition-colors"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
@@ -699,6 +951,10 @@ export default function CareerGuideDetailPage() {
                   href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    void trackGuideEvent({ slug: guide.slug, eventType: 'share', ctaTarget: 'linkedin' });
+                    setGuideStats((prev) => ({ ...prev, shares: prev.shares + 1 }));
+                  }}
                   className="col-span-2 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-[#E9EDF7] bg-white hover:bg-[#F4F7FE] text-xs font-bold text-[#1B2559] transition-colors"
                 >
                   <Share2 className="w-3.5 h-3.5 text-[#4318FF]" />
@@ -741,6 +997,23 @@ export default function CareerGuideDetailPage() {
           </section>
         )}
       </main>
+
+      <GuideFeedbackModal
+        open={endModalOpen}
+        onClose={() => setEndModalOpen(false)}
+        slug={guide.slug}
+        guideTitle={guide.title}
+        liked={likedByMe}
+        likesCount={guideStats.likes_count}
+        onLikeUpdated={(liked, likesCount) => {
+          setLikedByMe(liked);
+          setGuideStats((prev) => ({ ...prev, likes_count: likesCount }));
+        }}
+        onCommentAdded={(newComment) => {
+          setComments((prev) => [newComment, ...prev]);
+          setGuideStats((prev) => ({ ...prev, comments_count: prev.comments_count + 1 }));
+        }}
+      />
     </div>
   );
 }

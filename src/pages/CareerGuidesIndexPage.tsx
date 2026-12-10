@@ -1,13 +1,32 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Check, Clock, Mail, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Eye,
+  Flame,
+  Heart,
+  Mail,
+  Search,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { CAREER_GUIDES, type CareerGuide } from '../data/careerGuides';
 import { fetchPublicCareerGuides } from '../lib/guideService';
+import { fetchAllPublicGuideStats, type GuidePublicStats } from '../lib/engagementService';
 import GuideCardStack from '../components/guides/GuideCardStack';
 import { getGuideCategoryTheme } from '../components/guides/guideCategoryThemes';
 import AdSenseBanner from '../components/ads/AdSenseBanner';
 import { usePageSeo } from '../hooks/usePageSeo';
+
+const GUIDES_PER_PAGE = 6;
+type GuideSortMode = 'latest' | 'most_viewed' | 'most_shared';
 
 const CATEGORY_PILL_SPRING = {
   layout: {
@@ -21,8 +40,11 @@ const CATEGORY_PILL_SPRING = {
 export default function CareerGuidesIndexPage() {
   const prefersReducedMotion = useReducedMotion();
   const [guides, setGuides] = useState<CareerGuide[]>(CAREER_GUIDES);
+  const [statsMap, setStatsMap] = useState<Record<string, GuidePublicStats>>({});
   const [selectedCategory, setSelectedCategory] = useState<'Semua' | CareerGuide['category']>('Semua');
+  const [sortMode, setSortMode] = useState<GuideSortMode>('latest');
   const [query, setQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   usePageSeo('/panduan');
 
@@ -32,6 +54,11 @@ export default function CareerGuidesIndexPage() {
     void fetchPublicCareerGuides().then((liveGuides) => {
       if (!cancelled) {
         setGuides(liveGuides);
+      }
+    });
+    void fetchAllPublicGuideStats().then((stats) => {
+      if (!cancelled) {
+        setStatsMap(stats);
       }
     });
     return () => {
@@ -44,9 +71,20 @@ export default function CareerGuidesIndexPage() {
     return ['Semua', ...dynamicCats];
   }, [guides]);
 
+  const popularGuides = useMemo(() => {
+    const scored = [...guides].map((g) => {
+      const s = statsMap[g.slug];
+      const views = s?.human_views ?? 0;
+      const shares = s?.shares ?? 0;
+      return { guide: g, views, shares, score: views + shares * 3 };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 3);
+  }, [guides, statsMap]);
+
   const filteredGuides = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return guides.filter((item) => {
+    const list = guides.filter((item) => {
       const matchCat = selectedCategory === 'Semua' || item.category === selectedCategory;
       if (!matchCat) return false;
       if (!q) return true;
@@ -56,10 +94,30 @@ export default function CareerGuidesIndexPage() {
         item.category.toLowerCase().includes(q)
       );
     });
-  }, [guides, selectedCategory, query]);
 
-  const featuredGuide = filteredGuides[0];
-  const remainingGuides = filteredGuides.slice(1);
+    if (sortMode === 'most_viewed') {
+      return [...list].sort(
+        (a, b) => (statsMap[b.slug]?.human_views ?? 0) - (statsMap[a.slug]?.human_views ?? 0)
+      );
+    }
+    if (sortMode === 'most_shared') {
+      return [...list].sort(
+        (a, b) => (statsMap[b.slug]?.shares ?? 0) - (statsMap[a.slug]?.shares ?? 0)
+      );
+    }
+    return list;
+  }, [guides, selectedCategory, query, sortMode, statsMap]);
+
+  const showFeaturedBanner =
+    currentPage === 1 && selectedCategory === 'Semua' && !query.trim() && sortMode === 'latest';
+  const featuredGuide = showFeaturedBanner ? filteredGuides[0] : undefined;
+  const listForPagination = showFeaturedBanner ? filteredGuides.slice(1) : filteredGuides;
+  const totalPages = Math.max(1, Math.ceil(listForPagination.length / GUIDES_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedGuides = useMemo(() => {
+    const start = (safePage - 1) * GUIDES_PER_PAGE;
+    return listForPagination.slice(start, start + GUIDES_PER_PAGE);
+  }, [listForPagination, safePage]);
   const featuredTheme = featuredGuide ? getGuideCategoryTheme(featuredGuide.category) : null;
 
   return (
@@ -90,7 +148,10 @@ export default function CareerGuidesIndexPage() {
                     <button
                       key={category}
                       type="button"
-                      onClick={() => setSelectedCategory(category)}
+                      onClick={() => {
+                        setSelectedCategory(category);
+                        setCurrentPage(1);
+                      }}
                       className={`relative px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4318FF]/40 ${
                         active ? 'text-white' : 'text-[#707EAE] hover:text-[#4318FF]'
                       }`}
@@ -118,11 +179,45 @@ export default function CareerGuidesIndexPage() {
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder="Cari topik panduan..."
                 className="w-full pl-11 pr-5 py-2.5 bg-white text-xs sm:text-sm font-medium text-[#1B2559] placeholder-[#A3AED0] rounded-full shadow-[0px_18px_40px_rgba(112,144,176,0.12)] border-0 focus:ring-2 focus:ring-[#4318FF] focus:outline-none transition-all"
               />
             </label>
+          </div>
+
+          {/* Sort / Filter Populer */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-[#707EAE]">Urutkan:</span>
+              {[
+                { id: 'latest' as const, label: 'Terbaru' },
+                { id: 'most_viewed' as const, label: 'Paling Banyak Dilihat' },
+                { id: 'most_shared' as const, label: 'Paling Banyak Dibagikan' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setSortMode(opt.id);
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                    sortMode === opt.id
+                      ? 'bg-[#1B2559] text-white'
+                      : 'bg-white text-[#707EAE] hover:text-[#4318FF] border border-[#E9EDF7]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs font-semibold text-[#707EAE]">
+              Menampilkan {filteredGuides.length} panduan
+            </span>
           </div>
         </section>
 
@@ -239,13 +334,121 @@ export default function CareerGuidesIndexPage() {
               </Link>
             )}
 
-            {/* Grid Artikel dengan Stack Card Interaktif */}
-            {remainingGuides.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {remainingGuides.map((guide) => (
-                  <GuideCardStack key={guide.slug} guide={guide} />
-                ))}
-              </div>
+            {/* Section Khusus: Paling Banyak Dilihat & Dibagikan */}
+            {showFeaturedBanner && popularGuides.length > 0 && (
+              <section className="bg-white rounded-[20px] p-6 sm:p-7 shadow-[0px_18px_40px_rgba(112,144,176,0.12)] border border-white">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#4318FF]">
+                    <Flame className="w-4 h-4 text-amber-500" />
+                    <span>Paling Banyak Dilihat &amp; Dibagikan</span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#707EAE]">
+                    Berdasarkan pembaca terverifikasi
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {popularGuides.map(({ guide: pg, views, shares }, idx) => {
+                    const likes = statsMap[pg.slug]?.likes_count ?? 0;
+                    return (
+                      <Link
+                        key={pg.slug}
+                        to={`/panduan/${pg.slug}`}
+                        className="rounded-2xl bg-[#F8FAFC] hover:bg-[#F4F7FE] border border-[#E9EDF7] p-4 transition-colors flex flex-col justify-between gap-3 group"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#4318FF]/10 text-[#4318FF]">
+                              #{idx + 1} Populer
+                            </span>
+                            <span className="text-[11px] font-semibold text-[#707EAE]">
+                              {pg.category}
+                            </span>
+                          </div>
+                          <h3 className="text-sm font-bold text-[#1B2559] group-hover:text-[#4318FF] transition-colors line-clamp-2 leading-snug">
+                            {pg.title}
+                          </h3>
+                        </div>
+                        <div className="flex items-center gap-3 text-[11px] font-semibold text-[#707EAE]">
+                          <span className="inline-flex items-center gap-1">
+                            <Eye className="w-3.5 h-3.5" />
+                            {views}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Share2 className="w-3.5 h-3.5" />
+                            {shares}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Heart className="w-3.5 h-3.5" />
+                            {likes}
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* Grid Artikel dengan Stack Card Interaktif + Pagination */}
+            {paginatedGuides.length > 0 && (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {paginatedGuides.map((guide) => (
+                    <GuideCardStack key={guide.slug} guide={guide} />
+                  ))}
+                </div>
+
+                {totalPages > 1 && (
+                  <nav
+                    aria-label="Navigasi halaman panduan"
+                    className="flex flex-wrap items-center justify-center gap-2 pt-4"
+                  >
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => {
+                        setCurrentPage((p) => Math.max(1, p - 1));
+                        window.scrollTo({ top: 240, behavior: 'smooth' });
+                      }}
+                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-white border border-[#E2E8F0] text-xs font-bold text-[#1B2559] hover:border-[#4318FF] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>Sebelumnya</span>
+                    </button>
+
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => {
+                          setCurrentPage(pageNum);
+                          window.scrollTo({ top: 240, behavior: 'smooth' });
+                        }}
+                        className={`w-9 h-9 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                          safePage === pageNum
+                            ? 'bg-[#4318FF] text-white shadow-[0_6px_16px_rgba(67,24,255,0.25)]'
+                            : 'bg-white border border-[#E2E8F0] text-[#707EAE] hover:text-[#4318FF]'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    ))}
+
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => {
+                        setCurrentPage((p) => Math.min(totalPages, p + 1));
+                        window.scrollTo({ top: 240, behavior: 'smooth' });
+                      }}
+                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-white border border-[#E2E8F0] text-xs font-bold text-[#1B2559] hover:border-[#4318FF] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <span>Berikutnya</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </nav>
+                )}
+              </>
             )}
           </div>
         )}

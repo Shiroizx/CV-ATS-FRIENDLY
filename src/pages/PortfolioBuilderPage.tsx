@@ -29,6 +29,8 @@ import {
 } from "../lib/portfolioLayout";
 import { getPortfolioResumeById, savePortfolioResume } from "../lib/resumeService";
 import AdSenseBanner from "../components/ads/AdSenseBanner";
+import ServiceRatingModal from "../components/feedback/ServiceRatingModal";
+import { canPromptServiceRating, markServiceRatingPrompted } from "../lib/engagementService";
 import {
     createEmptyProjectPage,
     createPortfolioItemId,
@@ -105,6 +107,8 @@ export default function PortfolioBuilderPage() {
     const [isPreparingCrop, setIsPreparingCrop] = useState<boolean>(false);
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [exportingFormat, setExportingFormat] = useState<"pdf" | "pptx" | null>(null);
+    const [ratingModalOpen, setRatingModalOpen] = useState<boolean>(false);
+    const [lastExportLabel, setLastExportLabel] = useState<string>("Export Portfolio");
     const [loadedId, setLoadedId] = useState<string | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -390,6 +394,11 @@ export default function PortfolioBuilderPage() {
                 contentHash,
                 formatLabel: `Portfolio ${format.toUpperCase()}`,
             });
+            if (canPromptServiceRating("portfolio")) {
+                markServiceRatingPrompted("portfolio");
+                setLastExportLabel(`Export Portfolio ${format.toUpperCase()}`);
+                setRatingModalOpen(true);
+            }
         } catch (err) {
             console.error(`Gagal mengekspor ${format.toUpperCase()}:`, err);
             Swal.fire({
@@ -778,6 +787,14 @@ export default function PortfolioBuilderPage() {
                     }}
                 />
             )}
+
+            <ServiceRatingModal
+                open={ratingModalOpen}
+                onClose={() => setRatingModalOpen(false)}
+                serviceKey="portfolio"
+                actionLabel={lastExportLabel}
+                defaultAuthorName={deck.cover.fullName || ""}
+            />
         </div>
     );
 }

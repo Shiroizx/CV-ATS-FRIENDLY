@@ -26,6 +26,8 @@ import {
   AiButtonProgressContent,
 } from '../components/AiProgressLoading';
 import AdSenseBanner from '../components/ads/AdSenseBanner';
+import ServiceRatingModal from '../components/feedback/ServiceRatingModal';
+import { canPromptServiceRating, markServiceRatingPrompted } from '../lib/engagementService';
 import { CV_REVIEW_PROGRESS_STEPS } from '../lib/aiProgressSteps';
 import { runGuardedAiCvReview } from '../lib/aiCvService';
 import {
@@ -142,6 +144,7 @@ export default function CVReviewPage() {
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [reviewResult, setReviewResult] = useState<CVReviewResult | null>(null);
+  const [ratingModalOpen, setRatingModalOpen] = useState<boolean>(false);
   const [copiedKeyword, setCopiedKeyword] = useState<string | null>(null);
 
   const handleCopyKeyword = (kw: string) => {
@@ -281,6 +284,10 @@ export default function CVReviewPage() {
       if (response) {
         setReviewResult(response.review);
         setQuotaInfo(response.quota);
+        if (canPromptServiceRating('cek_cv')) {
+          markServiceRatingPrompted('cek_cv');
+          setRatingModalOpen(true);
+        }
       }
     } finally {
       setIsAnalyzing(false);
@@ -1082,6 +1089,13 @@ export default function CVReviewPage() {
           </section>
         </div>
       </div>
+
+      <ServiceRatingModal
+        open={ratingModalOpen}
+        onClose={() => setRatingModalOpen(false)}
+        serviceKey="cek_cv"
+        actionLabel={targetRole ? `Audit CV (${targetRole})` : 'Audit Kualitas CV PDF'}
+      />
     </div>
   );
 }
