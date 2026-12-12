@@ -2,6 +2,9 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { Plus, Trash2, X, Camera } from "lucide-react";
 import type { CreativeManagementData, CreativeExperience, CreativeEducation, ExperienceType } from "../../types/creativeManagement";
 import RichTextEditor from "../ui/RichTextEditor";
+import QRImageEditorModal from "../qr-generator/QRImageEditorModal";
+import PhotoLayoutThumb from "./PhotoLayoutThumb";
+import { CM_STYLES, getPhotoSpec, resolveTheme } from "./cmThemes";
 
 interface CreativeManagementFormProps {
   data: CreativeManagementData;
@@ -12,6 +15,9 @@ export default function CreativeManagementForm({ data, onChange }: CreativeManag
   const dataRef = useRef(data);
   const [skillInput, setSkillInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [cropSource, setCropSource] = useState<string | null>(null);
+  const photoTheme = resolveTheme(data);
+  const photoSpec = getPhotoSpec(photoTheme.style);
 
   useEffect(() => {
     dataRef.current = data;
@@ -46,9 +52,10 @@ export default function CreativeManagementForm({ data, onChange }: CreativeManag
 
         const reader = new FileReader();
         reader.onloadend = () => {
-          updateField("profilePhoto", reader.result as string);
+          setCropSource(reader.result as string);
         };
         reader.readAsDataURL(file);
+        e.target.value = "";
       }
     },
     [updateField]
@@ -98,8 +105,15 @@ export default function CreativeManagementForm({ data, onChange }: CreativeManag
                 <button type="button" onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
                   {data.profilePhoto ? "Ganti Foto" : "Pilih Foto"}
                 </button>
-                <p className="text-xs text-gray-500 mt-1">Format: JPG, PNG. Maksimal 2MB</p>
+                {data.profilePhoto && (
+                  <button type="button" onClick={() => setCropSource(data.profilePhoto)} className="ml-2 px-3 py-1.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+                    Atur Crop
+                  </button>
+                )}
+                <p className="text-xs text-gray-500 mt-1">Format: JPG, PNG. Maksimal 2MB. Foto akan di-crop dulu.</p>
+                <p className="text-xs text-blue-600 mt-1">Posisi foto pada gaya {CM_STYLES.find((s) => s.id === photoTheme.style)?.label} ({photoSpec.shapeLabel}) →</p>
               </div>
+              <PhotoLayoutThumb style={photoTheme.style} accent={photoTheme.accent} photo={data.profilePhoto} />
             </div>
           </div>
           <div>
@@ -601,6 +615,28 @@ export default function CreativeManagementForm({ data, onChange }: CreativeManag
       {ExperienceSection}
       {SkillsSection}
       {EducationSection}
+
+      {cropSource && (
+        <QRImageEditorModal
+          imageUrl={cropSource}
+          aspectRatio={photoSpec.aspect}
+          cropShape={photoSpec.shape}
+          squareCrop={photoSpec.aspect === 1}
+          targetLabel="Crop Foto Profil CV"
+          styleLabel={CM_STYLES.find((st) => st.id === photoTheme.style)?.label}
+          ratioLabel={photoSpec.aspect === 1 ? "1:1" : "226:250"}
+          shapeLabel={photoSpec.shapeLabel}
+          recommendedSizeText="Output JPEG · maks 600px"
+          outputFormat="jpeg"
+          maxSide={600}
+          maxChars={400000}
+          onClose={() => setCropSource(null)}
+          onSave={(processed) => {
+            updateField("profilePhoto", processed);
+            setCropSource(null);
+          }}
+        />
+      )}
     </div>
   );
 }

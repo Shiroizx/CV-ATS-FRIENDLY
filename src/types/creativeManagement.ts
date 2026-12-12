@@ -33,7 +33,16 @@ export interface CreativeCertification {
   year?: string;
 }
 
+import type { CVPaperSize } from "../lib/cvAtsPdfLayout";
+
+export type CmTemplateStyle = "classic" | "sidebar" | "minimal" | "elegant" | "executive" | "blossom";
+
 export interface CreativeManagementData {
+  // Tampilan CV (opsional; default "classic" + warna bawaan style)
+  templateStyle?: CmTemplateStyle;
+  accentColor?: string;
+  paperSize?: CVPaperSize; // ukuran kertas PDF (default a4)
+
   // Header & Profil Profesional
   profilePhoto: string;
   fullName: string;

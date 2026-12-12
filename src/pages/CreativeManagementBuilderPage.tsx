@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Download, Eye, X, Wand2, Save, Loader2 } from "lucide-react";
+import { ArrowLeft, Download, Eye, X, Wand2, Save, Loader2, AlertTriangle } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import Swal from "sweetalert2";
 import type { CreativeManagementData } from "../types/creativeManagement";
 import { initialCreativeManagementData } from "../types/creativeManagement";
 import { dummyCreativeManagementData } from "../lib/dummyData";
 import CreativeManagementForm from "../components/creative-management/CreativeManagementForm";
+import CvStylePicker from "../components/creative-management/CvStylePicker";
 import CreativeManagementPreview from "../components/creative-management/CreativeManagementPreview";
+import CreativeManagementLivePreview from "../components/creative-management/CreativeManagementLivePreview";
 import { CreativeManagementPDF } from "../components/creative-management/CreativeManagementPDF";
 import AdSenseBanner from "../components/ads/AdSenseBanner";
 import ServiceRatingModal from "../components/feedback/ServiceRatingModal";
@@ -19,12 +21,27 @@ import { buildCvDownloadHash } from "../lib/downloadHash";
 import { authorizeBuilderDownload, finalizeBuilderDownload } from "../lib/downloadAlerts";
 import { saveCreativeManagementResume, getCreativeManagementResumeById } from "../lib/resumeService";
 
+function TooLongBanner({ pageCount, onUseAts }: { pageCount: number; onUseAts: () => void }) {
+  return (
+    <div className="mb-4 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      <AlertTriangle className="w-5 h-5 flex-shrink-0 text-amber-600 mt-0.5" />
+      <div className="flex-1">
+        <p className="font-bold">CV melebihi 1 halaman ({pageCount} halaman)</p>
+        <p className="mt-0.5">Persingkat teks agar muat 1 halaman, atau gunakan CV ATS untuk CV lebih dari 1 halaman. Download dinonaktifkan sampai CV menjadi 1 halaman.</p>
+        <button type="button" onClick={onUseAts} className="mt-2 px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700">Pindah ke CV ATS</button>
+      </div>
+    </div>
+  );
+}
+
 export default function CreativeManagementBuilderPage() {
   const maintenanceEnabled = false;
   const [cvData, setCvData] = useState<CreativeManagementData>(initialCreativeManagementData);
   const [isDownloading, setIsDownloading] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
+  const [pageCount, setPageCount] = useState(1);
+  const prevPageCountRef = useRef(1);
   const [, setRemainingCredits] = useState<number | null>(null);
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -106,15 +123,44 @@ export default function CreativeManagementBuilderPage() {
     getRemainingDownloads(!!user).then(info => setRemainingCredits(info.remaining));
   }, [user]);
 
+  const showTooLongAlert = async () => {
+    const res = await Swal.fire({
+      icon: "warning",
+      title: "CV Creative Maksimal 1 Halaman",
+      html: `<p class="text-gray-700 mb-2">Isi CV kamu saat ini mencapai <strong>${pageCount} halaman</strong>. Template Creative dirancang untuk <strong>1 halaman saja</strong>.</p><p class="text-sm text-gray-600">Persingkat teks (ringkasan, deskripsi pengalaman, atau jumlah kemampuan) sampai muat 1 halaman. Jika kamu memang butuh lebih dari 1 halaman, gunakan <strong>CV ATS</strong> yang otomatis menyesuaikan banyak halaman.</p>`,
+      showCancelButton: true,
+      confirmButtonText: "Gunakan CV ATS",
+      cancelButtonText: "Saya Persingkat Teks",
+      customClass: {
+        popup: "rounded-2xl",
+        confirmButton: "px-5 py-2.5 rounded-xl font-semibold bg-blue-600 text-white mr-2",
+        cancelButton: "px-5 py-2.5 rounded-xl font-semibold bg-gray-200 text-gray-700",
+      },
+      buttonsStyling: false,
+      reverseButtons: true,
+    });
+    if (res.isConfirmed) navigate("/builder");
+  };
+
+  const handlePageCountChange = (n: number) => {
+    setPageCount(n);
+    if (n > 1 && prevPageCountRef.current <= 1) void showTooLongAlert();
+    prevPageCountRef.current = n;
+  };
+
   const handleFormChange = (newData: CreativeManagementData) => {
     setCvData(newData);
   };
 
   const handleFillDummy = () => {
-    setCvData(dummyCreativeManagementData);
+    setCvData((prev) => ({ ...dummyCreativeManagementData, templateStyle: prev.templateStyle, accentColor: prev.accentColor, paperSize: prev.paperSize }));
   };
 
   const handleDownloadPDF = async () => {
+    if (pageCount > 1) {
+      await showTooLongAlert();
+      return;
+    }
     const isLoggedIn = Boolean(user);
     const contentHash = buildCvDownloadHash("creative_management", cvData);
     const authCheck = await authorizeBuilderDownload({
@@ -288,6 +334,7 @@ export default function CreativeManagementBuilderPage() {
         {/* Form Section - Left Side */}
         <div className="w-full lg:w-1/2 overflow-y-auto bg-white border-r border-gray-200">
           <div className="max-w-2xl mx-auto py-8 px-4 sm:px-6 pb-24 lg:pb-8">
+            <CvStylePicker data={cvData} onChange={handleFormChange} />
             <CreativeManagementForm data={cvData} onChange={handleFormChange} />
             <AdSenseBanner placement="builder_creative" compact className="mt-6" />
           </div>
@@ -299,7 +346,8 @@ export default function CreativeManagementBuilderPage() {
             <h2 className="text-sm font-semibold text-gray-700">Preview CV</h2>
           </div>
           <div className="p-4 sm:p-6 lg:p-8">
-            <CreativeManagementPreview data={cvData} />
+            {pageCount > 1 && <TooLongBanner pageCount={pageCount} onUseAts={() => navigate("/builder")} />}
+            <CreativeManagementLivePreview data={cvData} onPageCountChange={handlePageCountChange} />
           </div>
         </div>
       </div>
@@ -331,7 +379,8 @@ export default function CreativeManagementBuilderPage() {
             </div>
             {/* Modal Content */}
             <div className="overflow-y-auto h-[calc(100vh-57px)] bg-gray-100 p-4">
-              <CreativeManagementPreview data={cvData} />
+              {pageCount > 1 && <TooLongBanner pageCount={pageCount} onUseAts={() => navigate("/builder")} />}
+              <CreativeManagementLivePreview data={cvData} onPageCountChange={handlePageCountChange} />
             </div>
           </div>
         )

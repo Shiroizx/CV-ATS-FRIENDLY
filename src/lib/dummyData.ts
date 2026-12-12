@@ -72,39 +72,50 @@ export const dummyCreativeManagementData: CreativeManagementData = {
     profilePhoto: "https://i.pravatar.cc/300?img=11",
     fullName: "Budi Santoso",
     profession: "Frontend Web Developer",
-    whatsapp: "081234567890",
+    whatsapp: "0812-3456-7890",
     email: "budi.santoso@email.com",
-    location: "Jakarta, Indonesia",
+    location: "Jakarta Selatan, Indonesia",
     linkedin: "linkedin.com/in/budisantoso",
-    summary: "Professional Software Engineer dengan pengalaman 3+ tahun mengembangkan aplikasi web berskala besar. Berfokus pada performa, aksesibilitas, dan pengalaman pengguna yang optimal.",
+    summary: "<p>Frontend Developer dengan pengalaman 4+ tahun membangun aplikasi web yang cepat dan aksesibel. Terbiasa memimpin tim kecil dan berkolaborasi dengan desainer serta backend. Meningkatkan skor Lighthouse dari 62 menjadi 95.</p>",
     experiences: [
         {
             id: "cex1",
             type: "work",
-            company: "PT Inovasi Digital",
+            company: "PT Inovasi Digital Nusantara",
             position: "Frontend Lead",
             startDate: "2022-08-01",
             endDate: "",
             isCurrentJob: true,
-            description: "Mengembangkan dashboard internal perusahaan dan membimbing developer junior."
+            description: "<ul><li>Memimpin 5 developer membangun dashboard internal untuk 1.200+ pengguna.</li><li>Membuat design system React yang mempercepat pengembangan fitur 35%.</li></ul>"
         },
         {
             id: "cex2",
-            type: "organization",
-            name: "Komunitas WebDev Jakarta",
-            position: "Ketua Event",
-            description: "Menyelenggarakan meetup bulanan dengan menghadirkan tech lead lokal."
+            type: "work",
+            company: "CV Kreasi Teknologi",
+            position: "Frontend Developer",
+            startDate: "2020-07-01",
+            endDate: "2022-07-01",
+            isCurrentJob: false,
+            description: "<ul><li>Mengembangkan 15+ halaman web responsif untuk klien e-commerce dan fintech.</li><li>Mengintegrasikan REST API dengan Redux Toolkit.</li></ul>"
         }
     ],
-    skills: ["ReactJS", "TypeScript", "TailwindCSS", "Node.js", "Problem Solving", "Mentoring"],
+    skills: ["ReactJS", "TypeScript", "Next.js", "TailwindCSS", "Node.js", "Git & CI/CD", "Problem Solving", "Kepemimpinan Tim", "Komunikasi Efektif"],
     education: [
         {
             id: "ced1",
             university: "Universitas Teknologi Nusantara",
-            major: "Teknik Informatika",
-            startDate: "2018-08-01",
-            endDate: "2022-07-01",
-            description: "Lulus Cum Laude (IPK 3.85)."
+            major: "S1 Teknik Informatika",
+            startDate: "2016-08-01",
+            endDate: "2020-07-01",
+            description: "<p>Lulus Cum Laude, IPK 3,85. Juara 1 Hackathon Nasional Kominfo 2019.</p>"
+        },
+        {
+            id: "ced2",
+            university: "Bootcamp Hacktiv8 Indonesia",
+            major: "Full Stack JavaScript",
+            startDate: "2020-01-01",
+            endDate: "2020-04-01",
+            description: "<p>Program intensif 16 minggu, lulus dengan predikat terbaik.</p>"
         }
     ]
 };
