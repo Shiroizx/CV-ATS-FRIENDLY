@@ -261,9 +261,9 @@ test('decodeAndValidateWebpDataUrl enforces image/webp RIFF WEBP header and reje
   assert.equal(decodeAndValidateWebpDataUrl(jpegDataUrl).ok, false);
 });
 
-test('all 14 non-exception built-in guides score 90/100 without cover image and 100/100 once cover image is provided', () => {
+test('all 15 non-exception built-in guides score 90/100 without cover image and 100/100 once cover image is provided', () => {
   const targeted = CAREER_GUIDES.filter((g) => g.slug !== 'perbedaan-cv-ats-dan-cv-kreatif');
-  assert.equal(targeted.length, 14);
+  assert.equal(targeted.length, 15);
 
   for (const guide of targeted) {
     assert.equal(guide.coverImageUrl, undefined);

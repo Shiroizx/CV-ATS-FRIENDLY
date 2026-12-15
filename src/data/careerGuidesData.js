@@ -1216,4 +1216,126 @@ export const CAREER_GUIDES = [
       },
     ],
   },
+  {
+    slug: 'cara-menulis-skill-di-cv-hard-skill-soft-skill',
+    title: 'Cara Menulis Skill di CV: Hard Skill dan Soft Skill ATS',
+    seoTitle: 'Cara Menulis Skill di CV: Hard Skill dan Soft Skill ATS',
+    subtitle:
+      'Bagian skill sering diisi asal-asalan padahal menjadi area utama pencocokan kata kunci ATS. Pelajari cara memilih, mengelompokkan, dan membuktikan hard skill serta soft skill di CV.',
+    category: 'CV & ATS',
+    badge: 'Populer',
+    readMinutes: 6,
+    publishedAt: '2026-12-15',
+    updatedAt: '2026-12-15',
+    author: 'Tim Redaksi FreeBuild CV',
+    metaDescription:
+      'Panduan menulis skill di CV ATS: cara memilih hard skill dan soft skill sesuai lowongan, mengelompokkannya, dan membuktikannya dengan contoh nyata.',
+    focusKeywords: ['menulis skill di cv', 'hard skill', 'soft skill'],
+    keywords: [
+      'contoh skill di cv',
+      'daftar hard skill cv',
+      'soft skill untuk cv fresh graduate',
+      'kata kunci skill cv ats',
+      'cara mengelompokkan skill di cv',
+    ],
+    executivePoints: [
+      'Ambil daftar skill dari deskripsi lowongan yang Anda incar, lalu cantumkan hanya yang benar-benar Anda kuasai.',
+      'Kelompokkan hard skill berdasarkan kategori agar mudah dipindai oleh ATS maupun rekruter dalam hitungan detik.',
+      'Soft skill sebaiknya dibuktikan lewat kalimat pengalaman, bukan hanya ditulis sebagai daftar sifat pribadi.',
+    ],
+    keyTakeaways: [
+      'ATS mencocokkan kata kunci skill di CV dengan persyaratan lowongan, sehingga penamaan skill harus persis dan konsisten',
+      'Hard skill menunjukkan kemampuan teknis yang terukur, sedangkan soft skill menunjukkan cara Anda bekerja dengan orang lain',
+      'Daftar skill yang terlalu panjang atau tidak relevan justru menurunkan kredibilitas CV Anda',
+    ],
+    ctaLabel: 'Susun Bagian Skill di Builder',
+    ctaPath: '/builder',
+    sections: [
+      {
+        id: 'peran-skill-di-cv-ats',
+        heading: 'Mengapa Cara Menulis Skill di CV Sangat Menentukan Hasil Seleksi ATS',
+        paragraphs: [
+          'Bagian skill adalah salah satu area yang paling sering dibaca oleh sistem pelacak pelamar atau ATS. Sistem ini mencari kecocokan antara kata kunci pada lowongan dengan kata kunci yang tertulis di CV Anda. Jika lowongan meminta "Microsoft Excel" tetapi CV Anda hanya menulis "Office", kecocokan tersebut bisa terlewat begitu saja meskipun kemampuan Anda sebenarnya memadai.',
+          'Selain dibaca mesin, bagian skill juga menjadi ringkasan cepat bagi rekruter. Umumnya rekruter hanya memiliki beberapa detik untuk menilai apakah seorang pelamar layak dipanggil. Daftar skill yang rapi, relevan, dan mudah dipindai membantu mereka memutuskan lebih cepat bahwa profil Anda sesuai dengan kebutuhan posisi yang dibuka.',
+        ],
+      },
+      {
+        id: 'perbedaan-hard-skill-dan-soft-skill',
+        heading: 'Perbedaan Hard Skill dan Soft Skill beserta Contohnya di CV',
+        paragraphs: [
+          'Hard skill adalah kemampuan teknis yang dapat dipelajari, diuji, dan diukur, misalnya penggunaan perangkat lunak, bahasa pemrograman, pembukuan, desain grafis, atau penguasaan bahasa asing. Soft skill adalah kemampuan antarpribadi dan cara kerja, seperti komunikasi, kerja sama tim, manajemen waktu, dan kemampuan memecahkan masalah.',
+          'Keduanya penting, tetapi porsinya berbeda di dalam CV. Hard skill layak ditampilkan sebagai daftar tersendiri karena paling sering menjadi kata kunci ATS. Soft skill akan lebih meyakinkan jika muncul melalui kalimat pencapaian pada bagian pengalaman, bukan sekadar deretan kata sifat.',
+        ],
+        bullets: [
+          'Contoh hard skill: Microsoft Excel (pivot table, VLOOKUP), Canva, Figma, SQL dasar, Google Analytics, akuntansi dasar, dan Bahasa Inggris tingkat menengah.',
+          'Contoh soft skill: komunikasi tertulis, koordinasi tim, manajemen waktu, negosiasi, kemampuan beradaptasi, dan penyelesaian masalah.',
+          'Skill yang bersifat umum dan klise seperti "pekerja keras" atau "jujur" sebaiknya dihindari karena tidak bisa diverifikasi dan tidak memberi nilai tambah.',
+        ],
+      },
+      {
+        id: 'cara-memilih-skill-sesuai-lowongan',
+        heading: 'Langkah Memilih Skill yang Sesuai dengan Lowongan yang Dilamar',
+        paragraphs: [
+          'Jangan menyalin satu daftar skill yang sama untuk semua lamaran. Mulailah dengan membaca deskripsi lowongan, lalu tandai kata kunci yang muncul berulang pada bagian kualifikasi dan tanggung jawab. Setelah itu, cocokkan dengan kemampuan yang benar-benar Anda miliki.',
+        ],
+        bullets: [
+          'Langkah 1: Salin persyaratan lowongan dan tandai istilah teknis, nama alat, serta kemampuan yang disebut lebih dari satu kali.',
+          'Langkah 2: Bandingkan dengan kemampuan Anda dan pilih hanya skill yang bisa Anda jelaskan atau praktikkan jika ditanya saat wawancara.',
+          'Langkah 3: Gunakan penulisan yang sama persis dengan lowongan, misalnya "Manajemen Media Sosial" jika itu istilah yang dipakai perusahaan.',
+          'Langkah 4: Urutkan dari skill yang paling relevan dan paling kuat ke yang paling pendukung.',
+        ],
+        tip: 'Simpan satu daftar skill induk berisi semua kemampuan Anda, lalu salin hanya bagian yang relevan ke setiap CV agar tiap lamaran terasa disesuaikan tanpa menulis ulang dari nol.',
+      },
+      {
+        id: 'format-penulisan-skill-ramah-ats',
+        heading: 'Format Penulisan Skill yang Ramah ATS dan Mudah Dipindai Rekruter',
+        paragraphs: [
+          'Format yang sederhana lebih aman daripada tampilan yang dekoratif. Hindari grafik batang, bintang penilaian, atau diagram lingkaran untuk menunjukkan tingkat kemahiran, karena sistem ATS tidak dapat membaca elemen visual tersebut dan rekruter pun sulit memaknai arti "4 dari 5 bintang".',
+          'Sebagai gantinya, tulis skill sebagai teks biasa yang dikelompokkan berdasarkan kategori. Jika perlu menunjukkan tingkat kemampuan, gunakan keterangan singkat yang jelas seperti "mahir", "menengah", atau sertakan konteks seperti jumlah tahun pemakaian atau jenis proyek yang pernah dikerjakan.',
+        ],
+        bullets: [
+          'Kelompokkan berdasarkan kategori, misalnya Perangkat Lunak, Analisis Data, Desain, Bahasa, dan Administrasi.',
+          'Pisahkan setiap skill dengan koma atau titik tengah agar tetap terbaca sebagai teks biasa.',
+          'Cantumkan versi lengkap sekaligus singkatannya bila relevan, seperti "Search Engine Optimization (SEO)".',
+          'Batasi daftar sekitar 8 sampai 15 skill paling relevan agar CV tetap padat dan fokus.',
+        ],
+      },
+      {
+        id: 'membuktikan-skill-lewat-pengalaman',
+        heading: 'Cara Membuktikan Skill Anda lewat Pengalaman, Proyek, dan Sertifikat',
+        paragraphs: [
+          'Skill yang hanya tertulis di daftar mudah diragukan. Cara terbaik untuk meyakinkan rekruter adalah menghubungkannya dengan bukti nyata pada bagian pengalaman, proyek, atau pendidikan. Misalnya, alih-alih hanya menulis "Microsoft Excel", tambahkan satu poin pengalaman bahwa Anda menyusun laporan mingguan memakai pivot table yang menghemat waktu rekap sebesar 30%.',
+          'Bagi fresh graduate yang belum memiliki banyak pengalaman kerja, tugas kuliah, proyek organisasi, kegiatan sukarela, dan kursus daring dapat menjadi bukti yang sah. Sertakan nama sertifikat atau platform pelatihan jika relevan, dan tautan portofolio bila ada, supaya klaim skill Anda dapat diperiksa.',
+        ],
+        tip: 'Pastikan setiap skill di daftar muncul minimal satu kali dalam kalimat pengalaman, proyek, atau pendidikan. Pola ini memberi sinyal kuat bagi ATS maupun rekruter bahwa skill tersebut benar-benar Anda gunakan.',
+      },
+      {
+        id: 'kesalahan-umum-menulis-skill',
+        heading: 'Kesalahan Umum saat Menulis Bagian Skill yang Perlu Dihindari',
+        paragraphs: [
+          'Kesalahan paling sering adalah mencantumkan skill yang tidak dikuasai demi terlihat lengkap. Hal ini berisiko karena pewawancara dapat langsung menguji kemampuan tersebut. Kesalahan lain adalah menulis terlalu banyak skill sehingga fokus CV menjadi kabur dan skill yang benar-benar unggul tidak tampak menonjol.',
+        ],
+        bullets: [
+          'Memasukkan skill dasar yang sudah dianggap wajib, seperti mengetik atau mengoperasikan komputer, tanpa konteks tambahan.',
+          'Menggunakan istilah yang berbeda dari lowongan sehingga kata kunci tidak terdeteksi oleh ATS.',
+          'Menuliskan soft skill berupa daftar panjang tanpa satu pun bukti pada bagian pengalaman.',
+          'Mencantumkan skill yang sudah usang atau tidak relevan dengan bidang yang dilamar.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Berapa jumlah skill yang ideal untuk dicantumkan di CV?',
+        a: 'Sekitar 8 sampai 15 skill yang paling relevan dengan lowongan sudah cukup. Lebih baik sedikit tetapi tepat sasaran daripada panjang namun banyak yang tidak berkaitan dengan posisi yang dilamar.',
+      },
+      {
+        q: 'Apakah soft skill perlu ditulis di bagian skill atau cukup di pengalaman?',
+        a: 'Boleh tampil di keduanya, tetapi soft skill jauh lebih meyakinkan bila dibuktikan lewat kalimat pencapaian di bagian pengalaman. Cantumkan beberapa soft skill yang paling relevan saja di daftar skill.',
+      },
+      {
+        q: 'Bagaimana menulis skill jika saya fresh graduate tanpa pengalaman kerja?',
+        a: 'Gunakan tugas kuliah, proyek organisasi, magang, kursus daring, dan sertifikat sebagai bukti. Hubungkan setiap skill dengan satu contoh konkret agar klaim Anda tetap kredibel di mata rekruter.',
+      },
+    ],
+  },
 ];
